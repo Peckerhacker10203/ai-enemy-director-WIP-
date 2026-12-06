@@ -1225,15 +1225,26 @@ do
   g.state=G.attacking_distraction
   field(660)
   assert(support.command.type==C.attack_area and at(support.command,186,-31),'the support group does not fight on the way to the breach')
+  -- On a way through the passage it fights behind the front on that way, not on the
+  -- straight line to the hole.
+  local kept=wave.steps
+  wave.steps,wave.step={{type='go_to',destination={x=166,y=-20},radius=8,distraction='by_damage',through=true},
+    {type='go_to',destination={x=186,y=0},radius=8,distraction='by_damage',through=true},kept[#kept]},2
+  move(g,176,-10)
+  field(780)
+  -- 11 tiles back along the leg from 166,-20 to 186,0.
+  assert(support.command.type==C.attack_area and at(support.command,176-11/math.sqrt(2),-10-11/math.sqrt(2)),'the support group fights off the way through the passage')
+  wave.steps,wave.step=kept,1
+  move(g,186,-20)
   -- Behind the hole the way goes on to the push point, also at an angle.
   assert(wave.breach.pushed)
   wave.steps[#wave.steps].destination={x=226,y=30}
   wave.steps[#wave.steps+1]={type='attack',target_id=1,distraction='by_enemy',raze=true}
   move(g,226,30)
-  field(780)
+  field(900)
   assert(at(support.command,217.2,23.4),'the follow point leaves the way through the hole')
   move(g,190,3)
-  field(900)
+  field(1020)
   assert(at(support.command,186,-6),'the follow point does not go back through the hole')
   for _,u in ipairs{table.unpack(g.members)} do die(u,550) end
   waves.poll(555,{})
