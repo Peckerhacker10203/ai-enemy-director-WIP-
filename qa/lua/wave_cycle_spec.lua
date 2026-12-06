@@ -578,11 +578,11 @@ print('PASS a clutch never leaves alone')
 
 -- The one exception (ruling WS-6): a ready clutch that no native group of its base took along
 -- within 36,000 ticks goes alone, as a wave of its own with one order, and frees its places in
--- the brood's stock, which all bases share. Until then it waits. It goes only when its base
--- knows a target and the budget does not pause (the grace period, the rest after a heavy
--- attack), and a save made while it waits goes on: the wait counts from the tick it was ready.
+-- the brood's stock, which all bases share. Until then it waits. It goes only when the budget
+-- does not pause (the grace period, the rest after a heavy attack), and a save made while it
+-- waits goes on: the wait counts from the tick it was ready.
 local ALONE=36000
-for _,case in ipairs{'plain','saved','grace','rest','unknown'} do
+for _,case in ipairs{'plain','saved','grace','rest'} do
   reset()
   -- In front of the defence nobody is on its way to wait for.
   f.awaited()
@@ -593,12 +593,11 @@ for _,case in ipairs{'plain','saved','grace','rest','unknown'} do
   local goes=ready+ALONE
   if case=='grace' then director.grace_until=goes+6000 end
   if case=='rest' then director.peak_tick=goes-30 end
-  if case=='unknown' then goes=goes+600 end
   while budget.defense_only(director,paced,goes) do goes=goes+60 end
-  assert((goes>ready+ALONE)==(case~='plain' and case~='saved'),case..': the pause or the wait did not reach the limit')
+  assert((goes>ready+ALONE)==(case~='plain' and case~='saved'),case..': the pause did not reach the limit')
   for tick=ready+60,goes-60,60 do
-    -- The book sees its card at every minute, except in the case of no target.
-    base.book.cards=case=='unknown' and {} or {card(60,200,0,tick)}
+    -- The book sees its card at every minute.
+    base.book.cards={card(60,200,0,tick)}
     minute(tick)
     if case=='saved' and tick==ready+19980 then
       local function reloaded(v)
@@ -633,6 +632,37 @@ for _,case in ipairs{'plain','saved','grace','rest','unknown'} do
   assert(#clutch==7 and brood.status().stock==held-7,case..': the places of the clutch stay held')
 end
 print('PASS a clutch that no native group took along goes alone after 36,000 ticks')
+
+-- Ruling R3: a card is current for 36,000 ticks, as long as the clutch waits, so a card
+-- seen before the clutch was ready is never current when the wait ends. A clutch whose base
+-- knows no current target then goes alone all the same, by the default order: a breach, a
+-- current candidate, else the pollution trail. Its base saw its card once before the clutch
+-- was ready and never again (unseen), or never saw one (unknown). The budget's pause still
+-- holds it (paused) until the pause ends.
+do
+  local air=f.map.get_pollution
+  -- The factory's plume rises to the east.
+  f.map.get_pollution=function(p) return math.max(0,p.x+50) end
+  for _,case in ipairs{'unseen','unknown','paused'} do
+    reset()
+    f.awaited()
+    waves.dissolve(gathered(vanilla(5,0,5),0),'disabled')
+    local ready=hatch()
+    base.book.cards=case=='unknown' and {} or {card(60,200,0,ready-60)}
+    local director=storage.fed_director
+    local goes=ready+ALONE
+    if case=='paused' then director.grace_until,goes=goes+6000,goes+6000 end
+    for tick=ready+60,goes-60,60 do minute(tick) end
+    assert(row().clutch and #units_out()==0 and waves.status().cycle.alone==0,case..': a clutch left its nests before its time')
+    minute(goes)
+    local out=units_out()
+    assert(#out==1 and out[1].slots==7 and waves.status().cycle.alone==1,
+      case..': a clutch without a current target did not go alone')
+    assert(out[1].target.kind=='trail' and out[1].march,case..': the lone clutch did not follow the pollution trail')
+  end
+  f.map.get_pollution=air
+end
+print('PASS a clutch without a current target goes alone on the pollution trail')
 
 -- Only an open hole in reach lets a clutch go without a wave: as soon as it is open, or
 -- as soon as the clutch has hatched, and in the budget's pause too. It goes to the hole
