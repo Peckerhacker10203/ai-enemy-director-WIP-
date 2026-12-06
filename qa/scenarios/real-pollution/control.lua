@@ -3,9 +3,11 @@
 -- polluters on the map and no script pollutes a chunk: their plume spreads from chunk to
 -- chunk as the engine spreads it. A spawner absorbs the pollution of its own chunk, so
 -- the base must read the plume in the chunks around its nests. Within bounded ticks
--- (a) the census files a scent row of the base, (b) a scout clutch hatches at the
--- polluted nest, the nursery, (c) a trail leaves from that nest with one of its scouts,
--- and (d) the trail brings a card of the boilers home to the base's book.
+-- (a) the census files a scent row of the base while that nest's own chunk reads 0,
+-- (b) a scout clutch hatches at the polluted nest, the nursery, (c) a trail leaves from
+-- that nest with one of its scouts, and (d) the trail brings a card of the boilers home
+-- to the base's book: no such card was there when it left, and the card is delivered as
+-- the trail comes home (ruling R12).
 -- Every credit and every unit comes from the Director's own work; the scene only
 -- builds the map, keeps the boilers fed and watches.
 local engagements=require('field.engagements')
@@ -130,9 +132,12 @@ local function update(q,tick)
   local d=storage.fed_director
   if q.stage=='scent' then
     for _,row in ipairs(d.scent) do
-      if q.member[row.id] then
+      local nest=q.member[row.id]
+      if nest then
         q.scent,q.stage={tick=tick-q.start,id=row.id,value=row.value,air=air(q)},'hatch'
         note('scent',q.scent)
+        local own,around=game.surfaces.nauvis.get_pollution(nest.position),contacts.air(nest)
+        check(own==0 and around>0,'the scent row is not the plume around a nest whose own chunk reads 0',{own=own,around=around})
         return
       end
     end
@@ -148,27 +153,33 @@ local function update(q,tick)
     check(tick-q.start-q.scent.tick<HATCH,'no scout clutch hatched at the polluted nest',
       {nursery=nursery and nursery.unit_number,recon_credits=d.recon_credits,jobs=storage.fed_brood and storage.fed_brood.scout_jobs})
   elseif q.stage=='trail' then
-    for _,op in pairs(engagements.state().missions or {}) do
+    for id,op in pairs(engagements.state().missions or {}) do
       if op.spec.kind=='trail' then
         check(op.nest==q.nursery and units.is_scout(op.scout.name),'the trail left without a scout of the polluted nest',op.spec.id)
-        q.trail,q.mission,q.stage={id=op.spec.id,tick=tick-q.start},op.id,'card'
+        local book=bases.book(engagements.state(),q.nursery)
+        check(not (book and boilers_seen(book)),'the base knew the boilers before the trail left')
+        q.trail,q.mission,q.stage={id=op.spec.id,tick=tick-q.start},id,'card'
         note('trail',q.trail)
         return
       end
     end
     check(tick-q.start-q.hatched<TRAIL,'no trail left from the polluted nest',{recon_credits=d.recon_credits,scent=d.scent})
   elseif q.stage=='card' then
-    local book=bases.book(engagements.state(),q.nursery)
-    local card=book and boilers_seen(book)
-    if card then
-      note('evidence',{scent=q.scent,hatched=q.hatched,trail=q.trail,card={id=card.id,seen=card.seen,
-        delivered=card.delivered},ticks=tick-q.start,air=air(q),status=remote.call('factorio-enemy-director','status')})
-      log('ENEMY-DIRECTOR-PASS '..NAME)
-      q.done=true
-      script.finish_test(true)
+    -- The trail ends as its scout delivers at home; this look comes at most 15 ticks later.
+    if engagements.state().missions[q.mission] then
+      check(tick-q.start-q.trail.tick<CARD,'the trail did not come home')
       return
     end
-    check(tick-q.start-q.trail.tick<CARD,'the trail brought no card of the boilers home')
+    local book=bases.book(engagements.state(),q.nursery)
+    local card=book and boilers_seen(book)
+    check(card,'the trail brought no card of the boilers home')
+    check(card.delivered and card.delivered>=tick-15 and card.delivered<=tick,'the card of the boilers was not delivered as the trail came home',
+      {delivered=card.delivered,ended_by=tick})
+    note('evidence',{scent=q.scent,hatched=q.hatched,trail=q.trail,card={id=card.id,seen=card.seen,
+      delivered=card.delivered},ticks=tick-q.start,air=air(q),status=remote.call('factorio-enemy-director','status')})
+    log('ENEMY-DIRECTOR-PASS '..NAME)
+    q.done=true
+    script.finish_test(true)
   end
 end
 
