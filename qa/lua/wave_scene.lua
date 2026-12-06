@@ -29,7 +29,10 @@ game.is_multiplayer=function() return true end
 f.enemy.name,f.enemy.index,f.player.name='enemy',2,'player'
 f.enemy.get_evolution_factor=function() return 0.3 end
 f.map.peaceful_mode,f.map.no_enemies_mode=false,false
-f.map.get_pollution=function() return 0 end
+-- A thin haze lies over the map, as where a factory's plume reaches the bases: scouts
+-- hatch only at a nest it reaches (ruling R1), and a trail has something to follow
+-- (ruling R5). Every heading reads alike, so a trail leaves on the first one, east.
+f.map.get_pollution=function() return 1 end
 
 -- Prototypes: the role units, the units of the native groups and one turret.
 local function damage(amount,kind)
