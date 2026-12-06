@@ -137,10 +137,21 @@ function orders.left(wave,from)
 end
 
 -- A walk that ends in an attack: the go_to legs of a walk to the point, over the given
--- place if there is one, the last replaced by the attack_area there.
-function orders.strike(wave,attack,through)
-  local steps=through and orders.walk(wave,through,'by_damage') or {}
-  for _,step in ipairs(orders.walk(wave,attack.destination,'by_damage',through)) do steps[#steps+1]=step end
+-- places in their order, the last leg replaced by the attack_area there. The legs to those
+-- places are marked through: a wave that is inside by then skips them. Places at the start
+-- that the group stands at already are left out.
+function orders.strike(wave,attack,way)
+  local steps,from={},wave.group.position
+  for _,p in ipairs(way or {}) do
+    if #steps>0 or dist(from,p)>WALK_RADIUS then
+      for _,step in ipairs(orders.walk(wave,p,'by_damage',from)) do
+        step.through=true
+        steps[#steps+1]=step
+      end
+      from=p
+    end
+  end
+  for _,step in ipairs(orders.walk(wave,attack.destination,'by_damage',from)) do steps[#steps+1]=step end
   steps[#steps]=attack
   return steps
 end

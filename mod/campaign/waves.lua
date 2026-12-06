@@ -303,9 +303,9 @@ end
 
 -- A breach order (5.2.6): a widen is attack_area at the seen turret (radius 12,
 -- by_damage), a push attack_area at its point (16, by_enemy), each at the end of the
--- walk there, which leads a push through the hole first where the order says so.
+-- walk there, which leads a push its way through the hole first where the order has one.
 local function breach_steps(wave,order)
-  if order.kind=='push' then return orders.strike(wave,orders.strike_at(order.position),order.through) end
+  if order.kind=='push' then return orders.strike(wave,orders.strike_at(order.position),order.way) end
   return orders.strike(wave,{type='attack_area',destination=order.position,radius=breach.widen_radius,distraction='by_damage'})
 end
 

@@ -1,4 +1,24 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.32.21
+Date: 2026-12-06
+  Changes:
+    - Waves cross a hole in your wall where it is open, and a gap between turrets at its middle,
+      instead of walking straight at a point behind your line.
+    - Waves form up out of reach of the turrets they know before they cross, and first go out from
+      your line where their way along it runs through turret fire.
+    - A wave that opened a hole widens it first when more than one turret it knows covers the way
+      through, also when it is strong enough to push.
+---------------------------------------------------------------------------------------------------
+Version: 0.32.20
+Date: 2026-12-06
+  Changes:
+    - Waves cross a hole in your wall where it is open, and a gap between turrets at its middle,
+      instead of walking straight at a point behind your line.
+    - Waves form up out of reach of the turrets they know before they cross, and first go out from
+      your line where their way along it runs through turret fire.
+    - A wave that opened a hole widens it first when more than one turret it knows covers the way
+      through, also when it is strong enough to push.
+---------------------------------------------------------------------------------------------------
 Version: 0.31.21
 Date: 2026-12-06
   Balancing:

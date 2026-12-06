@@ -40,7 +40,15 @@
 --   the breach. After the push it goes on with the targets around it like any wave
 --   (wave_orders.further). Any wave that finds none and stands at an open hole goes 32
 --   tiles in through it before it goes home (breach.enter), whether it was called or not.
---   A called wave whose straight way leads past the hole walks to the hole first.
+-- * The way through. A wave that is not inside and pushes at a point behind the line walks
+--   through the passage: in a hole of a wall where the wall is open, in a gap of a turret
+--   line the middle of the gap (the point between the nearest seen turret standing on
+--   either side, as seen along the approach, farthest outside their reach; the breach where
+--   one side has none). It forms up out from the line there, toward the side it came from
+--   (back along the approach at a breach), at the first place from 8 to 48 tiles out that lies 8
+--   tiles outside every reach, and goes out from the line first (16, 32 or 48 tiles) where
+--   its straight way there runs longer through their reach. A wave nearer to the passage
+--   than that place goes straight through, and a wave inside skips that way.
 -- * Inside (ruling T37-11, breach.passed). A wave that crossed the line at a hole and
 --   stands behind it is inside: wave.inside={position=the hole, tick, slots=what it had
 --   then, beside=true when it came in through none of the holes known,
@@ -54,7 +62,8 @@
 --   staging point often lies behind the gap: the walk there counts like a plan until the
 --   wave has arrived. One that holds was sent through none.
 -- * The witness takes its move as its entry is processed: push with at least half
---   its dispatch slots and 2 slots per seen turret around the hole, else widen
+--   its dispatch slots and 2 slots per seen turret around the hole, through the reach of
+--   one seen turret at the passage at most, else widen
 --   toward the side with fewer seen turrets, among the sides that have any (ties to
 --   the left); with no seen turret on either side it pushes. A witness in focus
 --   fire takes no move: the fall of a turret of its set, or of a wall on the way to
@@ -94,11 +103,12 @@ local bases=require('field.bases')
 local traps=require('field.traps')
 local ordered=require('field.ordered')
 local breach={queue_limit=16,process_ticks=60,calls_limit=4,base_cooldown=600,wave_cooldown=1800,
-  widen_radius=12,near=24,inward=32,open_ticks=3600,spot=3,push_slots=2}
+  widen_radius=12,near=24,inward=32,open_ticks=3600,spot=3,push_slots=2,front_near=8,front_far=48,margin=8}
 
 local QUEUE,PROCESS,BASE_COOLDOWN,WAVE_COOLDOWN=breach.queue_limit,breach.process_ticks,breach.base_cooldown,breach.wave_cooldown
 local CALLS=breach.calls_limit
 local NEAR,INWARD,OPEN,SPOT=breach.near,breach.inward,breach.open_ticks,breach.spot
+local FRONT_NEAR,FRONT_FAR,MARGIN=breach.front_near,breach.front_far,breach.margin
 -- The longest sight of a wave member: units.sight caps every unit but a
 -- scout at 36 tiles, and scouts never join a wave.
 local SIGHT=36
@@ -329,10 +339,65 @@ local function sides(wave,entry)
   return left,right
 end
 
--- The witness's move: push, or the side it widens the breach to.
+-- The unit vector of the walk from one point through the other, nil when they meet.
+local function across(from,at)
+  local dx,dy=at.x-from.x,at.y-from.y
+  local length=math.sqrt(dx*dx+dy*dy)
+  if length<1 then return end
+  return {x=dx/length,y=dy/length}
+end
+
+-- How far the point lies outside the reach of the turrets: the least distance to a reach,
+-- negative inside one, math.huge without turrets.
+local function clearance(p,turrets)
+  local c=math.huge
+  for _,t in ipairs(turrets) do c=math.min(c,math.sqrt(dist2(p,t.position))-t.reach) end
+  return c
+end
+
+-- Where a wave goes through the breach, and the way out from the line there toward the
+-- side it came from. In a gap between the nearest seen turret on either side of the breach
+-- (the sides as seen along its approach), the point between the two that lies farthest
+-- outside the reach of the turrets, every 2 tiles, ties to the nearer to the breach, and
+-- the normal of the line through them. In a hole of a wall, or where no turret is known on
+-- one side, the breach and back along the approach.
+local function passage(at,from,kind,turrets)
+  local u=across(from,at)
+  if not u then return point(at) end
+  local back={x=-u.x,y=-u.y}
+  if WALLS[kind] then return point(at),back end
+  local left,right,low,high
+  for _,t in ipairs(turrets) do
+    local along=(t.position.x-at.x)*-u.y+(t.position.y-at.y)*u.x
+    if along<0 and (not low or along>low) then left,low=t,along
+    elseif along>0 and (not high or along<high) then right,high=t,along end
+  end
+  if not (left and right) then return point(at),back end
+  local a,b=left.position,right.position
+  local length=math.sqrt(dist2(a,b))
+  local best,clear
+  for d=0,length,2 do
+    local p={x=a.x+(b.x-a.x)*d/length,y=a.y+(b.y-a.y)*d/length}
+    local c=clearance(p,turrets)
+    if not best or c>clear or c==clear and dist2(p,at)<dist2(best,at) then best,clear=p,c end
+  end
+  local n={x=(a.y-b.y)/length,y=(b.x-a.x)/length}
+  if (from.x-best.x)*n.x+(from.y-best.y)*n.y<0 then n={x=-n.x,y=-n.y} end
+  return best,n
+end
+
+-- The witness's move: push, or the side it widens the breach to. It pushes with at least
+-- half its dispatch slots and 2 slots per seen turret around the breach, through the reach
+-- of one of them at most; with no seen turret around it always pushes.
 function breach.move(wave,entry)
   local left,right=sides(wave,entry)
-  if 2*wave.slots>=(wave.dispatch_slots or wave.slots) and wave.slots>=breach.push_slots*(left+right) or left+right==0 then
+  if left+right==0 then return 'push' end
+  local at=passage(entry.position,wave.staging or wave.origin,entry.type,entry.turrets)
+  local covering=0
+  for _,t in ipairs(entry.turrets) do
+    if dist2(at,t.position)<=t.reach^2 then covering=covering+1 end
+  end
+  if 2*wave.slots>=(wave.dispatch_slots or wave.slots) and wave.slots>=breach.push_slots*(left+right) and covering<=1 then
     return 'push'
   end
   return left>0 and (right==0 or left<=right) and 'left' or 'right'
@@ -402,10 +467,9 @@ end
 -- The point 32 tiles behind the breach along the approach. Without an approach (the wave
 -- came from the breach itself) the breach.
 local function inward(b)
-  local dx,dy=b.point.x-b.from.x,b.point.y-b.from.y
-  local length=math.sqrt(dx*dx+dy*dy)
-  if length<1 then return point(b.point) end
-  return {x=b.point.x+dx/length*INWARD,y=b.point.y+dy/length*INWARD}
+  local u=across(b.from,b.point)
+  if not u then return point(b.point) end
+  return {x=b.point.x+u.x*INWARD,y=b.point.y+u.y*INWARD}
 end
 
 -- The goal of the wave's target, nil for a turret, which a march without a card ends at as
@@ -416,34 +480,79 @@ local function goal_of(wave)
   return t.goal
 end
 
+-- Whether the point lies behind the breach, seen along its approach.
+local function behind(b,g)
+  return (g.x-b.point.x)*(b.point.x-b.from.x)+(g.y-b.point.y)*(b.point.y-b.from.y)>0
+end
+
 -- Where the wave pushes: its goal, which for a called wave must lie behind the
 -- line, else the nearest card of its notes behind it (ties to the lower id), else
 -- inward. The second value is true for its own goal.
 local function push_point(wave,b)
   local goal=goal_of(wave)
   if goal and b.own then return point(goal),true end
-  local dx,dy=b.point.x-b.from.x,b.point.y-b.from.y
-  local function behind(g) return (g.x-b.point.x)*dx+(g.y-b.point.y)*dy>0 end
-  if goal and behind(goal) then return point(goal),true end
+  if goal and behind(b,goal) then return point(goal),true end
   local cards={}
   for _,card in ipairs(notes.of(wave).cards) do
-    if behind(card.position) then cards[#cards+1]=card end
+    if behind(b,card.position) then cards[#cards+1]=card end
   end
   local best=by_distance(cards,b.point)[1]
   if best then return point(best.position) end
   return inward(b)
 end
 
--- The push. A called wave that stands outside and more than 24 tiles from the hole walks
--- to it first where its straight way leads past it: to the engine a wall on the way is
--- hardly an obstacle, so it would not go round to the hole.
+-- The seen turrets of the wave that stand and whose reach comes within 24 tiles of its
+-- breach.
+local function standing_near(wave,b)
+  local list={}
+  for _,d in ipairs(notes.of(wave).defenses) do
+    if not d.destroyed and dist2(d.position,b.point)<=(NEAR+d.reach)^2 then list[#list+1]=d end
+  end
+  return list
+end
+
+-- The place out from the passage where the wave forms up to cross: the first, every 4
+-- tiles from 8 to 48 tiles out, that lies 8 tiles outside the reach of every turret, else
+-- the farthest.
+local function before(at,out,turrets)
+  local p
+  for d=FRONT_NEAR,FRONT_FAR,4 do
+    p={x=at.x+out.x*d,y=at.y+out.y*d}
+    if clearance(p,turrets)>=MARGIN then return p end
+  end
+  return p
+end
+
+-- The way through the passage: the place before it, and first a place farther out (16, 32
+-- or 48 tiles, ties to the nearer) where the straight walk to the place before runs longer
+-- inside the reach of the turrets than the walk out and back in. A wave nearer to the
+-- passage than the place before it goes straight through.
+local function way_through(from,at,out,turrets)
+  local start=before(at,out,turrets)
+  if dist2(from,at)<=dist2(start,at) then return {at} end
+  local way,least={start,at},exposure.length(turrets,{from,start})
+  for _,d in ipairs{16,32,48} do
+    local p={x=start.x+out.x*d,y=start.y+out.y*d}
+    local e=exposure.length(turrets,{from,p,start})
+    if e<least then way,least={p,start,at},e end
+  end
+  return way
+end
+
+-- The push. A wave that is not inside yet and pushes at a point behind the line goes there
+-- through the passage, from a place before it outside the reach of the turrets it knows,
+-- going out from the line first where its way along it runs through their reach. The engine
+-- paths a group its own way: sent straight at the point, it goes through the wall where that
+-- is shorter, or round the wall by a way it took before, and not to the hole.
 local function push(wave)
-  local b,from=wave.breach,wave.group.position
+  local b=wave.breach
   b.pushed=true
   local p,own=push_point(wave,b)
   if own then wave.breach_sector=nil end
-  local past=not (b.own or wave.inside) and dist2(from,b.point)>NEAR^2 and exposure.dist2(b.point,from,p)>crossing.beside^2
-  return {kind='push',position=p,through=past and point(b.point) or nil}
+  if wave.inside or not behind(b,p) then return {kind='push',position=p} end
+  local turrets=standing_near(wave,b)
+  local at,out=passage(b.point,b.from,b.type,turrets)
+  return {kind='push',position=p,way=way_through(wave.group.position,at,out,turrets)}
 end
 
 -- The first standing turret in the wave's widen order not yet taken by

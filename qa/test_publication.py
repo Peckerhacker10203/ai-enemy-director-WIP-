@@ -90,12 +90,12 @@ class ChangelogTests(unittest.TestCase):
         self.assertTrue(self.raw.endswith(b'\r\n'))
 
     def test_the_sections_of_this_release_are_short_and_well_formed(self):
-        for version in ('0.31.21', '0.31.20'):
+        for version in ('0.32.21', '0.32.20'):
             with self.subTest(version):
                 self.assertEqual(faults(self.sections[version]), [])
 
     def test_both_editions_say_the_same(self):
-        one, other = ('\n'.join(self.sections[v]).replace(v, 'VERSION') for v in ('0.31.21', '0.31.20'))
+        one, other = ('\n'.join(self.sections[v]).replace(v, 'VERSION') for v in ('0.32.21', '0.32.20'))
         self.assertEqual(one, other)
 
     def test_the_check_finds_what_is_wrong(self):

@@ -655,7 +655,9 @@ do
   step(44)
   assert(w.phase=='dispatched','the breach was called outside phase 3')
   step(45)
-  assert(w.phase=='breach' and g.command.type==defines.command.attack_area and g.command.destination.x==52,
+  -- It forms up 8 tiles before the hole, goes through it, then pushes 32 tiles behind it.
+  assert(w.phase=='breach' and g.command.type==defines.command.go_to_location and g.command.destination.x==12
+    and w.steps[#w.steps-1].destination.x==20 and w.steps[#w.steps].type=='attack_area' and w.steps[#w.steps].destination.x==52,
     'the witness did not take its breach move through the real wiring')
   units[1].commandable.parent_group=nil
   waves.dissolve_all('disabled')

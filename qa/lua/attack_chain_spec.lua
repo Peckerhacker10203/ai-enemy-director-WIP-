@@ -1242,7 +1242,10 @@ do
   assert(wave.phase=='breach' and wave.support and near(made[1].position.x,60),'a wave that joined a breach is no chain')
   for _,u in ipairs{table.unpack(g.members)} do die(u,20) end
   waves.poll(30,{})
-  assert(wave.group==made[1] and wave.phase=='breach' and made[1].command.type==C.attack_area,'a support group without a staging point does not go on')
+  -- It forms up 8 tiles before the hole, goes through it, then pushes behind it.
+  local hole=wave.steps[#wave.steps-1]
+  assert(wave.group==made[1] and wave.phase=='breach' and made[1].command.type==C.go_to_location and at(made[1].command,82,0)
+    and hole.through and at(hole,90,0) and wave.steps[#wave.steps].type=='attack_area','a support group without a staging point does not go on')
 end
 -- A wave out on its trail march, sent whole, goes into a breach as a chain.
 do
