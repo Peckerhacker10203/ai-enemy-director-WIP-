@@ -236,6 +236,8 @@ pollution[homeKey]=0; pollution['-1,1']=1; intel.observe(s,a,50)
 pollution['-1,1']=6; intel.observe(s,a,120)
 assert(s.nests[1].readings.pollution==6 and s.nests[1].readings.rising,'the nest did not read the plume next to it')
 local plume=assert(proposal(s,a,121,'scout'))
+-- A survey of the frontier says so: a search of its base goes first (ruling R4).
+assert(plume.frontier and plume.id:match('^scout:10:%-?%d+:%-?%d+$'),'the frontier survey is not marked')
 local position=plume.position
 local sweep=start(s,a,plume,121)
 assert(sweep.field_notes.pollution==6,'the trip did not start from the air around its nest')

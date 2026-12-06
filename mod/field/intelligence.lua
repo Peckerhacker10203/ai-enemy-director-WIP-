@@ -768,7 +768,9 @@ function intel.propose(s,n,tick,rules,memo)
   local p=frontier(n,book,own,tick,learn and rules.alternate_route)
   if p then
     local cell=chunk(p)
-    result[#result+1]=spec(n,"scout",p,cell.x..":"..cell.y)
+    local v=spec(n,"scout",p,cell.x..":"..cell.y)
+    v.frontier=true
+    result[#result+1]=v
   end
   -- After two recent losses within 45 degrees of each other, the next scout
   -- along that route goes with an escort, while the nest has a unit to spare
