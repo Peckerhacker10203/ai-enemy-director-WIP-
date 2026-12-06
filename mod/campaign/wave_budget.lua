@@ -267,10 +267,10 @@ function director.scent_origins(state,registry,tick)
   return origins
 end
 
--- Scouts hatch where long scouting starts: at the most polluted nest,
--- otherwise at the first nest of the origin window.
+-- Scouts hatch where long scouting starts: at the most polluted nest. Without
+-- a scent row there is no nursery, since no trail would take its scouts.
 function director.scout_nursery(state,registry,tick)
-  local e=director.scent_origins(state,registry,tick)[1] or registry.nests[registry.offer]
+  local e=director.scent_origins(state,registry,tick)[1]
   return e and e.nest
 end
 

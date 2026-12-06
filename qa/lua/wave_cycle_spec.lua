@@ -99,8 +99,10 @@ home.prototype.result_units={SMALL,BIG}
 home.prototype.spawn_cooldown={min=360,max=150}
 s.nests[1]={id=home.unit_number,nest=home}
 s.index[home.unit_number]=1
--- The scout nursery is the first nest of the origin window: the home nest.
 s.offer=1
+-- The scout nursery is the home nest, as where the factory's plume reaches it;
+-- the scent census that chooses it is scent_origin_spec's.
+budget.scout_nursery=function() return home end
 bases.migrate(s)
 local base=bases.of(s,home)
 
