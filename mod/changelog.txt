@@ -1,4 +1,36 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.31.21
+Date: 2026-12-06
+  Bugfixes:
+    - Scouts now follow your pollution. A spawner absorbs the pollution of its own chunk, so every
+      nest seemed to stand in clean air. Nests now read the chunks around them.
+    - Scouts now hatch only at the nest your pollution reaches. Scouts at other nests no longer
+      stop it from breeding its own.
+    - Short scouting trips no longer spend every recon credit. The polluted nest keeps the price
+      of its first two scouts.
+    - A scout that finds no pollution around its nest stays home instead of walking east.
+    - Bases look again at buildings they know before they explore new ground near them.
+    - A gap in your defenses travels with its building when one base tells another.
+    - A full report book no longer forgets the building a scout saw through a gap.
+    - Hatched attackers that waited ten minutes for a wave now leave on their own, also when their
+      base saw nothing new. Without a target they follow your pollution.
+---------------------------------------------------------------------------------------------------
+Version: 0.31.20
+Date: 2026-12-06
+  Bugfixes:
+    - Scouts now follow your pollution. A spawner absorbs the pollution of its own chunk, so every
+      nest seemed to stand in clean air. Nests now read the chunks around them.
+    - Scouts now hatch only at the nest your pollution reaches. Scouts at other nests no longer
+      stop it from breeding its own.
+    - Short scouting trips no longer spend every recon credit. The polluted nest keeps the price
+      of its first two scouts.
+    - A scout that finds no pollution around its nest stays home instead of walking east.
+    - Bases look again at buildings they know before they explore new ground near them.
+    - A gap in your defenses travels with its building when one base tells another.
+    - A full report book no longer forgets the building a scout saw through a gap.
+    - Hatched attackers that waited ten minutes for a wave now leave on their own, also when their
+      base saw nothing new. Without a target they follow your pollution.
+---------------------------------------------------------------------------------------------------
 Version: 0.30.21
 Date: 2026-12-05
   Major Features:
