@@ -10,15 +10,17 @@ local adoption=require("campaign.wave_adoption")
 local VIEW=36
 local function dist(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2) end
 
--- The factory's plume: the chunks in front of the cluster, rising toward the radar, two
--- chunk rows wide. The fixture keeps each at least at its reading. A light plume: no
--- chunk reaches the 20 at which a colony feels stressed, so no colony moves.
+-- The factory's plume: the three chunks in front of the front nest's chunk toward the
+-- radar, two chunk rows wide, the first next to that chunk. The fixture keeps each at
+-- least at its reading. A light plume: no chunk reaches the 20 at which a colony feels
+-- stressed, so no colony moves.
 local function plume(center,d)
+  local cx,cy=math.floor(center.x/32),math.floor(center.y/32)
   local cells={}
   for step=1,3 do
     for side=-1,0 do
-      local p={x=center.x+d[1]*(16+32*step)+d[2]*(16+32*side),y=center.y+d[2]*(16+32*step)-d[1]*(16+32*side)}
-      cells[#cells+1]={position={x=math.floor(p.x/32)*32+16,y=math.floor(p.y/32)*32+16},value=({6,15,12})[step]}
+      local x,y=cx+d[1]*step+d[2]*side,cy+d[2]*step-d[1]*side
+      cells[#cells+1]={position={x=x*32+16,y=y*32+16},value=({6,15,12})[step]}
     end
   end
   return cells
