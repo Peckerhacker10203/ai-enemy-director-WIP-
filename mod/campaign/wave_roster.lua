@@ -53,6 +53,10 @@ function roster.largest(wave)
   return best and best.name
 end
 
+-- How far from a spot the ground a group is sent to is looked for: a leg ends up to that
+-- far from where it was meant to (wave_orders.leg).
+roster.ground_search=4
+
 -- How far the members of the wave's group stand from its centre: 1.4 tiles times the root
 -- of their number. The engine ends a group's walk once its centre is the radius and that
 -- far from the destination (both engines, 13 to 235 members, within a tile).

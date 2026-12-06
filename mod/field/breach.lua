@@ -48,13 +48,14 @@
 --   farthest outside their reach; the breach where there is none). It forms up out from the
 --   line there, toward the side it came from
 --   (back along the approach at a breach), at the first place from 8 to 48 tiles out where
---   its largest member can stand and its members stand 8 tiles outside every reach (8 tiles
---   and the spread of the group for its centre), and goes out from the line first (16, 32 or
+--   its largest member can stand and its members stand 8 tiles outside every reach (for its
+--   centre 8 tiles, the spread of the group and the 4 tiles a leg may end aside where the
+--   ground is), and goes out from the line first (16, 32 or
 --   48 tiles, where the member can stand) where its straight way there runs longer through
 --   their reach. Its centre comes all the way to each of these places. A wave nearer to the
 --   passage than the place it forms up at goes straight through, and a wave inside skips that
---   way. The witness weighs its push by the same turrets: those whose reach comes within 24
---   tiles of the breach.
+--   way. Whether one turret at most covers the passage, the witness judges by the same
+--   turrets as its push: those whose reach comes within 24 tiles of the breach.
 -- * Inside (ruling T37-11, breach.passed). A wave that crossed the line at a hole and
 --   stands behind it is inside: wave.inside={position=the hole, tick, slots=what it had
 --   then, beside=true when it came in through none of the holes known,
@@ -115,8 +116,9 @@ local QUEUE,PROCESS,BASE_COOLDOWN,WAVE_COOLDOWN=breach.queue_limit,breach.proces
 local CALLS=breach.calls_limit
 local NEAR,INWARD,OPEN,SPOT=breach.near,breach.inward,breach.open_ticks,breach.spot
 local FRONT_NEAR,FRONT_FAR,MARGIN=breach.front_near,breach.front_far,breach.margin
--- How far from a place the ground a wave forms up on is looked for.
-local STAND=4
+-- How far from a place the ground a wave forms up on is looked for, and how far from it a
+-- leg may end where the ground is (wave_orders.leg).
+local STAND=roster.ground_search
 -- The longest sight of a wave member: units.sight caps every unit but a
 -- scout at 36 tiles, and scouts never join a wave.
 local SIGHT=36
@@ -538,8 +540,9 @@ local function push_point(wave,b)
 end
 
 -- The spot within 4 tiles of the point, on generated ground, where the unit can stand; nil
--- when there is none.
+-- when there is none. Without a unit to measure, the point.
 local function ground(name,p)
+  if not name then return point(p) end
   local surface=game.surfaces.nauvis
   local q=surface.is_chunk_generated{x=math.floor(p.x/32),y=math.floor(p.y/32)}
     and surface.find_non_colliding_position(name,p,STAND,1)
@@ -548,9 +551,9 @@ end
 
 -- The place out from the passage where the wave forms up to cross: the first, every 4
 -- tiles from 8 to 48 tiles out, where its largest member can stand (ground) that lies 8
--- tiles and the spread of the group (wave_roster.spread) outside the reach of every turret,
--- so that its members stand 8 tiles outside; else the farthest, where the member can stand
--- if it can.
+-- tiles, the spread of the group (wave_roster.spread) and the 4 tiles its leg may end aside
+-- for ground outside the reach of every turret, so that its members stand 8 tiles outside;
+-- else the farthest, where the member can stand if it can.
 local function before(at,out,turrets,name,need)
   local p
   for d=FRONT_NEAR,FRONT_FAR,4 do
@@ -568,7 +571,7 @@ end
 -- and back in. A wave nearer to the passage than the place before it goes straight through.
 local function way_through(wave,at,out,turrets)
   local from,name=wave.group.position,roster.largest(wave)
-  local start=before(at,out,turrets,name,MARGIN+roster.spread(wave))
+  local start=before(at,out,turrets,name,MARGIN+roster.spread(wave)+STAND)
   if dist2(from,at)<=dist2(start,at) then return {at} end
   local way,least={start,at},exposure.length(turrets,{from,start})
   for _,d in ipairs{16,32,48} do

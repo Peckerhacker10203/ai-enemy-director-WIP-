@@ -1266,8 +1266,13 @@ do
   local g=mixed(60,0,8,4)
   local wave=gathered(g,10)
   assert(wave.phase=='breach' and wave.support and near(made[1].position.x,60),'a wave that joined a breach is no chain')
+  -- The halves of a split wave hold the same steps: the leg fitted to the support group is
+  -- a new one.
+  local leg=wave.steps[wave.step]
+  local planned=leg.destination
   for _,u in ipairs{table.unpack(g.members)} do die(u,20) end
   waves.poll(30,{})
+  assert(wave.steps[wave.step]~=leg and leg.destination==planned,'the leg was fitted in the step another half holds')
   -- It forms up 8 tiles before the hole, goes through it, then pushes behind it. Its leg
   -- goes 8 tiles and the spread of its 4 units past the place, so that its centre comes
   -- there.

@@ -701,32 +701,33 @@ do
     assert(push.type=='attack_area' and (x==9.5 or push.destination.x==60 and push.destination.y==0))
     return b,bg
   end
+  -- The centre forms up 8 tiles, the spread of three units (2.4) and the 4 tiles its leg may
+  -- end aside for ground (14.4) outside every reach: at -6,-2 it would be 14.2 from the reach
+  -- of 10,26, so 20 tiles out.
   local b,bg=called(-60,0)
-  assert(way(b)=='2,-2;10,-2','a wave from the front crossed at '..way(b))
+  assert(way(b)=='-10,-2;10,-2','a wave from the front crossed at '..way(b))
   b.inside={position={x=10,y=-2},tick=150,slots=3}
   complete(bg,200)
   assert(attack(bg,16,'by_enemy',60,0),'a wave that is inside walked on to the passage')
   b=called(2,-70)
-  assert(way(b)=='-30,-2;2,-2;10,-2','a wave along the line went '..way(b))
-  -- At 2,0 the centre would stand 9.2 tiles outside the reach of 10,26, less than 8 tiles
-  -- and the spread of three units (10.4): the wave forms up 4 tiles farther out.
+  assert(way(b)=='-26,-2;-10,-2;10,-2','a wave along the line went '..way(b))
   b=called(-60,0,true)
-  assert(way(b)=='-2,0;10,0','a wave went through a wall at '..way(b))
+  assert(way(b)=='-10,0;10,0','a wave went through a wall at '..way(b))
   b=called(-60,0,false,true)
-  assert(way(b)=='2,-2;10,-2','a turret behind the line flanked the gap: '..way(b))
-  -- The wave forms up and goes out where its largest member can stand: at -2,0 there is no
-  -- ground, at -6,0 the nearest is a tile aside; at -30,-2 out from the line there is none.
+  assert(way(b)=='-10,-2;10,-2','a turret behind the line flanked the gap: '..way(b))
+  -- The wave forms up and goes out where its largest member can stand: at -10,0 there is no
+  -- ground, at -14,0 the nearest is a tile aside; at -26,-2 out from the line there is none.
   local find=f.map.find_non_colliding_position
-  local ground={['-2,0']=false,['-6,0']={x=-6,y=1},['-30,-2']=false}
+  local ground={['-10,0']=false,['-14,0']={x=-14,y=1},['-26,-2']=false}
   f.map.find_non_colliding_position=function(_,p)
     local q=ground[p.x..','..p.y]
     if q==nil then return {x=p.x,y=p.y} end
     return q or nil
   end
   b=called(-60,0,true)
-  assert(way(b)=='-6,1;10,0','a wave formed up where it cannot stand: '..way(b))
+  assert(way(b)=='-14,1;10,0','a wave formed up where it cannot stand: '..way(b))
   b=called(2,-70)
-  assert(way(b)=='-46,-2;2,-2;10,-2','a wave went out to where it cannot stand: '..way(b))
+  assert(way(b)=='-42,-2;-10,-2;10,-2','a wave went out to where it cannot stand: '..way(b))
   f.map.find_non_colliding_position=find
   -- Of the gaps around the hole the narrowest in the line counts: not the wider one past
   -- the next turret, nor a closer pair in front of the line and behind it. The pair of
@@ -749,7 +750,7 @@ do
   -- Between 10,-26 and 10,30 the middle is 10,2.
   for _,reversed in ipairs{false,true} do
     local c=gap(nil,reversed)
-    assert(way(c)=='2,2;10,2','a wave crossed a wider gap: '..way(c))
+    assert(way(c)=='-10,2;10,2','a wave crossed a wider gap: '..way(c))
   end
   -- A turret stands in the gap at 10,5, beside the hole: the wave widens there first, and
   -- if it still stands crosses between it and 10,-26 on the other side of the hole, not in
@@ -757,9 +758,9 @@ do
   local c=gap{turret(10,5)}
   assert(attack(c.group,12,'by_damage',10,5),'the wave did not widen at the turret in the gap')
   complete(c.group,300)
-  -- The point between them farthest outside the reach of both is 10,-10; 28 tiles out the
-  -- wave stands 8 tiles and its spread outside them.
-  assert(way(c)=='-18,-10;10,-10','a pair on one side of the hole made the gap: '..way(c))
+  -- The point between them farthest outside the reach of both is 10,-10; 32 tiles out the
+  -- wave stands clear of them.
+  assert(way(c)=='-22,-10;10,-10','a pair on one side of the hole made the gap: '..way(c))
   -- The picket in front keeps the place to form up out to 48 tiles.
   c=gap{turret(-16,1),turret(36,-1)}
   assert(way(c)=='-38,2;10,2','a pair across the line made the gap: '..way(c))

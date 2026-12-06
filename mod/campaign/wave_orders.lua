@@ -34,7 +34,7 @@ local COMMANDS={go_to='go_to_location',attack_area='attack_area',attack='attack'
 local LEG_TICKS,WALK_RADIUS,ATTACK_RADIUS=orders.leg_ticks,orders.walk_radius,orders.attack_radius
 local RAZE_NEAR,ASIDE=orders.raze_near,orders.aside_limit
 -- The search for ground.
-local LEG_SEARCH=4
+local LEG_SEARCH=roster.ground_search
 
 local function dist(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2) end
 
@@ -82,8 +82,9 @@ end
 -- from another point. The engine ends a group's walk once its centre is the radius and the
 -- group's spread from the destination (wave_roster.spread): 28 tiles for 220 units, nearly
 -- a whole leg of a trail march. So the order goes that far past the end point, on along
--- the walk, or to the last spot before it where the largest member can stand. The leg
--- keeps the end point (to): where the group will stand.
+-- the walk, or to the last spot before it where the largest member can stand (without a
+-- member to measure, to the end point). The leg keeps the end point (to): where the group
+-- will stand.
 function orders.leg(wave,to,distraction,from)
   from=from or wave.group.position
   local surface=game.surfaces.nauvis
@@ -93,7 +94,7 @@ function orders.leg(wave,to,distraction,from)
   local past=WALK_RADIUS+roster.spread(wave)
   while past>0 and length>0 do
     local p={x=to.x+(to.x-from.x)*past/length,y=to.y+(to.y-from.y)*past/length}
-    local q=surface.is_chunk_generated{x=math.floor(p.x/32),y=math.floor(p.y/32)}
+    local q=name and surface.is_chunk_generated{x=math.floor(p.x/32),y=math.floor(p.y/32)}
       and surface.find_non_colliding_position(name,p,LEG_SEARCH,1)
     if q then
       destination={x=q.x,y=q.y}
@@ -445,10 +446,15 @@ local function past_staging(wave,corridor)
 end
 
 -- The wave's current step for another group: a leg that brings the group's centre to its
--- place (orders.leg) goes as far past it as this group spreads.
+-- place (orders.leg) goes as far past it as this group spreads. A new step: the halves of a
+-- split wave hold the same steps (orders.split).
 function orders.refit(wave)
   local step=wave.steps[wave.step]
-  if step.to then step.destination=orders.leg(wave,step.to,step.distraction).destination end
+  if not (step and step.to) then return end
+  local fitted={}
+  for key,value in pairs(step) do fitted[key]=value end
+  fitted.destination=orders.leg(wave,step.to,step.distraction).destination
+  wave.steps[wave.step]=fitted
 end
 
 -- The wave's current step for a group that takes it over on the way: the
