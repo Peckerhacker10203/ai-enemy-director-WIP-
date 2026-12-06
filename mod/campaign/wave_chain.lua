@@ -72,15 +72,16 @@ local function place(group) return {x=group.position.x,y=group.position.y} end
 
 local function units_in(wave,group) return roster.among(wave,{group}) end
 
--- The way the front came, as its points: from where the breach call found
--- the wave along its way through the passage (else through the breach), to its push
+-- The way the front came, as its points (where a leg brings the group's centre, not past
+-- it): from where the breach call found the wave along its way through the passage (else
+-- through the breach), to its push
 -- point when it pushes, or from its staging point along its corridor, or just its
 -- staging point or the place it gathered at.
 local function approach(wave)
   if wave.breach then
     local points={wave.breach.from}
     for _,step in ipairs(wave.steps) do
-      if step.through then points[#points+1]=step.destination end
+      if step.through then points[#points+1]=step.to or step.destination end
     end
     if #points==1 then points[2]=wave.breach.point end
     points[#points+1]=wave.breach.pushed and breach.struck(wave) or nil
@@ -120,7 +121,8 @@ local function stand_off(list)
   return shortest-SLACK
 end
 
--- The way to what the wave attacks first, as its points, the ticks its orders still stop
+-- The way to what the wave attacks first, as its points (where a leg brings the group's
+-- centre, not past it), the ticks its orders still stop
 -- on it, and for a breach push the index of the hole among the points: the end of its way
 -- through the passage, else the breach. Nil when it has none or has made that attack.
 local function way(wave)
@@ -129,7 +131,7 @@ local function way(wave)
   for i,step in ipairs(wave.steps) do
     for _,c in ipairs(step.commands or {step}) do
       local target=c.type=='attack' and seen_turret.find(c.target_id,c)
-      local p=c.destination or (target and target.position)
+      local p=c.to or c.destination or (target and target.position)
       if c.type=='stop' then
         if i>=wave.step then stops=stops+c.ticks end
       elseif c.type=='go_to' then
@@ -245,7 +247,7 @@ local function following(wave)
   end
   local d=stand_off(ranged)
   if fights then ahead=nil end
-  local name,p,q=order.largest(wave)
+  local name,p,q=roster.largest(wave)
   if ahead then p,q=point_at(ahead.points,ahead.length),ground_ahead(wave,name,ahead)
   else
     p=behind(approach(wave),front.position,d)

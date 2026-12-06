@@ -1193,6 +1193,7 @@ settle=function(wave,tick)
     return false
   end
   local skipped=not wave.support and chain.skip_head(wave)
+  if formed or over then orders.refit(wave) end
   if formed then return resume(wave,tick) end
   if over then orders.take_over(wave) end
   if over or skipped then waves.advance(wave,tick) end

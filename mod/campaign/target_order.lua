@@ -161,18 +161,6 @@ end
 -- would merge at.
 function order.coming(wave) return wave_services().coming(wave) end
 
--- The wave's largest tracked member by collision box (ties to the lower unit
--- number): the unit a staging point must have room for.
-function order.largest(wave)
-  local best,area
-  for _,unit in ipairs(roster.units(wave)) do
-    local box=unit.prototype.collision_box
-    local a=(box.right_bottom.x-box.left_top.x)*(box.right_bottom.y-box.left_top.y)
-    if not best or a>area then best,area=unit,a end
-  end
-  return best and best.name
-end
-
 -- R86: on the way through a weak point the wave attacks only within an
 -- area that never reaches into a seen turret's reach (at most 16 tiles, at
 -- least 1).
@@ -747,7 +735,7 @@ local function plan(s,wave,tick)
   if not (base and target and target.goal) then return {} end
   local view=view_of(s,wave,tick)
   local seen=view.seen
-  local found=staging.corridors(s,wave.base,target.goal,order.largest(wave),seen)
+  local found=staging.corridors(s,wave.base,target.goal,roster.largest(wave),seen)
   local list={}
   for _,kind in ipairs{'direct','left','right'} do
     local c=found[kind]

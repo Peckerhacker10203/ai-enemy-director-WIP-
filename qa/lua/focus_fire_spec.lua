@@ -936,7 +936,7 @@ do
   -- It walks its way through the hole first, then pushes.
   local hole=wave.steps[#wave.steps-1]
   assert(wave.phase=='breach' and wave.breach.pushed and g.command.type==defines.command.go_to_location and hole.through
-    and hole.destination.x==wave.breach.point.x and hole.destination.y==wave.breach.point.y,
+    and hole.to.x==wave.breach.point.x and hole.to.y==wave.breach.point.y,
     'the witness of the last turret did not go to the hole')
   local tick=3950
   while wave.steps[wave.step].through do

@@ -41,6 +41,23 @@ function roster.units(wave)
   return roster.among(wave,{wave.group,wave.support and wave.support.group or nil})
 end
 
+-- The wave's largest tracked member by collision box (ties to the lower unit
+-- number), by name: the unit a place the wave goes to must have room for.
+function roster.largest(wave)
+  local best,area
+  for _,unit in ipairs(roster.units(wave)) do
+    local box=unit.prototype.collision_box
+    local a=(box.right_bottom.x-box.left_top.x)*(box.right_bottom.y-box.left_top.y)
+    if not best or a>area then best,area=unit,a end
+  end
+  return best and best.name
+end
+
+-- How far the members of the wave's group stand from its centre: 1.4 tiles times the root
+-- of their number. The engine ends a group's walk once its centre is the radius and that
+-- far from the destination (both engines, 13 to 235 members, within a tile).
+function roster.spread(wave) return 1.4*math.sqrt(#wave.group.members) end
+
 -- True when a tracked unit of the wave lives, in whatever group.
 function roster.living(wave)
   for _,unit in pairs(wave.members) do

@@ -22,7 +22,7 @@ dofile('mod/settings.lua')
 local enemy = {get_friend=function() return false end,get_cease_fire=function() return false end}
 local surface = {name='nauvis',index=1,count_tiles_filtered=function() return 0 end,get_random_chunk=function() end,peaceful_mode=false,
   get_tile=function() return {collides_with=function() return false end} end,
-  find_non_colliding_position=function(_,p) return {x=p.x,y=p.y} end}
+  is_chunk_generated=function() return true end,find_non_colliding_position=function(_,p) return {x=p.x,y=p.y} end}
 prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}}}
 local player = {index=1,valid=true,admin=true,force={index=1},gui={screen=gui(nil,{})}}
 local mp = false
@@ -167,7 +167,7 @@ local targets={radar(101,21),radar(102,29)}
 local units={}
 for i=1,12 do units[i]={valid=true,type='unit',name='small-biter',unit_number=i+10,force=enemy,active=true,
   commandable={spawner=nest,set_command=function() end},ai_settings={join_attacks=true},surface=surface,position={x=2,y=0},
-  prototype={speed=0.2,vision_distance=30}} end
+  prototype={speed=0.2,vision_distance=30,collision_box={left_top={x=-0.2,y=-0.2},right_bottom={x=0.2,y=0.2}}}} end
 local cars={}
 surface.find_entities_filtered=function(q)
   if q.type=='radar' then return targets elseif q.type=='unit' then return units elseif q.type=='car' then return cars end
@@ -656,8 +656,11 @@ do
   assert(w.phase=='dispatched','the breach was called outside phase 3')
   step(45)
   -- It forms up 8 tiles before the hole, goes through it, then pushes 32 tiles behind it.
-  assert(w.phase=='breach' and g.command.type==defines.command.go_to_location and g.command.destination.x==12
-    and w.steps[#w.steps-1].destination.x==20 and w.steps[#w.steps].type=='attack_area' and w.steps[#w.steps].destination.x==52,
+  -- Each leg goes 9.4 tiles past its place (8 and the spread of one unit), so that the
+  -- group's centre comes to it.
+  local function near(a,b) return math.abs(a-b)<1e-9 end
+  assert(w.phase=='breach' and g.command.type==defines.command.go_to_location and near(g.command.destination.x,21.4)
+    and near(w.steps[#w.steps-1].destination.x,29.4) and w.steps[#w.steps].type=='attack_area' and w.steps[#w.steps].destination.x==52,
     'the witness did not take its breach move through the real wiring')
   units[1].commandable.parent_group=nil
   waves.dissolve_all('disabled')
