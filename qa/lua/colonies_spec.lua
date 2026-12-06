@@ -151,6 +151,15 @@ do
   assert(job(a,1300,"guard"),"the plume next to the nest did not stress it")
 end
 do
+  -- Ruling R13: the colony sample shares the nest's air read of its tick.
+  local w=world(); local a=w.nest(0,0)
+  local reads=0
+  w.get_pollution=function() reads=reads+1 return 0 end
+  require("field.contact_map").air(a,7)
+  colonies.sample(a,7)
+  assert(reads==9,"the colony sample read the nest air again in its tick: "..reads)
+end
+do
   local w=world(); local a=w.nest(0,0);w.units(a,9)
   w.pollution=50
   for _,tick in ipairs{0,600,1200} do colonies.sample(a,tick) end

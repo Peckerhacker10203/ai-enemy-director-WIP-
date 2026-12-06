@@ -1256,7 +1256,7 @@ function intel.observe(s,n,tick)
   if not book or (own.observed and tick-own.observed<60) then return end
   own.observed=tick
   trail.expire_gaps(book,tick)
-  local pollution=contacts.air(n)
+  local pollution=contacts.air(n,tick)
   if pollution then
     local old=own.pollution or pollution
     own.rising=pollution>old+0.5 or (own.rising and pollution>=old)

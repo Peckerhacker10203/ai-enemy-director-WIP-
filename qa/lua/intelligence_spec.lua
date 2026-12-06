@@ -301,3 +301,19 @@ do
   assert(intel.step(s,courier,unit,10180,true).outcome=='failure' and #bases.book(s,b).cards==0,'an old alarm became a card')
 end
 print('PASS radar decoys, real pollution samples, an alarm without a relay')
+
+-- Ruling R13: a nest looked at in a tick reads its nine chunks once. Its observation
+-- and its colony sample in that tick share the read; the next tick reads anew.
+do
+  local contacts=require('field.contact_map')
+  local get,reads=surface.get_pollution,0
+  surface.get_pollution=function(p) reads=reads+1 return get(p) end
+  local tick=10^6
+  intel.observe(s,a,tick)
+  contacts.air(a,tick)
+  local once=reads
+  contacts.air(a,tick+1)
+  surface.get_pollution=get
+  assert(once==9 and reads==18,'a look read the nest air '..once..' times in a tick, then '..(reads-once))
+end
+print('PASS a nest looked at in a tick reads its air once')
