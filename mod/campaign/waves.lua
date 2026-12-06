@@ -312,7 +312,7 @@ end
 local onward,inside
 
 -- Gives the wave its current step; an attack on a turret that no longer
--- stands is skipped, and for a wave that is inside the one through its hole. Once its
+-- stands is skipped, and for a wave that is inside the walk through its hole. Once its
 -- steps are done a wave at a breach takes its next breach order, and after that a wave
 -- that was sent goes on to its next target; any other wave walks home.
 function waves.advance(wave,tick)

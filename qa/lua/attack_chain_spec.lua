@@ -439,6 +439,14 @@ do
   move(wave.group,121)
   chain.follow(waves.state(),wave,2000)
   assert(at(wave.support.group.command,120,60),'the support group does not go through the hole')
+  -- One with a way through the passage follows that way, and not the straight walk.
+  wave=departed(60,'push',slow)
+  wave.steps,wave.step={{type='go_to',destination={x=90,y=40},radius=8,distraction='by_damage',through=true},
+    {type='attack_area',destination={x=120,y=80},radius=16,distraction='by_enemy'}},1
+  move(wave.group,121)
+  chain.follow(waves.state(),wave,2000)
+  -- From 60,0 to the passage at 90,40: it waits 2 tiles before it.
+  assert(at(wave.support.group.command,88.8,38.4),'the support group does not follow the way through the passage')
   -- Nobody waits for a support group that is gone.
   wave=departed(120,'area',slow)
   wave.support.group.valid,wave.support.group.position=false,nil

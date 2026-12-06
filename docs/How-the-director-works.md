@@ -24,7 +24,7 @@ An open hole in reach ends the wait at once. [Waves](../mod/campaign/waves.lua)
 
 **The hole.** When a turret, a wall or a gate falls in sight of a wave, the spot is recorded as a breach. The wave that opened it goes in if at least half of it is left, it has two units for each turret seen at the hole, and no more than one of them covers the way through. Otherwise it widens the hole first, towards the side with fewer turrets.
 
-**Through the hole.** A wave crosses a hole in a wall where the wall is open, and a gap between turrets at its middle. It forms up out from your line, 8 tiles outside the reach of every turret it knows, and crosses from there. If its way along your line runs through turret fire, it first goes farther out.
+**Through the hole.** A wave crosses a hole in a wall where the wall is open, and a gap between turrets at its middle. It forms up out from your line, 8 tiles outside the reach of the turrets it knows around the hole, or 48 tiles out if no place is that clear, and crosses from there. If its way along your line runs through turret fire, it first goes farther out.
 
 **The call.** Waves of any base nearby are called to the hole, also those that wait at home. The radius is 96 tiles on Easy, 128 on Medium, 160 on Hard and 192 on Nightmare. Each base calls at most once every ten seconds. The called waves widen the hole or go through it.
 

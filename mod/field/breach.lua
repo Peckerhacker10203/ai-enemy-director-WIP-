@@ -42,9 +42,10 @@
 --   tiles in through it before it goes home (breach.enter), whether it was called or not.
 -- * The way through. A wave that is not inside and pushes at a point behind the line walks
 --   through the passage: in a hole of a wall where the wall is open, in a gap of a turret
---   line the middle of the gap (the point between the nearest seen turret standing on
---   either side, as seen along the approach, farthest outside their reach; the breach where
---   one side has none). It forms up out from the line there, toward the side it came from
+--   line the middle of the gap (of two seen turrets standing on opposite sides of the
+--   breach whose line passes within 6 tiles of it, the closest pair, the point between them
+--   farthest outside their reach; the breach where there is none). It forms up out from the
+--   line there, toward the side it came from
 --   (back along the approach at a breach), at the first place from 8 to 48 tiles out that lies 8
 --   tiles outside every reach, and goes out from the line first (16, 32 or 48 tiles) where
 --   its straight way there runs longer through their reach. A wave nearer to the passage
@@ -90,7 +91,7 @@
 -- tick, type, near}; wave.breach = {entry=id, point, from, type, near, done={[turret
 -- id]=true}, pushed, own=true for the witness}; wave.breach_sector is the sector of the
 -- breach it was called to, none once it pushes at its own goal (wave_notes); an order
--- is {kind="widen"|"push", position, through=the hole it walks to first}.
+-- is {kind="widen"|"push", position, way=the points it walks through the passage first}.
 local notes=require('campaign.wave_notes')
 local exposure=require('field.walk_exposure')
 local crossing=require('field.line_crossing')
@@ -356,25 +357,30 @@ local function clearance(p,turrets)
 end
 
 -- Where a wave goes through the breach, and the way out from the line there toward the
--- side it came from. In a gap between the nearest seen turret on either side of the breach
--- (the sides as seen along its approach), the point between the two that lies farthest
--- outside the reach of the turrets, every 2 tiles, ties to the nearer to the breach, and
--- the normal of the line through them. In a hole of a wall, or where no turret is known on
--- one side, the breach and back along the approach.
+-- side it came from. In a gap of a turret line, the narrowest one known: of two turrets on
+-- opposite sides of the breach whose line passes within 6 tiles of it, the closest pair
+-- (ties to the first in the list), the point between the two that lies farthest outside the
+-- reach of the turrets, every 2 tiles, ties to the nearer to the breach, and the normal of
+-- their line. In a hole of a wall, or where no such pair is known, the breach and back
+-- along the approach.
 local function passage(at,from,kind,turrets)
   local u=across(from,at)
   if not u then return point(at) end
   local back={x=-u.x,y=-u.y}
   if WALLS[kind] then return point(at),back end
-  local left,right,low,high
-  for _,t in ipairs(turrets) do
-    local along=(t.position.x-at.x)*-u.y+(t.position.y-at.y)*u.x
-    if along<0 and (not low or along>low) then left,low=t,along
-    elseif along>0 and (not high or along<high) then right,high=t,along end
+  local a,b,shortest
+  for i,p in ipairs(turrets) do
+    for j=i+1,#turrets do
+      local q=turrets[j]
+      local opposite=(p.position.x-at.x)*(q.position.x-at.x)+(p.position.y-at.y)*(q.position.y-at.y)<0
+      local d=dist2(p.position,q.position)
+      if opposite and exposure.dist2(at,p.position,q.position)<=crossing.beside^2 and (not shortest or d<shortest) then
+        a,b,shortest=p.position,q.position,d
+      end
+    end
   end
-  if not (left and right) then return point(at),back end
-  local a,b=left.position,right.position
-  local length=math.sqrt(dist2(a,b))
+  if not a then return point(at),back end
+  local length=math.sqrt(shortest)
   local best,clear
   for d=0,length,2 do
     local p={x=a.x+(b.x-a.x)*d/length,y=a.y+(b.y-a.y)*d/length}
@@ -480,9 +486,10 @@ local function goal_of(wave)
   return t.goal
 end
 
--- Whether the point lies behind the breach, seen along its approach.
+-- Whether the point lies behind the breach, seen along its approach; never without one.
 local function behind(b,g)
-  return (g.x-b.point.x)*(b.point.x-b.from.x)+(g.y-b.point.y)*(b.point.y-b.from.y)>0
+  local u=across(b.from,b.point)
+  return u~=nil and (g.x-b.point.x)*u.x+(g.y-b.point.y)*u.y>0
 end
 
 -- Where the wave pushes: its goal, which for a called wave must lie behind the

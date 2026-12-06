@@ -463,7 +463,7 @@ do
   waves.field(120,rules())
   assert(attack(ag,12,'by_damage',10,8),'the nearest wave did not widen at the nearest neighbouring turret')
   assert(attack(bg,12,'by_damage',10,-15),'the next wave did not widen at the next neighbouring turret')
-  assert(c.phase=='breach' and pushes(c,cg,10,-3,25,3),'a wave beyond the neighbouring turrets did not go through')
+  assert(c.phase=='breach' and pushes(c,cg,10,-4,25,3),'a wave beyond the neighbouring turrets did not go through')
   -- A still sees the second turret standing: it widens there too.
   gone[n1.unit_number]=true
   complete(ag,400)
@@ -664,18 +664,20 @@ do
     end
     return table.concat(list,';')
   end
-  local function called(x,y,wall)
+  local function called(x,y,wall,rear)
     reset()
     local w=wave_at(0,0,5,base.id)
     local hole=wall and f.entity('wall','stone-wall',10,0,f.player) or turret(10,0)
     saw(w,{hole})
     local b,bg=wave_at(x,y,3,base.id,{target={kind='sector',sector='nauvis/1,0',goal={x=60,y=0}}})
     saw(b,{turret(10,-30),turret(10,26)})
+    -- A turret behind the line, nearer the hole's side than the one in the line.
+    if rear then saw(b,{turret(40,3)}) end
     kill(hole,100,w.group.members[1])
     waves.field(120,rules())
     assert(b.phase=='breach' and b.breach.pushed,'the wave was not called to push')
     local push=b.steps[#b.steps]
-    assert(push.type=='attack_area' and push.destination.x==60 and push.destination.y==0)
+    assert(push.type=='attack_area' and (x==9.5 or push.destination.x==60 and push.destination.y==0))
     return b,bg
   end
   local b,bg=called(-60,0)
@@ -687,6 +689,11 @@ do
   assert(way(b)=='-30,-2;2,-2;10,-2','a wave along the line went '..way(b))
   b=called(-60,0,true)
   assert(way(b)=='2,0;10,0','a wave went through a wall at '..way(b))
+  b=called(-60,0,false,true)
+  assert(way(b)=='2,-2;10,-2','a turret behind the line flanked the gap: '..way(b))
+  -- A wave the call finds on the hole has no approach: it pushes there, without a way.
+  b,bg=called(9.5,0)
+  assert(way(b)=='' and attack(bg,16,'by_enemy',10,0),'a wave on the hole got a way '..way(b))
 end
 print('PASS a wave crosses at the middle of the gap from a place out of reach')
 
