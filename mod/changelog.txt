@@ -1,6 +1,11 @@
 ---------------------------------------------------------------------------------------------------
 Version: 0.31.21
 Date: 2026-12-06
+  Balancing:
+    - Your pollution now pays for the enemy's attacks, as it was meant to. A factory whose
+      pollution reaches nests faces stronger waves: up to 18 credits per period instead of 2 to 6.
+    - Colonies in your pollution now react to it and post guards.
+    - A wave with no target and no pollution around it goes home instead of marching east.
   Bugfixes:
     - Scouts now follow your pollution. A spawner absorbs the pollution of its own chunk, so every
       nest seemed to stand in clean air. Nests now read the chunks around them.
@@ -17,6 +22,11 @@ Date: 2026-12-06
 ---------------------------------------------------------------------------------------------------
 Version: 0.31.20
 Date: 2026-12-06
+  Balancing:
+    - Your pollution now pays for the enemy's attacks, as it was meant to. A factory whose
+      pollution reaches nests faces stronger waves: up to 18 credits per period instead of 2 to 6.
+    - Colonies in your pollution now react to it and post guards.
+    - A wave with no target and no pollution around it goes home instead of marching east.
   Bugfixes:
     - Scouts now follow your pollution. A spawner absorbs the pollution of its own chunk, so every
       nest seemed to stand in clean air. Nests now read the chunks around them.
