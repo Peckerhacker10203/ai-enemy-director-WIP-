@@ -24,7 +24,9 @@ f.enemy.get_evolution_factor=function() return 0 end
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 script.register_on_object_destroyed=function(object) return object.unique_id end
 prototypes.mod_data={}
-f.map.get_pollution=function() return 0 end
+-- A thin haze lies everywhere: a pollution trail has something to follow (ruling R5),
+-- and as every heading reads alike it leaves on the first one, east.
+f.map.get_pollution=function() return 1 end
 -- Water where the case says; the standable search finds land within its
 -- radius or nothing.
 local water=function() return false end

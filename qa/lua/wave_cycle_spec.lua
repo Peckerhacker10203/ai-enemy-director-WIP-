@@ -19,7 +19,9 @@ f.enemy.name,f.player.name,f.enemy.index='enemy','player',2
 local evolution=0
 f.enemy.get_evolution_factor=function() return evolution end
 f.map.peaceful_mode=false
-f.map.get_pollution=function() return 0 end
+-- A thin haze lies everywhere: a pollution trail has something to follow (ruling R5),
+-- and as every heading reads alike it leaves on the first one, east.
+f.map.get_pollution=function() return 1 end
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 script.register_on_object_destroyed=function(object) return object.unique_id end
 -- Vanilla big biters take 2 slots (2.1.25), small biters 1; a clutch pays
@@ -37,6 +39,8 @@ local fielded={['swarm-1']=true,['runner-1']=true}
 package.loaded['campaign.brood_technology']={allowed=function() return fielded end,kept=function() return {['swarm-1']=true,['runner-1']=true} end}
 prototypes.entity['small-biter'].speed=.2
 prototypes.entity['big-biter']={speed=.15}
+-- The census reads whether a scout can walk away from a nest in the haze.
+prototypes.entity['fed-scout-biter-1']={collision_mask={layers={player=true}}}
 storage.fed_compatibility=require('compat.rules').describe(script.active_mods,{})
 
 local SMALL={unit='small-biter',spawn_points={{evolution_factor=0,weight=.3},{evolution_factor=.6,weight=0}}}

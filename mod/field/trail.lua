@@ -399,18 +399,21 @@ end
 -- may walk out of it, over several legs if need be, until it is outside every
 -- one. A turret whose margin covers the nest or the scout's place would leave no
 -- clear way home: the trip keeps as far off it as the nearer of the two lies, but
--- never less than its actual reach.
+-- never less than its actual reach. Where no probe with ground reads any
+-- pollution there is nothing to follow: the trip ends at once as no_gain, as it
+-- would after two flat legs, instead of leaving on the first heading.
 function trail.begin(op,routes,tick,length,book,seen)
   length=length or leg
   local unit=op.scout
   local recent=trail.recent_losses(routes,tick)
-  local headings,open={},false
+  local headings,open,scent={},false,false
   for i=0,11 do
     local heading=i*30
     local p,reading=probe(unit,heading,length)
     if p then
       headings[#headings+1]={heading=heading,reading=reading,position=p}
       open=open or not lost(recent,heading)
+      scent=scent or reading>0
     end
   end
   local escort=op.spec.kind=='escort'
@@ -421,6 +424,7 @@ function trail.begin(op,routes,tick,length,book,seen)
     end
   end
   if not best then return {outcome='failure',reason='No ground around the nest to follow a trail'} end
+  if not scent then return {outcome='no_gain',reason='No pollution around the nest to follow a trail'} end
   local here=unit.position
   local home=op.nest and op.nest.position or here
   local t={legs={},flat=0,out=1,walk={kind='leg',flat=0},mean={x=0,y=0},margin=open and margin or wide_margin}

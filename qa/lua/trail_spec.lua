@@ -174,6 +174,18 @@ do
 end
 print("PASS two legs without a gain turn home")
 
+-- Ruling R5: where none of the twelve probes reads any pollution the trail has nothing to
+-- follow. It ends at the nest as no_gain and plans no leg, rather than leaving on the first
+-- heading, east. One probe above zero is enough to leave toward it.
+do
+  local _,_,op,start=fixture(function() return 0 end)
+  assert(start.outcome=='no_gain' and not start.position and not op.field_notes.trail,
+    "A trail without pollution around it left on a heading")
+  local _,_,_,south=fixture(function(p) return p.y>20 and 1 or 0 end)
+  assert(south.position and south.position.y>20,"A trail with one polluted probe did not leave toward it")
+end
+print("PASS a trail without pollution around it does not leave")
+
 -- The best-reading probe lies on water: the best ground probe is chosen.
 do
   local s,u,op=fixture()

@@ -16,7 +16,9 @@ f.map.peaceful_mode=false
 -- Waves read the evolution for their target size.
 f.enemy.get_evolution_factor=function() return 0 end
 -- An adopted wave gets its first order at once; a flat field gives its trail march a first leg.
-f.map.get_pollution=function() return 0 end
+-- A thin haze lies everywhere: a pollution trail has something to follow (ruling R5),
+-- and as every heading reads alike it leaves on the first one, east.
+f.map.get_pollution=function() return 1 end
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 script.register_on_object_destroyed=function(object) return object.unique_id end
 dofile('qa/lua/roles_fixture.lua').install(prototypes)
