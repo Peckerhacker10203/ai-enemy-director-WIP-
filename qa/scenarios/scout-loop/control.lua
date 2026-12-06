@@ -593,11 +593,13 @@ end
 -- walks of a side pass every tested stretch and see the gap west of them. With
 -- `aside` the objective stands that many tiles east of the gap's middle, and the base was
 -- founded by a nest further east: its straight way to the objective leads through the
--- reach of the laser beside the gap.
+-- reach of the laser beside the gap. That nest stands a chunk row south of the nest, so
+-- the air around it stays below the nest's: the nest is the most polluted, where the brood
+-- keeps its scouts and the trail leaves (rulings R1, R2).
 local function defended_line(o,names,aside)
   local s=prepare(o,-240,-212,128,48)
   local line,corner=-112,80
-  if aside then build(s,'biter-spawner',at(o,30,8),'enemy') end
+  if aside then build(s,'biter-spawner',at(o,24,20),'enemy') end
   local nest,cluster=nest_with(s,o,0)
   local segments={}
   local function turret(name,x,y,direction)
@@ -1059,7 +1061,8 @@ end
 -- in the nest's spawning area on dry ground joined to the nest: never across
 -- the channel, never beyond the area. The nest's first hatch spot lies due
 -- east, so at least one found position is refused: the nest's cursor, which
--- steps once per search, stands past its hatchlings.
+-- steps once per search, stands past its hatchlings. Scouts hatch only at a
+-- nest the factory's plume reaches (ruling R1), so a plume stands over it.
 local hatch_ground={}
 function hatch_ground.setup(tick)
   local o={x=5904,y=-5872}
@@ -1071,12 +1074,15 @@ function hatch_ground.setup(tick)
     for y=math.floor(nest.position.y)-12,math.floor(nest.position.y)+11 do tiles[#tiles+1]={name='water',position={x,y}} end
   end
   s.set_tiles(tiles)
-  return {nest=nest,cluster=cluster,channel=channel,stage='start'}
+  return {nest=nest,cluster=cluster,channel=channel,stage='start',cells=line_plume(o,-1,0,2,20,20,0)}
 end
 function hatch_ground.update(q,tick)
-  -- The bank pays for one clutch and for no trip.
+  plume(game.surfaces.nauvis,q.cells)
+  -- The bank pays for one clutch and for no trip, once the census has ranked the
+  -- nest by its air and made it the nursery.
   if q.stage=='start' then
     check(stocked(q.nest)==0,'scouts were stocked before the bank opened')
+    if #storage.fed_director.scent==0 then return end
     storage.fed_director.recon_credits,q.stage=2,'hatch'
   end
   local count,scouts=stocked(q.nest)

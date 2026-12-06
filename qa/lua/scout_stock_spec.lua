@@ -80,8 +80,8 @@ do
   equal(w.account.credits,40,'the clutch touched the main bank')
   equal(brood.status(nil,nil,60,true).queued,2,'the queued scouts are missing from the brood status')
   w.account.recon_credits=4
-  w.step(120,w.nests[2])
-  assert(size(s.scout_jobs)==1 and w.account.recon_credits==4,'queued scouts did not count toward the stock')
+  w.step(120)
+  assert(size(s.scout_jobs)==1 and w.account.recon_credits==4,'queued scouts did not count toward the nursery stock')
   w.step(660)
   local scouts=brood.scouts(nest)
   assert(#scouts==2 and scouts[1].unit_number<scouts[2].unit_number,'the clutch did not hatch two scouts in unit order')
@@ -198,20 +198,101 @@ do
 end
 print('PASS scout clutches share the per-nest, stock and clutch limits')
 
--- Scouts hatch at the most polluted nest, otherwise at the first nest of the origin window.
+-- Scouts hatch at the most polluted nest, where long scouting starts. Ruling R1:
+-- while no scent row exists there is no nursery and no scout clutch; a nest of
+-- the origin window would only hatch scouts that no trail ever takes.
 do
   local w=world('medium',true,3)
   local air={}
   w.f.map.get_pollution=function(p) return air[p.x] or 0 end
-  equal(planner.scout_nursery(60),w.s.nests[w.s.offer].nest,'without scent the window nest is not the nursery')
+  budget.advance(w.account,w.rules,60,w.s)
+  equal(planner.scout_nursery(60),nil,'a colony without scent has a nursery')
+  w.account.recon_credits=2
+  game.tick=60
+  brood.update(60,w.rules,planner.scout_nursery(60))
+  assert(not next(storage.fed_brood.scout_jobs) and w.account.recon_credits==2,'a colony without scent bred scouts')
+  equal(brood.scout_reserve(w.rules,planner.scout_nursery(60)),0,'a colony without scent reserved a clutch price')
   air[200]=30
   budget.advance(w.account,w.rules,120,w.s)
   equal(planner.scout_nursery(180),w.nests[3],'the most polluted nest is not the nursery')
-  w.account.recon_credits=2
   w.step(180,planner.scout_nursery(180))
   assert(storage.fed_brood.scout_jobs[w.nests[3].unit_number],'the clutch did not start at the most polluted nest')
 end
-print('PASS scouts hatch at the most polluted nest, else at the window nest')
+print('PASS scouts hatch at the most polluted nest, and nowhere without scent')
+
+-- Ruling R1: the minimum counts the scouts homed at the nursery and its queued
+-- eggs. Scouts of another nest, at home or out, stand where no trail of the
+-- nursery can take them and do not stop its clutch. The top-up to six counts
+-- every scout on the map (ruling R11): the old nursery's two leave the new one
+-- four.
+do
+  local w=world('medium',true,2)
+  local old,new=w.nests[1],w.nests[2]
+  w.account.recon_credits=2
+  w.step(60,old)
+  w.step(660,old)
+  equal(#brood.scouts(old),2,'the first nursery did not stock its scouts')
+  groups.form(old,{brood.take_scout(old)},1)
+  w.account.recon_credits=2
+  w.step(720,new)
+  local job=storage.fed_brood.scout_jobs[new.unit_number]
+  assert(job and w.account.recon_credits==0,'scouts of another nest stopped the nursery clutch')
+  w.account.recon_credits=2
+  w.step(780,new)
+  assert(storage.fed_brood.scout_jobs[new.unit_number]==job and w.account.recon_credits==2,
+    'queued eggs did not count toward the nursery stock')
+  w.step(1380,new)
+  equal(#brood.scouts(new),2,'the new nursery did not hatch its clutch')
+  w.account.recon_credits=2
+  assert(brood.top_up_scouts(1440,w.rules,new),'the top-up counted the scouts of another nest')
+  w.step(2040,new)
+  equal(#brood.scouts(new),4,'the top-up did not bring the nursery to four')
+  w.account.recon_credits=2
+  assert(not brood.top_up_scouts(2100,w.rules,new),'the top-up passed six scouts on the map')
+  equal(w.account.recon_credits,2,'a refused top-up spent recon credits')
+end
+print('PASS the nursery counts its own scouts and eggs, the top-up every scout')
+
+-- Ruling R11: the nursery stays while it stands among the scent rows, so two equally
+-- polluted nests whose readings take turns at the top of the census do not each
+-- collect a stock. Once it leaves the rows the new first row is the nursery, and its
+-- top-up stops at six scouts on the map.
+do
+  local w=world('medium',true,2)
+  local a,b=w.nests[1],w.nests[2]
+  local air={}
+  w.f.map.get_pollution=function(p) return air[p.x] or 0 end
+  local tick=120
+  local function census(first,second)
+    air[0],air[100]=first,second
+    budget.advance(w.account,w.rules,tick,w.s)
+    local nursery=planner.scout_nursery(tick)
+    tick=tick+120
+    return nursery
+  end
+  equal(census(30,29),a,'the most polluted nest is not the nursery')
+  for i=1,3 do
+    equal(census(29,30),a,'the nursery moved to a nest polluted alike, census '..i)
+    for _=1,2 do
+      w.account.recon_credits=2
+      brood.top_up_scouts(tick,w.rules,planner.scout_nursery(tick))
+      w.step(tick+600,planner.scout_nursery(tick))
+      tick=tick+660
+    end
+    equal(census(30,29),a,'the nursery moved back, census '..i)
+  end
+  equal(#brood.scouts(a),6,'the nursery did not stock six scouts')
+  equal(#brood.scouts(b),0,'the other nest bred scouts while the nursery stood')
+  equal(census(0,30),b,'a nursery out of the scent rows stayed')
+  w.account.recon_credits=4
+  w.step(tick,b)
+  assert(storage.fed_brood.scout_jobs[b.unit_number],'the new nursery did not breed its minimum')
+  w.step(tick+600,b)
+  equal(#brood.scouts(b),2,'the new nursery did not stock its minimum')
+  w.account.recon_credits=2
+  assert(not brood.top_up_scouts(tick+660,w.rules,b),'the new nursery topped up past six scouts on the map')
+end
+print('PASS the nursery stays while it stands among the scent rows, and the top-up stops at six on the map')
 
 -- The planner breeds scouts while no mission leaves (spec 5.9.3): under gated fronts
 -- and without a recon slot too, up to a stock of six.
@@ -230,6 +311,9 @@ end
 local function planning(economy)
   local w=world('medium',true,1,economy)
   for _=1,14 do w.f.guard(w.nests[1],'small-biter') end
+  -- The factory's plume reaches the nest, which the census makes the nursery.
+  w.f.map.get_pollution=function() return 30 end
+  budget.advance(w.account,w.rules,120,w.s)
   leaves=false
   function w.offer(tick,fronts,recons,credits)
     w.account.income_tick=tick
@@ -460,16 +544,17 @@ print('PASS the scout reserve only reads the brood state')
 -- game update runs in control.lua order: the brood every 60 ticks, then the
 -- reconciled offer with the scout reserve, then a one-scout booking whenever a
 -- recon place is offered. Recon credits accrue through the ledger itself.
-local function play(w,from,to,trip)
+local function play(w,from,to,trip,nursery)
   w.live,w.launches=w.live or {},w.launches or 0
+  nursery=nursery or w.nests[1]
   for tick=from,to,15 do
     game.tick=tick
-    if tick%60==0 then brood.update(tick,w.rules,w.nests[1]) end
+    if tick%60==0 then brood.update(tick,w.rules,nursery) end
     for id,back in pairs(w.live) do if tick>=back then w.live[id]=nil end end
     local live={}
     for id in pairs(w.live) do live[id]=1 end
     budget.release_missing(w.account,{},live)
-    local offer=budget.offer(w.account,w.rules,tick,0,false,size(w.live),brood.scout_reserve(w.rules,w.nests[1]))
+    local offer=budget.offer(w.account,w.rules,tick,0,false,size(w.live),brood.scout_reserve(w.rules,nursery))
     if offer and offer.recon_open then
       assert(budget.book_recon(w.account,tick,1,offer),'an offered recon place was not booked')
       w.live[tick]=tick+(trip or 600)
@@ -503,27 +588,40 @@ do
 end
 print('PASS continuous reconnaissance at one credit per period still hatches the minimum stock')
 
--- Easy keeps one scout. Ruling R74: the reserve funds one clutch, so Nightmare
--- (minimum three) reserves only until its first clutch of two is queued and
--- then launches reconnaissance at the next credit; a stock that falls below
--- one clutch reserves again.
+-- Ruling R2, which replaces ruling R74's reserve rule: the clutch price stays
+-- reserved while the nursery's own scouts and eggs are below one clutch; scouts
+-- homed at other nests do not lift it. Easy keeps its scouts. Nightmare
+-- (minimum three) reserves until its first clutch of two is queued and then
+-- launches reconnaissance at the next credit. When the scent moves to another
+-- nest, that nursery reserves and pays its own first clutch within two periods,
+-- and reconnaissance goes on with the credits above it. A nursery stock that
+-- falls below one clutch reserves again.
 do
   local easy=world('easy',true)
   play(easy,15,3660+600)
   assert(scout_count(easy)>=1,'easy did not reach its scout minimum')
   equal(brood.scout_reserve(easy.rules,easy.nests[1]),0,'easy kept a reserve at its minimum')
-  local w=world('nightmare',true)
+  local w=world('nightmare',true,2)
+  local first,second=w.nests[1],w.nests[2]
   play(w,15,3600)
   equal(w.launches,0,'nightmare spent the reserved price of its first clutch')
   play(w,3615,3660+600)
   equal(scout_count(w),2,'the first nightmare clutch did not hatch')
-  equal(brood.scout_reserve(w.rules,w.nests[1]),0,'nightmare kept a reserve after one clutch')
+  equal(brood.scout_reserve(w.rules,first),0,'nightmare kept a reserve after one clutch')
   play(w,3660+615,5400+60)
   equal(w.launches,1,'nightmare did not launch reconnaissance at the credit after its first clutch')
-  brood.scouts(w.nests[1])[1].valid=false
-  equal(brood.scout_reserve(w.rules,w.nests[1]),2,'a stock below one clutch did not reserve again')
+  equal(brood.scout_reserve(w.rules,second),2,'scouts of another nest lifted the reserve of the new nursery')
+  local launched=w.launches
+  play(w,5400+75,9000+60,nil,second)
+  equal(w.launches,launched,'reconnaissance spent the reserved price of the new nursery clutch')
+  assert(storage.fed_brood.scout_jobs[second.unit_number],'the new nursery clutch did not start within two periods')
+  play(w,9000+75,10800+60,nil,second)
+  equal(#brood.scouts(second),2,'the new nursery clutch did not hatch')
+  equal(w.launches,launched+1,'reconnaissance did not go on after the new nursery clutch')
+  brood.scouts(second)[1].valid=false
+  equal(brood.scout_reserve(w.rules,second),2,'a nursery stock below one clutch did not reserve again')
 end
-print('PASS Easy reaches its minimum; Nightmare reserves for one clutch, then reconnoitres')
+print('PASS the clutch price is reserved while the nursery holds less than one clutch')
 
 -- Below the minimum, credits up to the reserve open no recon place: no scout leaves,
 -- the planner breeds, and a booking may spend only the credits above the reserve.

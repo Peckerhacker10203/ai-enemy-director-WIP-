@@ -39,7 +39,7 @@ So the mod breaks your main line about as often as the base game. The difference
 
 ## Scouts and how to stop them
 
-On Medium and above, a pale and harmless scout can follow your pollution to the factory, up to about 380 tiles. It sees 40 tiles and walks along your turret line, out of reach, until it finds a gap of 24 tiles or more or a building that no turret covers. What it brings home decides where the next wave goes.
+On Medium and above, a pale and harmless scout can follow your pollution to the factory, up to about 380 tiles. It sees 40 tiles and walks along your turret line, out of reach, until it finds a gap or a building that no turret covers. A gap is a stretch of at least 24 tiles that stays 8 tiles outside every turret's reach: gun turrets more than about 76 tiles apart. What it brings home decides where the next wave goes.
 
 - **Keep them blind.** A complete line hides what lies behind it: a scout sees about 14 tiles past gun turrets, 8 past lasers, 2 past flamethrowers and nothing past rocket turrets.
 - **Hunt them** with robots, vehicles, spidertrons or your own gun. A dead scout reports nothing.
@@ -56,8 +56,8 @@ The attackers are the biters and spitters of the base game. Only the scout is a 
 
 **With the model, solo or as host on Windows x64:** back up your save, close Factorio, extract the matching host ZIP and run `Start.cmd`. It installs the mod, downloads the model (1.1 GB) with its runtime and starts Factorio through Steam. Wait for **Decision model ready** in the panel.
 
-- **Factorio 2.0.77** · [Game and Windows host 0.30.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.30.20)
-- **Factorio 2.1.25 and later 2.1 patches** · [Game and Windows host 0.30.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.30.21)
+- **Factorio 2.0.77** · [Game and Windows host 0.31.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.31.20)
+- **Factorio 2.1.25 and later 2.1 patches** · [Game and Windows host 0.31.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.31.21)
 
 **Updating from 0.20?** If you use the host, you need the new host ZIP: the old one does not work with this version. Your save goes on, but it cannot go back to 0.20.
 

@@ -40,12 +40,16 @@ local function ending(s,wave,tick)
 end
 
 -- Starts the march and returns its first step: {position=} for the first leg,
--- or the march's end when no ground around the wave leads anywhere.
+-- or the march's end when no ground around the wave leads anywhere. The march
+-- leaves from the living nest of its base nearest the observer: where no probe
+-- reads pollution, the air of that nest's chunks gives the heading, as it does
+-- for a trail scout (ruling R10).
 function wave_trail.begin(s,wave,tick)
   local unit=notes.observer(wave)
   if not unit then return {home=true} end
   local march={}
-  local start=trail.begin({scout=unit,spec={kind='trail'},field_notes=march},nil,tick,length(unit))
+  local nest=bases.home(s,bases.get(s,wave.base),unit)
+  local start=trail.begin({scout=unit,nest=nest,spec={kind='trail'},field_notes=march},nil,tick,length(unit))
   if not start.position then return ending(s,wave,tick) end
   march.deadline=deadlines.at(trail.route,deadlines.pace(wave.group.members),tick)
   wave.march=march

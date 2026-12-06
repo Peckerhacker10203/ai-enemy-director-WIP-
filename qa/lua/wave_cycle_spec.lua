@@ -19,7 +19,9 @@ f.enemy.name,f.player.name,f.enemy.index='enemy','player',2
 local evolution=0
 f.enemy.get_evolution_factor=function() return evolution end
 f.map.peaceful_mode=false
-f.map.get_pollution=function() return 0 end
+-- A thin haze lies everywhere: a pollution trail has something to follow (ruling R5),
+-- and as every heading reads alike it leaves on the first one, east.
+f.map.get_pollution=function() return 1 end
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 script.register_on_object_destroyed=function(object) return object.unique_id end
 -- Vanilla big biters take 2 slots (2.1.25), small biters 1; a clutch pays
@@ -37,6 +39,8 @@ local fielded={['swarm-1']=true,['runner-1']=true}
 package.loaded['campaign.brood_technology']={allowed=function() return fielded end,kept=function() return {['swarm-1']=true,['runner-1']=true} end}
 prototypes.entity['small-biter'].speed=.2
 prototypes.entity['big-biter']={speed=.15}
+-- The census reads whether a scout can walk away from a nest in the haze.
+prototypes.entity['fed-scout-biter-1']={collision_mask={layers={player=true}}}
 storage.fed_compatibility=require('compat.rules').describe(script.active_mods,{})
 
 local SMALL={unit='small-biter',spawn_points={{evolution_factor=0,weight=.3},{evolution_factor=.6,weight=0}}}
@@ -99,8 +103,10 @@ home.prototype.result_units={SMALL,BIG}
 home.prototype.spawn_cooldown={min=360,max=150}
 s.nests[1]={id=home.unit_number,nest=home}
 s.index[home.unit_number]=1
--- The scout nursery is the first nest of the origin window: the home nest.
 s.offer=1
+-- The scout nursery is the home nest, as where the factory's plume reaches it;
+-- the scent census that chooses it is scent_origin_spec's.
+budget.scout_nursery=function() return home end
 bases.migrate(s)
 local base=bases.of(s,home)
 
@@ -576,11 +582,11 @@ print('PASS a clutch never leaves alone')
 
 -- The one exception (ruling WS-6): a ready clutch that no native group of its base took along
 -- within 36,000 ticks goes alone, as a wave of its own with one order, and frees its places in
--- the brood's stock, which all bases share. Until then it waits. It goes only when its base
--- knows a target and the budget does not pause (the grace period, the rest after a heavy
--- attack), and a save made while it waits goes on: the wait counts from the tick it was ready.
+-- the brood's stock, which all bases share. Until then it waits. It goes only when the budget
+-- does not pause (the grace period, the rest after a heavy attack), and a save made while it
+-- waits goes on: the wait counts from the tick it was ready.
 local ALONE=36000
-for _,case in ipairs{'plain','saved','grace','rest','unknown'} do
+for _,case in ipairs{'plain','saved','grace','rest'} do
   reset()
   -- In front of the defence nobody is on its way to wait for.
   f.awaited()
@@ -591,12 +597,11 @@ for _,case in ipairs{'plain','saved','grace','rest','unknown'} do
   local goes=ready+ALONE
   if case=='grace' then director.grace_until=goes+6000 end
   if case=='rest' then director.peak_tick=goes-30 end
-  if case=='unknown' then goes=goes+600 end
   while budget.defense_only(director,paced,goes) do goes=goes+60 end
-  assert((goes>ready+ALONE)==(case~='plain' and case~='saved'),case..': the pause or the wait did not reach the limit')
+  assert((goes>ready+ALONE)==(case~='plain' and case~='saved'),case..': the pause did not reach the limit')
   for tick=ready+60,goes-60,60 do
-    -- The book sees its card at every minute, except in the case of no target.
-    base.book.cards=case=='unknown' and {} or {card(60,200,0,tick)}
+    -- The book sees its card at every minute.
+    base.book.cards={card(60,200,0,tick)}
     minute(tick)
     if case=='saved' and tick==ready+19980 then
       local function reloaded(v)
@@ -631,6 +636,37 @@ for _,case in ipairs{'plain','saved','grace','rest','unknown'} do
   assert(#clutch==7 and brood.status().stock==held-7,case..': the places of the clutch stay held')
 end
 print('PASS a clutch that no native group took along goes alone after 36,000 ticks')
+
+-- Ruling R3: a card is current for 36,000 ticks, as long as the clutch waits, so a card
+-- seen before the clutch was ready is never current when the wait ends. A clutch whose base
+-- knows no current target then goes alone all the same, by the default order: a breach, a
+-- current candidate, else the pollution trail. Its base saw its card once before the clutch
+-- was ready and never again (unseen), or never saw one (unknown). The budget's pause still
+-- holds it (paused) until the pause ends.
+do
+  local air=f.map.get_pollution
+  -- The factory's plume rises to the east.
+  f.map.get_pollution=function(p) return math.max(0,p.x+50) end
+  for _,case in ipairs{'unseen','unknown','paused'} do
+    reset()
+    f.awaited()
+    waves.dissolve(gathered(vanilla(5,0,5),0),'disabled')
+    local ready=hatch()
+    base.book.cards=case=='unknown' and {} or {card(60,200,0,ready-60)}
+    local director=storage.fed_director
+    local goes=ready+ALONE
+    if case=='paused' then director.grace_until,goes=goes+6000,goes+6000 end
+    for tick=ready+60,goes-60,60 do minute(tick) end
+    assert(row().clutch and #units_out()==0 and waves.status().cycle.alone==0,case..': a clutch left its nests before its time')
+    minute(goes)
+    local out=units_out()
+    assert(#out==1 and out[1].slots==7 and waves.status().cycle.alone==1,
+      case..': a clutch without a current target did not go alone')
+    assert(out[1].target.kind=='trail' and out[1].march,case..': the lone clutch did not follow the pollution trail')
+  end
+  f.map.get_pollution=air
+end
+print('PASS a clutch without a current target goes alone on the pollution trail')
 
 -- Only an open hole in reach lets a clutch go without a wave: as soon as it is open, or
 -- as soon as the clutch has hatched, and in the budget's pause too. It goes to the hole

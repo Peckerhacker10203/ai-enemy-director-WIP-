@@ -352,8 +352,10 @@ end
 
 -- The ready clutch leaves its nests with the wave that waits at its base, for an open
 -- hole in reach, when a wave on its way can take it, or alone after ALONE_AFTER ticks
--- when its base knows a target and the budget does not pause. Without a waiting wave its
--- free units form a group where the first of them stands.
+-- when the budget does not pause. Alone it goes by the default order (waves start): a
+-- breach, a current card, else the pollution trail. A card is current for no longer than
+-- the clutch waits, so one seen before the clutch was ready never is (ruling R3). Without
+-- a waiting wave its free units form a group where the first of them stands.
 local function send(s,base_id,row,tick,rules)
   local services,clutch=wave_services(),row.clutch
   local list=brood.free(base_id,true)
@@ -363,7 +365,6 @@ local function send(s,base_id,row,tick,rules)
   local hole=breach.open_near(s,base_id,list[1].position,tick,rules)
   local host=not hole and services.host(base_id,clutch,list,tick)
   local lone=not (hole or host or rules.defense_only) and tick-clutch.ready>=ALONE_AFTER
-    and targets.candidates(s,base_id,tick)[1]
   if not (hole or host or lone) then return end
   row.clutch=nil
   brood.take(base_id,true)

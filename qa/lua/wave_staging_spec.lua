@@ -13,7 +13,9 @@ defines.compound_command={return_last=2}
 f.enemy.name,f.player.name='enemy','player'
 f.enemy.get_evolution_factor=function() return 0 end
 f.map.peaceful_mode=false
-f.map.get_pollution=function() return 0 end
+-- A thin haze lies everywhere: a pollution trail has something to follow (ruling R5),
+-- and as every heading reads alike it leaves on the first one, east.
+f.map.get_pollution=function() return 1 end
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 script.register_on_object_destroyed=function(object) return object.unique_id end
 prototypes.mod_data={['fed-roles']={data={units={['fed-tank-biter-3']={slots=10},['fed-swarm-biter-1']={slots=0.5}}}}}
@@ -843,6 +845,28 @@ do
   assert(marcher.stale==1 and scans==1,'a stale marching wave scanned '..scans..' times')
 end
 print('PASS a delivered card still becomes the marching wave\'s target; a stale march scans once')
+
+-- Ruling R10: a cardless wave formed among its nests, where every probe falls in a chunk
+-- whose spawner absorbs the plume, marches toward the polluted chunk beside its nearest
+-- nest as a trail scout does (R9): here the chunk north-west of the nest (centre -16,-16),
+-- from the members by 5,0 at about 217 degrees, so 210. With the nest's 3x3 clean too it
+-- goes home (R5).
+do
+  local haze=f.map.get_pollution
+  f.map.get_pollution=function(p) return p.x==-32 and p.y==-32 and 20 or 0 end
+  reset()
+  book({})
+  local wave=gathered(vanilla(5,0,3),0)
+  local t=wave.march and wave.march.trail
+  assert(t and t.sent.heading==210,'a cardless wave beside a polluted chunk did not march toward it: '..tostring(t and t.sent.heading))
+  f.map.get_pollution=function() return 0 end
+  reset()
+  book({})
+  local clean=gathered(vanilla(5,0,3),0)
+  assert(not clean.march and clean.phase=='home','a cardless wave in clean air marched')
+  f.map.get_pollution=haze
+end
+print('PASS a cardless wave among its nests marches toward the polluted chunk beside them')
 
 -- A wave falling under 1 slot inside the call radius delivers before it
 -- dissolves.

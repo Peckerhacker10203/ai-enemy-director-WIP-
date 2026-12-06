@@ -18,6 +18,19 @@ local function watched(p)
     assert(math.sqrt(dist(p,observer.position))<=40+1e-9,"Scout read pollution beyond its vision")
   end
 end
+-- The nest reads the air it stands in (contacts.air_source, rulings R0, R9), at its own
+-- chunk and the eight around it: that is no reading of the scout's.
+do
+  local contacts=require('field.contact_map')
+  local nest_air=contacts.air_source
+  contacts.air_source=function(n)
+    local scout=observer
+    observer=nil
+    local source,value=nest_air(n)
+    observer=scout
+    return source,value
+  end
+end
 local surface={name="nauvis",index=1,count_tiles_filtered=function() return 0 end,is_chunk_generated=function() return true end,
   get_tile=function() return {name='grass-1',collides_with=function() return false end} end}
 surface.get_pollution=function(p) watched(p) return air(p) end
@@ -160,6 +173,36 @@ do
   assert(near(result.position,t.legs[1]),"The flat trip did not return along its trail")
 end
 print("PASS two legs without a gain turn home")
+
+-- Ruling R5: where none of the twelve probes reads any pollution the trail has nothing to
+-- follow. It ends at the nest as no_gain and plans no leg, rather than leaving on the first
+-- heading, east. One probe above zero is enough to leave toward it.
+do
+  local _,_,op,start=fixture(function() return 0 end)
+  assert(start.outcome=='no_gain' and not start.position and not op.field_notes.trail,
+    "A trail without pollution around it left on a heading")
+  local _,_,_,south=fixture(function(p) return p.y>20 and 1 or 0 end)
+  assert(south.position and south.position.y>20,"A trail with one polluted probe did not leave toward it")
+end
+print("PASS a trail without pollution around it does not leave")
+
+-- Ruling R9: the nest has scent from a chunk next to its own while every probe point falls
+-- in chunks whose spawners absorb the plume. Here the plume reads only where the nest reads
+-- its air, in the chunk north-west of its own (centre -16,-16): no probe reads above 0, the
+-- nest's own chunk reads 0, and the trail leaves on the heading of the twelve nearest that
+-- chunk's centre as seen from the scout at 3,0 (220 degrees: 210). With the whole 3x3 clean
+-- R5 stands (above).
+do
+  local _,_,op,start=fixture(function(p) return p.x==-32 and p.y==-32 and 20 or 0 end)
+  local t=op.field_notes.trail
+  assert(start.position and t and t.sent.heading==210,
+    "A trail with scent only in a chunk next to its nest did not leave toward it: "..tostring(t and t.sent.heading))
+  -- Two chunks alike: the first in row order, north-west before north-east (300), wins.
+  local _,_,tied=fixture(function(p) return p.y==-32 and (p.x==-32 or p.x==32) and 20 or 0 end)
+  assert(tied.field_notes.trail.sent.heading==210,
+    "A tie between two polluted chunks did not keep the first: "..tied.field_notes.trail.sent.heading)
+end
+print("PASS a nest with scent beside it starts its trail toward the polluted chunk")
 
 -- The best-reading probe lies on water: the best ground probe is chosen.
 do
@@ -350,8 +393,8 @@ local function world(difficulty)
   f.map.is_chunk_generated=function() return true end
   f.map.get_pollution=function(p) return math.max(0,p.x+50) end
   local nest=f.entity('unit-spawner','biter-spawner',0,0,f.enemy)
-  local plain=f.entity('unit-spawner','biter-spawner',300,0,f.enemy)
-  f.map.get_pollution=function(p) if p.x==300 and p.y==0 then return 0 end return math.max(0,p.x+50) end
+  -- The plain nest stands upwind, where its chunk and the eight around it read 0.
+  local plain=f.entity('unit-spawner','biter-spawner',-300,0,f.enemy)
   combat.on_spawned{spawner=nest}
   combat.on_spawned{spawner=plain}
   local rules=budget.rules{difficulty=difficulty,experience=false,economy={start_credits=40,credit_cap=40,recruit_max=6}}
@@ -384,7 +427,7 @@ do
   far.position=point(3)
   local v=trails(w,w.nest,200)[1]
   assert(v and v.id=='trail:'..w.nest.unit_number..':scent' and v.limit==1,"the trail lost its identity")
-  w.scout(w.plain,303)
+  w.scout(w.plain,-297)
   equal(#trails(w,w.plain,200),0,"a nest outside the scent list offered a trail")
   local easy=world('easy')
   easy.scout(easy.nest,3)

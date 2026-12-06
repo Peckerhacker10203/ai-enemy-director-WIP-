@@ -189,7 +189,7 @@ function sites.sample(n,tick)
   if e and e.role_expires and tick>=e.role_expires then e.role="ordinary";e.role_expires=nil end
   if not e or (e.sampled and tick-e.sampled<600) or not n.surface.get_pollution then return end
   e.sampled=tick
-  local value=n.surface.get_pollution(n.position)
+  local value=contacts.air(n,tick)
   if value>=20 then
     e.dirty=math.min(3,(e.dirty or 0)+1);e.clean=0
   elseif value<=8 then

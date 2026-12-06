@@ -29,6 +29,7 @@ local budget=require("campaign.wave_budget")
 local brood=require("campaign.brood")
 local origin_reports=require('field.origin_reports')
 local funnel=require('field.funnel')
+local bases=require('field.bases')
 local planner = {}
 
 -- Keep only aggregate counts. Targets, routes and entity references never enter this history.
@@ -157,6 +158,24 @@ local function turn(of,place)
   return of[place]
 end
 
+-- A base's card searches go before the frontier surveys of its nests (ruling R4): a card
+-- is searched only while it is current enough to report, and a frontier waits for nothing.
+-- In one rotation with the surveys of four origin nests the searches came too late.
+local function searches_first(s,recon)
+  local searching={}
+  for _,v in ipairs(recon) do
+    local base=v.kind=='search' and bases.of(s,v.nest)
+    if base then searching[base.id]=true end
+  end
+  if not next(searching) then return recon end
+  local kept={}
+  for _,v in ipairs(recon) do
+    local base=v.frontier and bases.of(s,v.nest)
+    if not (base and searching[base.id]) then kept[#kept+1]=v end
+  end
+  return kept
+end
+
 -- The candidate of the list that has the turn of the place, nil for an empty list. An empty
 -- list takes no turn.
 local function pick(list,of,place)
@@ -232,7 +251,7 @@ local function draft(s,offer,tick)
     end
   end
   local round=turn(window,'draft_round')
-  local scouting=#trails>0 and trails or recon
+  local scouting=#trails>0 and trails or searches_first(s,recon)
   for _,spec in ipairs(probes) do scouting[#scouting+1]=spec end
   local list={}
   list[1]=pick(scouting,s,'recon_turn')

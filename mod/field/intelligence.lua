@@ -108,10 +108,15 @@ end
 -- lures its base knows.
 function intel.rank_cards(cards,from,lures) return ranked(cards,from,nil,contacts.lured(cards,lures)) end
 
--- Drop the lowest-ranked cards beyond the limit. The rest keep their order.
-local function keep_best(cards,from,limit,lured)
+-- Drop the lowest-ranked cards beyond the limit, those held by id last. The
+-- rest keep their order.
+local function keep_best(cards,from,limit,lured,held)
   while #cards>limit do
-    local worst=ranked(cards,from,nil,lured)[#cards]
+    local order=ranked(cards,from,nil,lured)
+    local worst=order[#cards]
+    for i=#order,1,-1 do
+      if not (held and held[order[i].id]) then worst=order[i] break end
+    end
     for i,card in ipairs(cards) do
       if card==worst then table.remove(cards,i) break end
     end
@@ -376,8 +381,9 @@ end
 -- The notebook keeps the best 12 current cards as ranked from its base's
 -- anchor, and beside them the best 12 older ones up to memory_ticks, which
 -- still give a wave its direction (spec 5.2.3). An old card never takes a
--- current one's place, so a fresh card always finds room.
-local function bound_cards(book,from,tick)
+-- current one's place, so a fresh card always finds room. A delivery holds the
+-- cards it ties to a gap it files (ruling R7): the limit drops others first.
+local function bound_cards(book,from,tick,held)
   local cards,current,older=book.cards,{},{}
   local lured=contacts.lured(cards,bases.lures(book,tick))
   for _,card in ipairs(cards) do
@@ -387,7 +393,7 @@ local function bound_cards(book,from,tick)
   end
   local kept={}
   for _,set in ipairs{current,older} do
-    keep_best(set,from,book_cards,lured)
+    keep_best(set,from,book_cards,lured,held)
     for _,card in ipairs(set) do kept[card.id]=true end
   end
   for i=#cards,1,-1 do
@@ -413,20 +419,20 @@ function intel.forget_cards(book,missing)
   end
 end
 
-local function file_card(book,card,from,tick)
+local function file_card(book,card,from,tick,held)
   local gone=get(book.vanished or {},card.id)
   if gone and card.seen<=gone.seen then return false end
   if not record(book.cards,card,math.huge) then return false end
-  bound_cards(book,from,tick)
+  bound_cards(book,from,tick,held)
   return get(book.cards,card.id)==card
 end
 
 -- Delivery at the base dates the card (searchable counts from it). The same
 -- sighting delivered again keeps its first delivery.
-local function accept(book,card,learn,from,tick)
+local function accept(book,card,learn,from,tick,held)
   local old=get(book.cards,card.id)
   if not (old and old.seen>=card.seen) then card.delivered=tick end
-  local stored=file_card(book,card,from,tick)
+  local stored=file_card(book,card,from,tick,held)
   if stored and learn then mark_radar(book,card) end
   return stored
 end
@@ -612,9 +618,15 @@ local function sought(s,base,card)
   return false
 end
 
+-- A copy of a gap as the book holds it, for a relay to carry.
+local function gap_copy(w)
+  return {id=w.id,position=point(w.position),span=w.span,seen=w.seen,far=w.far and point(w.far)}
+end
+
 -- Relays carry reports only between bases: one relay per report and receiving
 -- base, between the closest pair of living members, under the same identity
--- whichever member proposes it.
+-- whichever member proposes it. A report tied to a gap of the book carries a
+-- copy of the gap as it stands (ruling R6).
 local function relay(s,base,book,tick,memo)
   local reports={}
   for _,card in ipairs(book.cards) do if tick-card.seen<=report_ticks and card.hops<2 then reports[#reports+1]=card end end
@@ -634,6 +646,8 @@ local function relay(s,base,book,tick,memo)
         if not copy or copy.seen<report.seen then
           local v=spec(link.from,"relay",to.position,to.unit_number..":"..report.id..":"..report.seen)
           v.receiver,v.payload,v.pursuit=to,report,pursuit
+          local gap=report.weak_point and trail.find_weak_point(book.weak_points or {},report.weak_point)
+          if gap then v.gap=gap_copy(gap) end
           return v
         end
       end
@@ -768,7 +782,9 @@ function intel.propose(s,n,tick,rules,memo)
   local p=frontier(n,book,own,tick,learn and rules.alternate_route)
   if p then
     local cell=chunk(p)
-    result[#result+1]=spec(n,"scout",p,cell.x..":"..cell.y)
+    local v=spec(n,"scout",p,cell.x..":"..cell.y)
+    v.frontier=true
+    result[#result+1]=v
   end
   -- After two recent losses within 45 degrees of each other, the next scout
   -- along that route goes with an escort, while the nest has a unit to spare
@@ -825,10 +841,9 @@ end
 function intel.begin(s,op,tick)
   local book=bases.book(s,op.nest)
   local own=readings(s,op.nest)
-  local p=op.nest.position
   if book and op.spec and op.spec.prediction then survey.depart(book,op.spec.prediction,tick) end
   if book and op.spec and op.spec.shift_goal then survey.depart_shift(book,op.spec.shift_goal,tick) end
-  local baseline=op.nest.surface.get_pollution and op.nest.surface.get_pollution(p)
+  local baseline=contacts.air(op.nest)
   op.field_notes={stage="out",visits={},cards={},defenses={},pollution=baseline,rising=own and own.rising}
   if not kinds.follows_trail(op.spec.kind) then
     -- Every other scouting party keeps the trail's caution (R79), whether a
@@ -873,7 +888,14 @@ local function deliver_relay(s,op,tick,learn)
   for _,id in ipairs(source.trail) do copy.trail[#copy.trail+1]=id end
   copy.trail[#copy.trail+1]=to.unit_number
   copy.hops=source.hops+1
-  if accept(book,copy,learn,base.anchor,tick) then registry.witness(s,to.unit_number,tick) end
+  -- The receiver files the gap the card is tied to, none at a trap, as a scout's
+  -- base does, and holds the card it ties.
+  local held
+  if v.gap and not traps.at(book,v.gap.position) then
+    book.weak_points=book.weak_points or {}
+    if trail.file_weak_point(book.weak_points,gap_copy(v.gap),kept.weak_points) then held={[copy.id]=true} end
+  end
+  if accept(book,copy,learn,base.anchor,tick,held) then registry.witness(s,to.unit_number,tick) end
   return true
 end
 
@@ -886,11 +908,11 @@ end
 -- The best card goes in last and leads the notebook. Count the cards that
 -- were stored and are still kept after the notebook dropped its worst.
 -- The newest defense sighting goes in last and leads its list.
-local function deliver_sightings(s,member,book,cards,defenses,from,tick,learn,kind)
+local function deliver_sightings(s,member,book,cards,defenses,from,tick,learn,kind,held)
   local filed={}
   for i=#cards,1,-1 do
     local card=cards[i]
-    if tick-card.seen<=memory_ticks and accept(book,card,learn,from,tick) then filed[#filed+1]=card end
+    if tick-card.seen<=memory_ticks and accept(book,card,learn,from,tick,held) then filed[#filed+1]=card end
   end
   for _,card in ipairs(filed) do
     if get(book.cards,card.id)==card then delivered(s,member,kind,tick) end
@@ -905,10 +927,10 @@ end
 
 -- A trip's field report: its sightings, then the turrets it found gone, the
 -- breaches and the water it saw. Turrets seen at a filed gap and still standing
--- close it.
-local function deliver_field(s,op,book,cards,from,tick,learn)
+-- close it. The cards held by id stay in a full book.
+local function deliver_field(s,op,book,cards,from,tick,learn,held)
   local notes=op.field_notes
-  deliver_sightings(s,op.nest,book,cards,notes.defenses,from,tick,learn,op.spec.kind)
+  deliver_sightings(s,op.nest,book,cards,notes.defenses,from,tick,learn,op.spec.kind,held)
   for _,card in ipairs(cards) do deaths.look(book,contacts.sector(card.position),card.seen) end
   for _,row in ipairs(notes.gone or {}) do intel.mark_gone(book,row.id,row.mark,row.tick) end
   trail.close_gaps(book)
@@ -951,15 +973,23 @@ local function deliver_home(s,book,anchor,notes,op,tick,learn)
   trail.tie(notes)
   -- The base keeps the gaps a scout found, none at a trap: it looked open before.
   -- Uncovered objectives travel as cards. They go in first: a turret the trip saw later
-  -- closes them.
+  -- closes them. A card tied to a gap filed here stays in a full book (ruling R7).
+  local filed,held={},{}
   if notes.weak_points then
     book.weak_points=book.weak_points or {}
     for i=#notes.weak_points,1,-1 do
       local row=notes.weak_points[i]
-      if row.span>0 and not traps.at(book,row.position) then trail.file_weak_point(book.weak_points,row,kept.weak_points) end
+      if row.span>0 and not traps.at(book,row.position) then
+        trail.file_weak_point(book.weak_points,row,kept.weak_points)
+        filed[row]=true
+      end
     end
   end
-  deliver_field(s,op,book,notes.cards,anchor,tick,learn)
+  for _,card in ipairs(notes.cards) do
+    local w=card.weak_point and trail.find_weak_point(book.weak_points or {},card.weak_point)
+    if w and filed[w] then held[card.id]=true end
+  end
+  deliver_field(s,op,book,notes.cards,anchor,tick,learn,held)
   probed(book,op)
   local reason=#notes.cards>0 and "Observed contacts delivered by returning scout" or "Searched ground and delivered field survey"
   local route=notes.trail
@@ -1226,7 +1256,7 @@ function intel.observe(s,n,tick)
   if not book or (own.observed and tick-own.observed<60) then return end
   own.observed=tick
   trail.expire_gaps(book,tick)
-  local pollution=n.surface.get_pollution and n.surface.get_pollution(n.position)
+  local pollution=contacts.air(n,tick)
   if pollution then
     local old=own.pollution or pollution
     own.rising=pollution>old+0.5 or (own.rising and pollution>=old)

@@ -57,14 +57,12 @@ local function heavy_wall(q,s)
   end
 end
 
-local function guns(s) return s.count_entities_filtered{name='gun-turret',force='player'} end
-
 local function hit(q,s,state)
   local r=q.record
   local walls,side=heavy_wall(q,s)
   local count,value=r.destroyed.total,r.value.total
   walls[1].damage(1,'enemy')
-  state.key,state.guns,state.added='main-'..side,guns(s),q.player.placed
+  state.key,state.added='main-'..side,q.player.added['main-'..side] or 0
   expect(q.player.visits[state.key],'the player does not hear of the attack')
   state.at=walls[1].position
   walls[1].die('enemy')
@@ -78,7 +76,9 @@ local function hit(q,s,state)
 end
 
 local function answered(q,s,state)
-  expect(q.player.placed>=state.added+2 and guns(s)>=state.guns+2,'the player added no turrets')
+  -- Waves may take turrets elsewhere meanwhile: count the ones the player put up at this spot.
+  local added=q.player.added[state.key] or 0
+  expect(added>=state.added+2,'the player added no turrets')
   expect(s.find_entity('stone-wall',state.at),'the robots did not put up the wall again')
 end
 

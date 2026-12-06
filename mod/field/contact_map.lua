@@ -18,6 +18,48 @@ function observations.is_nest(n)
     n.surface.name == "nauvis"
 end
 
+-- The air a nest stands in: the most polluted of the 3x3 chunks around its own.
+-- A spawner absorbs the pollution of its own chunk, which then reads 0 while
+-- the plume stands next to it. A read 32 tiles off lands in the next chunk.
+-- Nil on a surface without pollution. Given the tick of a look, a nest reads its
+-- nine chunks once in that tick: its observation and its colony sample share the
+-- read (ruling R13). Pollution does not change while a tick's handlers run.
+local read_tick,read_air
+function observations.air(n,tick)
+  if not tick then
+    local _,most=observations.air_source(n)
+    return most
+  end
+  if tick~=read_tick then read_tick,read_air=tick,{} end
+  local id=n.unit_number
+  local value=read_air[id]
+  if value==nil then
+    local _,most=observations.air_source(n)
+    value=most or false
+    read_air[id]=value
+  end
+  return value or nil
+end
+
+-- Where that air comes from: the centre of the most polluted of the 3x3 chunks
+-- and its reading, the first in row order (north-west first) on a tie. Nil on a
+-- surface without pollution.
+function observations.air_source(n)
+  local surface,p=n.surface,n.position
+  if not surface.get_pollution then return end
+  local source,most
+  for dy=-32,32,32 do
+    for dx=-32,32,32 do
+      local x,y=p.x+dx,p.y+dy
+      local reading=surface.get_pollution{x=x,y=y}
+      if not most or reading>most then
+        source,most={x=math.floor(x/32)*32+16,y=math.floor(y/32)*32+16},reading
+      end
+    end
+  end
+  return source,most
+end
+
 -- The force fights the other one.
 local function fights(own, other)
   return own ~= other and other ~= game.forces.neutral and

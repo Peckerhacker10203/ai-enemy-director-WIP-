@@ -188,6 +188,34 @@ do
 end
 print('PASS the reconnaissance turn is one for the whole map')
 
+-- Ruling R4: a base's card searches go before the frontier surveys of its nests. A
+-- card is searched only until it is 9,600 ticks old, and a frontier waits for nothing;
+-- in one rotation with the surveys of four origin nests the searches came too late, the
+-- cards aged and the waves had nothing fresh to aim at. Without a search the survey goes.
+do
+  local w=scene()
+  local propose=intel.propose
+  local searching=true
+  intel.propose=function(_,n)
+    local list={{source='intel',nest=n,kind='scout',position={x=64,y=0},id='scout:'..n.unit_number..':2:0',limit=1,frontier=true}}
+    if searching then
+      list[#list+1]={source='intel',nest=n,kind='search',position={x=200,y=0},id='search:'..n.unit_number..':7:0',
+        limit=1,contact_id=7}
+    end
+    return list
+  end
+  held.colony,held.search=true,true
+  for i=0,3 do
+    w.launch(w.offer(630+60*i,0,2),630+60*i)
+    assert(tried[1]:find('^search:'),'a frontier survey went before the search of its base: '..table.concat(tried,','))
+  end
+  searching=false
+  w.launch(w.offer(870,0,2),870)
+  assert(tried[1]=='scout:'..w.nest.unit_number..':2:0','the frontier survey did not go without a search')
+  intel.propose=propose
+end
+print('PASS a base searches its cards before it surveys its frontier')
+
 -- The building places rotate: of more jobs than places each is tried in its turn.
 do
   local w=scene()

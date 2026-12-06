@@ -194,6 +194,34 @@ assert(not proposal(s,c,3501,'relay') and proposal(s,c,7101,'search'),'chain ech
 assert(not proposal(s,d,3501,'search') and not targeted(s,d,3501,drill.unit_number))
 print('PASS scout custody, real homecoming, stale positions, local reacquisition and bounded relay')
 
+-- Ruling R6: a relay carries the gap its card is tied to. The receiving base files the
+-- gap with the card, so its waves can go through it; before, they had the card only.
+do
+  local trail=require('field.trail')
+  local was=drill.valid
+  s=state()
+  drill.valid=true
+  report(s,a,drill,3000)
+  local book=bases.book(s,a)
+  local gap={id='40,20',position=point(40,20),span=30,seen=2990,far=point(1,0)}
+  book.weak_points={gap}
+  book.cards[1].weak_point={id=gap.id,position=point(40,20),seen=2990}
+  local packet=assert(proposal(s,a,3190,'relay'))
+  assert(packet.gap and packet.gap.id==gap.id and packet.gap~=gap,'the relay does not carry its own copy of the gap')
+  local carrier=start(s,a,packet,3190)
+  book.weak_points={}
+  unit.position=b.position
+  assert(intel.step(s,carrier,unit,3350,true).outcome=='success')
+  local there=bases.book(s,b)
+  local filed=there.weak_points and there.weak_points[1]
+  assert(filed and filed.id==gap.id and filed.span==30 and filed.seen==2990 and filed.far.x==1,
+    'the receiving base did not file the gap the card is tied to')
+  local t=targeted(s,b,3351,drill.unit_number)
+  assert(t and trail.find_weak_point(there.weak_points,t.card.weak_point)==filed,'the relayed card does not go through the gap')
+  drill.valid=was
+end
+print('PASS a relay carries the gap its card is tied to')
+
 -- A second survey of the SAME isolated radar weakens that area only.
 s=state()
 drill.valid=false
@@ -230,12 +258,20 @@ drill.valid,radar.valid=false,false
 -- Pollution is read only at the nest or at places the scout actually occupies.
 s=state()
 local homeKey='0,0'
-pollution[homeKey]=1; intel.observe(s,a,50)
-pollution[homeKey]=6; intel.observe(s,a,120)
+-- The nest reads the air it stands in (ruling R0): its own chunk, which its
+-- spawner absorbs to 0, or the most polluted chunk next to it.
+pollution[homeKey]=0; pollution['-1,1']=1; intel.observe(s,a,50)
+pollution['-1,1']=6; intel.observe(s,a,120)
+assert(s.nests[1].readings.pollution==6 and s.nests[1].readings.rising,'the nest did not read the plume next to it')
 local plume=assert(proposal(s,a,121,'scout'))
+-- A survey of the frontier says so: a search of its base goes first (ruling R4).
+assert(plume.frontier and plume.id:match('^scout:10:%-?%d+:%-?%d+$'),'the frontier survey is not marked')
 local position=plume.position
-pollution[math.floor(position.x/32)..','..math.floor(position.y/32)]=12
 local sweep=start(s,a,plume,121)
+assert(sweep.field_notes.pollution==6,'the trip did not start from the air around its nest')
+-- The survey point 48 tiles out may lie in a chunk next to the nest, which the
+-- start already read; the air is richer there when the scout arrives.
+pollution[math.floor(position.x/32)..','..math.floor(position.y/32)]=12
 unit.position=plume.position
 local extra=assert(intel.step(s,sweep,unit,241,true))
 assert(extra.position and distance(extra.position,a.position)>distance(plume.position,a.position),'no physical pollution transect')
@@ -265,3 +301,19 @@ do
   assert(intel.step(s,courier,unit,10180,true).outcome=='failure' and #bases.book(s,b).cards==0,'an old alarm became a card')
 end
 print('PASS radar decoys, real pollution samples, an alarm without a relay')
+
+-- Ruling R13: a nest looked at in a tick reads its nine chunks once. Its observation
+-- and its colony sample in that tick share the read; the next tick reads anew.
+do
+  local contacts=require('field.contact_map')
+  local get,reads=surface.get_pollution,0
+  surface.get_pollution=function(p) reads=reads+1 return get(p) end
+  local tick=10^6
+  intel.observe(s,a,tick)
+  contacts.air(a,tick)
+  local once=reads
+  contacts.air(a,tick+1)
+  surface.get_pollution=get
+  assert(once==9 and reads==18,'a look read the nest air '..once..' times in a tick, then '..(reads-once))
+end
+print('PASS a nest looked at in a tick reads its air once')

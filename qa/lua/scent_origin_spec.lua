@@ -123,6 +123,26 @@ do
 end
 print('PASS scent rows keep the raw reading')
 
+-- A spawner absorbs the pollution of its own chunk, which then reads 0 while
+-- the plume stands next to it (ruling R0). The census reads the air the nest
+-- stands in: the most polluted of the 3x3 chunks around the nest's chunk, and
+-- nothing two chunks away. Readings here are by chunk, as the engine's are.
+do
+  local w=world{0,0}
+  local chunks={}
+  w.f.map.get_pollution=function(p) return chunks[math.floor(p.x/32)..','..math.floor(p.y/32)] or 0 end
+  -- Nest 1 stands at x=100 in chunk 3,0 and nest 2 at x=200 in chunk 6,0.
+  chunks['3,0'],chunks['4,-1'],chunks['5,0']=0,30,90
+  chunks['6,0'],chunks['8,0']=0,70
+  budget.advance(w.state,w.rules,120,w.s)
+  assert(ids(w.state.scent)=='2,1' and w.state.scent[1].value==90 and w.state.scent[2].value==30,
+    'the census did not read the chunks around the nest')
+  assert(w.s.nests[w.s.index[1]].air.value==30,'income did not read the air around the nest')
+  local contacts=require('field.contact_map')
+  assert(contacts.air(w.nests[1])==30 and contacts.air(w.nests[2])==90,'the nest air is not the 3x3 chunk maximum')
+end
+print('PASS the census reads the air around the nest, not its absorbed chunk')
+
 -- A polluted nest whose ground ends within three legs, here an island in a
 -- lake, is no long-scouting origin: a trail from it never reaches the
 -- factory. The next nests take the rows and scouts hatch at the best open
