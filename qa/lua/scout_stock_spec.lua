@@ -220,9 +220,11 @@ do
 end
 print('PASS scouts hatch at the most polluted nest, and nowhere without scent')
 
--- Ruling R1: the minimum and the top-up count the scouts homed at the nursery
--- and its queued eggs. Scouts of another nest, at home or out, stand where no
--- trail of the nursery can take them and do not stop its clutch.
+-- Ruling R1: the minimum counts the scouts homed at the nursery and its queued
+-- eggs. Scouts of another nest, at home or out, stand where no trail of the
+-- nursery can take them and do not stop its clutch. The top-up to six counts
+-- every scout on the map (ruling R11): the old nursery's two leave the new one
+-- four.
 do
   local w=world('medium',true,2)
   local old,new=w.nests[1],w.nests[2]
@@ -244,14 +246,53 @@ do
   w.account.recon_credits=2
   assert(brood.top_up_scouts(1440,w.rules,new),'the top-up counted the scouts of another nest')
   w.step(2040,new)
+  equal(#brood.scouts(new),4,'the top-up did not bring the nursery to four')
   w.account.recon_credits=2
-  assert(brood.top_up_scouts(2100,w.rules,new),'the top-up stopped below six at the nursery')
-  w.step(2700,new)
-  equal(#brood.scouts(new),6,'the nursery did not reach six')
-  w.account.recon_credits=2
-  assert(not brood.top_up_scouts(2760,w.rules,new),'the top-up passed six scouts at the nursery')
+  assert(not brood.top_up_scouts(2100,w.rules,new),'the top-up passed six scouts on the map')
+  equal(w.account.recon_credits,2,'a refused top-up spent recon credits')
 end
-print('PASS the nursery counts its own scouts and eggs')
+print('PASS the nursery counts its own scouts and eggs, the top-up every scout')
+
+-- Ruling R11: the nursery stays while it stands among the scent rows, so two equally
+-- polluted nests whose readings take turns at the top of the census do not each
+-- collect a stock. Once it leaves the rows the new first row is the nursery, and its
+-- top-up stops at six scouts on the map.
+do
+  local w=world('medium',true,2)
+  local a,b=w.nests[1],w.nests[2]
+  local air={}
+  w.f.map.get_pollution=function(p) return air[p.x] or 0 end
+  local tick=120
+  local function census(first,second)
+    air[0],air[100]=first,second
+    budget.advance(w.account,w.rules,tick,w.s)
+    local nursery=planner.scout_nursery(tick)
+    tick=tick+120
+    return nursery
+  end
+  equal(census(30,29),a,'the most polluted nest is not the nursery')
+  for i=1,3 do
+    equal(census(29,30),a,'the nursery moved to a nest polluted alike, census '..i)
+    for _=1,2 do
+      w.account.recon_credits=2
+      brood.top_up_scouts(tick,w.rules,planner.scout_nursery(tick))
+      w.step(tick+600,planner.scout_nursery(tick))
+      tick=tick+660
+    end
+    equal(census(30,29),a,'the nursery moved back, census '..i)
+  end
+  equal(#brood.scouts(a),6,'the nursery did not stock six scouts')
+  equal(#brood.scouts(b),0,'the other nest bred scouts while the nursery stood')
+  equal(census(0,30),b,'a nursery out of the scent rows stayed')
+  w.account.recon_credits=4
+  w.step(tick,b)
+  assert(storage.fed_brood.scout_jobs[b.unit_number],'the new nursery did not breed its minimum')
+  w.step(tick+600,b)
+  equal(#brood.scouts(b),2,'the new nursery did not stock its minimum')
+  w.account.recon_credits=2
+  assert(not brood.top_up_scouts(tick+660,w.rules,b),'the new nursery topped up past six scouts on the map')
+end
+print('PASS the nursery stays while it stands among the scent rows, and the top-up stops at six on the map')
 
 -- The planner breeds scouts while no mission leaves (spec 5.9.3): under gated fronts
 -- and without a recon slot too, up to a stock of six.

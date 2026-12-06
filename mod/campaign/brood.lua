@@ -108,9 +108,10 @@ end
 -- A scout clutch: two scouts at one recon credit each, hatching after 10 s.
 local scout_batch,scout_price,scout_delay=2,1,600
 
--- The nursery keeps a minimum scout stock, which the planner tops up to six while no
--- mission leaves. Scout clutches are paid from recon credits when they start and, as
--- basic colony function, run whether or not past experience is used.
+-- The nursery keeps a minimum scout stock, which the planner tops up while no
+-- mission leaves until six scouts live on the map (ruling R11). Scout clutches are
+-- paid from recon credits when they start and, as basic colony function, run
+-- whether or not past experience is used.
 local scout_ceiling=6
 
 -- Living scouts homed at a living nest, at home or out with a party, and queued scout eggs.
@@ -144,11 +145,11 @@ local function scout_place(s,nest,rules)
   return rules.model_missions and local_nest(nest) and clutch_room(s,s.scout_jobs,nest)>=scout_batch
 end
 
--- Starts a scout clutch at the nursery while its stock is below the limit. The
--- scouts' tier is chosen when they hatch. Without a nursery none starts.
-local function start_scouts(tick,rules,nest,limit)
+-- Starts a scout clutch at the nursery while the stock counted is below the
+-- limit. The scouts' tier is chosen when they hatch. Without a nursery none starts.
+local function start_scouts(tick,rules,nest,limit,stock)
   local s=state(tick)
-  if not scout_place(s,nest,rules) or nursery_stock(s,nest)>=limit
+  if not scout_place(s,nest,rules) or stock(s,nest)>=limit
     or not budget.spend_recon(storage.fed_director,scout_batch*scout_price,tick,rules) then return false end
   s.scout_jobs[nest.unit_number]={nest=nest,branch="scout",remaining=scout_batch,due=tick+scout_delay,
     expires=tick+scout_delay+1800}
@@ -336,8 +337,8 @@ function brood.command_completed(event)
   end
 end
 
-function brood.ensure_scouts(tick,rules,nest) return start_scouts(tick,rules,nest,rules.scout_minimum) end
-function brood.top_up_scouts(tick,rules,nest) return start_scouts(tick,rules,nest,scout_ceiling) end
+function brood.ensure_scouts(tick,rules,nest) return start_scouts(tick,rules,nest,rules.scout_minimum,nursery_stock) end
+function brood.top_up_scouts(tick,rules,nest) return start_scouts(tick,rules,nest,scout_ceiling,scout_stock) end
 
 -- Read-only: an offer never creates the brood state.
 local unborn={scout_jobs={},assault_jobs={},stock={},stock_size=0,local_count={}}

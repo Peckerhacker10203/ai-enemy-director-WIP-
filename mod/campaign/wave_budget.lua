@@ -130,7 +130,8 @@ end
 -- The most polluted nests a scout can walk away from, best first, ties by
 -- unit number: a trail from an island or a closed shore never reaches the
 -- factory. The rows of the nests a batch sampled are replaced by its
--- readings; other rows stay while they stand.
+-- readings; other rows stay while they stand. The nursery stays while its
+-- nest keeps a row; else the first row's nest becomes it (ruling R11).
 local function rank_scent(state,registry,sampled,rows,tick)
   for _,row in ipairs(state.scent) do
     if not sampled[row.id] and scent_entry(registry,row,tick) then rows[#rows+1]=row end
@@ -145,6 +146,11 @@ local function rank_scent(state,registry,sampled,rows,tick)
     if leaves(scent_entry(registry,row,tick),tick) then kept[#kept+1]=row end
   end
   state.scent=kept
+  local nursery=kept[1] and kept[1].id
+  for _,row in ipairs(kept) do
+    if row.id==state.nursery then nursery=row.id end
+  end
+  state.nursery=nursery
 end
 
 -- Remember local sightings across batches. With 512 registered nests the
@@ -267,11 +273,15 @@ function director.scent_origins(state,registry,tick)
   return origins
 end
 
--- Scouts hatch where long scouting starts: at the most polluted nest. Without
--- a scent row there is no nursery, since no trail would take its scouts.
+-- Scouts hatch where long scouting starts: at the nursery the census keeps, a
+-- nest among the scent rows, else at the most polluted nest. Without a scent
+-- row there is no nursery, since no trail would take its scouts.
 function director.scout_nursery(state,registry,tick)
-  local e=director.scent_origins(state,registry,tick)[1]
-  return e and e.nest
+  local origins=director.scent_origins(state,registry,tick)
+  for _,e in ipairs(origins) do
+    if e.id==state.nursery then return e.nest end
+  end
+  return origins[1] and origins[1].nest
 end
 
 -- The dying nest must be registered. A second living observer in sight, or
