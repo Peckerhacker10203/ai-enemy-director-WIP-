@@ -194,6 +194,34 @@ assert(not proposal(s,c,3501,'relay') and proposal(s,c,7101,'search'),'chain ech
 assert(not proposal(s,d,3501,'search') and not targeted(s,d,3501,drill.unit_number))
 print('PASS scout custody, real homecoming, stale positions, local reacquisition and bounded relay')
 
+-- Ruling R6: a relay carries the gap its card is tied to. The receiving base files the
+-- gap with the card, so its waves can go through it; before, they had the card only.
+do
+  local trail=require('field.trail')
+  local was=drill.valid
+  s=state()
+  drill.valid=true
+  report(s,a,drill,3000)
+  local book=bases.book(s,a)
+  local gap={id='40,20',position=point(40,20),span=30,seen=2990,far=point(1,0)}
+  book.weak_points={gap}
+  book.cards[1].weak_point={id=gap.id,position=point(40,20),seen=2990}
+  local packet=assert(proposal(s,a,3190,'relay'))
+  assert(packet.gap and packet.gap.id==gap.id and packet.gap~=gap,'the relay does not carry its own copy of the gap')
+  local carrier=start(s,a,packet,3190)
+  book.weak_points={}
+  unit.position=b.position
+  assert(intel.step(s,carrier,unit,3350,true).outcome=='success')
+  local there=bases.book(s,b)
+  local filed=there.weak_points and there.weak_points[1]
+  assert(filed and filed.id==gap.id and filed.span==30 and filed.seen==2990 and filed.far.x==1,
+    'the receiving base did not file the gap the card is tied to')
+  local t=targeted(s,b,3351,drill.unit_number)
+  assert(t and trail.find_weak_point(there.weak_points,t.card.weak_point)==filed,'the relayed card does not go through the gap')
+  drill.valid=was
+end
+print('PASS a relay carries the gap its card is tied to')
+
 -- A second survey of the SAME isolated radar weakens that area only.
 s=state()
 drill.valid=false

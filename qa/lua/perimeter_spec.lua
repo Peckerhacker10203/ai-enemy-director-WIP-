@@ -267,6 +267,32 @@ do
 end
 print("PASS the scout follows the line toward higher pollution, finds the gap and its card is a wave target through it")
 
+-- Ruling R7: the book keeps its best 12 current cards. A delivery never drops the card it
+-- ties to a gap it files: here twelve better cards are current, and the cap drops one of
+-- them instead of the assembler behind the gap.
+do
+  local s,u,op=fixture(function(p) return math.max(0,p.x)+0.01*p.y end)
+  line("gun",-200,60,20)
+  line("gun",142,300,20)
+  local behind=assembler(112,100)
+  meet(s,op,u,20)
+  for k=1,9 do reach(s,op,u,200+k) end
+  assert(op.field_notes.cards[1].id==behind.unit_number and op.field_notes.weak_points[1],"The scene did not find the gap")
+  local book=bases.book(s,n)
+  for i=1,12 do
+    book.cards[#book.cards+1]={id=9000+i,name='lab',kind='lab',position=point(-20,i),seen=205,delivered=205,
+      risk=0,purpose_rank=9,origin=n.unit_number,hops=0,trail={n.unit_number}}
+  end
+  assert(home(s,op,u,210).outcome=="success","The scout did not deliver its probe")
+  equal(#book.cards,12,"cards kept")
+  local tied
+  for _,card in ipairs(book.cards) do if card.id==behind.unit_number then tied=card end end
+  assert(tied and tied.weak_point and trail.find_weak_point(book.weak_points,tied.weak_point)==book.weak_points[1],
+    "The full book dropped the card tied to the gap the trip filed")
+  for _,card in ipairs(book.cards) do assert(card.id~=9012,"The cap did not drop the worst other card") end
+end
+print("PASS a full book keeps the card tied to the gap a delivery files")
+
 -- The gap scene of part 2 up to the look walk: the scout files the gap at
 -- step 7 and walks toward its middle.
 local function gap_scene()
