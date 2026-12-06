@@ -51,7 +51,7 @@ On a community megabase, an update took 20.5 ms without the mod and 20.8 ms with
 ## Scouts come first
 
 - **Scouts find the factory.** On Medium and above, a pale scout can follow your pollution from its nest, up to about 380 tiles. It sees 40 tiles, does no damage and keeps clear of every turret it has seen.
-- **They search your walls.** A scout that meets a turret line walks along it, out of reach, and looks for a gap of at least 24 tiles or a building that no turret covers.
+- **They search your walls.** A scout that meets a turret line walks along it, out of reach, and looks for a gap: a stretch of at least 24 tiles that stays 8 tiles outside the reach of every turret it has seen, or a building that no turret covers.
 - **What they bring home counts.** A base attacks what its own units have seen. What no alien saw, no wave is sent to. Without any sighting, a wave follows the pollution.
 - **Losses teach them.** A base avoids the direction in which it lost a scout for five minutes. After two losses, the next scout can come with up to four escorts.
 
@@ -72,7 +72,7 @@ On a community megabase, an update took 20.5 ms without the mod and 20.8 ms with
 | Flamethrower turret | about 2 tiles |
 | Rocket turret (Space Age) | nothing |
 
-- **Close the gaps** of 24 tiles or more, and cover your outposts.
+- **Close the gaps**, and cover your outposts. In a line of gun turrets, a gap opens where two turrets stand more than about 76 tiles apart; with laser turrets, about 88.
 - **Hunt the scouts** with robots, vehicles, spidertrons or your own gun. A dead scout reports nothing.
 - **Strengthen your weakest side first.** That is where the waves go.
 - **Repair a hole at once.** Every wave nearby is on its way to it. Once an alien sees it closed, it is no target any more.
@@ -106,8 +106,8 @@ Without the host program the rules answer everything. With it, Liquid d1-2B runs
 
 | Your Factorio | Mod release |
 | --- | --- |
-| 2.0.77 | [AI Enemy Director 0.30.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.30.20) |
-| 2.1.25 and later 2.1 patches | [AI Enemy Director 0.30.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.30.21) |
+| 2.0.77 | [AI Enemy Director 0.31.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.31.20) |
+| 2.1.25 and later 2.1 patches | [AI Enemy Director 0.31.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.31.21) |
 
 - **Every player** needs the game mod, on Windows or Linux. Guests get it by syncing with the server.
 - **The map** needs hostile nests on Nauvis and peaceful mode off. Base Factorio and Space Age both work.

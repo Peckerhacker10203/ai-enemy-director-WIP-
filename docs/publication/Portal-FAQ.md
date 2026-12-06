@@ -21,8 +21,8 @@ Everything is still in development. [Changelog](https://github.com/Peckerhacker1
 
 **Playing solo or hosting with the model?** Use the Windows x64 host package for your Factorio series. It includes the matching game mod.
 
-- **Factorio 2.0.77** · [Game mod 0.30.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.30.20/factorio-enemy-director_0.30.20.zip) · [Windows host 0.30.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.30.20/factorio-enemy-director-host_0.30.20.zip)
-- **Factorio 2.1.25 and later 2.1 patches** · [Game mod 0.30.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.30.21/factorio-enemy-director_0.30.21.zip) · [Windows host 0.30.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.30.21/factorio-enemy-director-host_0.30.21.zip)
+- **Factorio 2.0.77** · [Game mod 0.31.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.31.20/factorio-enemy-director_0.31.20.zip) · [Windows host 0.31.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.31.20/factorio-enemy-director-host_0.31.20.zip)
+- **Factorio 2.1.25 and later 2.1 patches** · [Game mod 0.31.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.31.21/factorio-enemy-director_0.31.21.zip) · [Windows host 0.31.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.31.21/factorio-enemy-director-host_0.31.21.zip)
 
 ## How do I set up the model?
 
@@ -71,7 +71,7 @@ The pale **scout biter** is fast, does no damage and sees 40 tiles. On Medium an
 - about 2 tiles behind flamethrower turrets,
 - nothing behind rocket turrets.
 
-Close gaps of 24 tiles or more. Robots, vehicles, spidertrons and you can catch a scout, and a dead scout reports nothing. Its base avoids that direction for five minutes. After two losses, the next scout can come with up to four escorts. [Scouts in detail](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/blob/main/docs/How-the-director-works.md#scouts)
+Close the gaps: a scout needs a stretch of at least 24 tiles that stays 8 tiles outside every turret's reach, so gun turrets more than about 76 tiles apart, or laser turrets more than about 88. Robots, vehicles, spidertrons and you can catch a scout, and a dead scout reports nothing. Its base avoids that direction for five minutes. After two losses, the next scout can come with up to four escorts. [Scouts in detail](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/blob/main/docs/How-the-director-works.md#scouts)
 
 ## What do the difficulty settings change?
 
