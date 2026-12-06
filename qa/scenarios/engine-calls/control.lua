@@ -649,7 +649,7 @@ function fight.setup(q)
   wave.phase,wave.dispatch_slots,wave.sent='dispatched',wave.slots,true
   wave.steps={focus_step(q.first),focus_step(q.second),{type='attack_area',destination=at(o,60,0),radius=8,distraction='by_enemy'}}
   -- Gate 1, 10: ground for the largest unit of the wave.
-  local largest=order.largest(wave)
+  local largest=roster.largest(wave)
   q.m.largest=largest
   expect(q,s.find_non_colliding_position(largest,at(o,66,0),orders.walk_radius,1),'no ground for the largest unit beside the turret')
   chain.depart(waves.state(),wave,game.tick)

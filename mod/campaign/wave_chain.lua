@@ -8,7 +8,7 @@
 --   every order of the wave and walks at its slowest member's pace. At most
 --   one support group per wave and 64 chains; a wave above that goes whole.
 -- * Arriving together. The way runs from where the wave leaves through its
---   walks to the first thing it attacks, for a breach push through the hole.
+--   walks to the first thing it attacks, for a breach push its way through the passage.
 --   The front's faster pace would bring it there alone, so the wave leaves
 --   with a head start of its support group: the front first waits in stops
 --   of at most 600 ticks, 2,400 in all, worked out from both paces and the
@@ -72,13 +72,20 @@ local function place(group) return {x=group.position.x,y=group.position.y} end
 
 local function units_in(wave,group) return roster.among(wave,{group}) end
 
--- The way the front came, as its points: from where the breach call found
--- the wave through the breach, to its push point when it pushes, or from its
--- staging point along its corridor, or just its staging point or the place
--- it gathered at.
+-- The way the front came, as its points (where a leg brings the group's centre, not past
+-- it): from where the breach call found the wave along its way through the passage (else
+-- through the breach), to its push
+-- point when it pushes, or from its staging point along its corridor, or just its
+-- staging point or the place it gathered at.
 local function approach(wave)
   if wave.breach then
-    return {wave.breach.from,wave.breach.point,wave.breach.pushed and breach.struck(wave) or nil}
+    local points={wave.breach.from}
+    for _,step in ipairs(wave.steps) do
+      if step.through then points[#points+1]=step.to or step.destination end
+    end
+    if #points==1 then points[2]=wave.breach.point end
+    points[#points+1]=wave.breach.pushed and breach.struck(wave) or nil
+    return points
   end
   local points={wave.staging or wave.origin}
   if wave.corridor then
@@ -114,23 +121,27 @@ local function stand_off(list)
   return shortest-SLACK
 end
 
--- The way to what the wave attacks first, as its points, and the ticks its
--- orders still stop on it; nil when it has none or has made that attack.
+-- The way to what the wave attacks first, as its points (where a leg brings the group's
+-- centre, not past it), the ticks its orders still stop
+-- on it, and for a breach push the index of the hole among the points: the end of its way
+-- through the passage, else the breach. Nil when it has none or has made that attack.
 local function way(wave)
   local pushed=wave.breach and wave.breach.pushed
-  local points,stops={wave.support.from,pushed and wave.breach.point or nil},0
+  local points,stops,hole={wave.support.from},0
   for i,step in ipairs(wave.steps) do
     for _,c in ipairs(step.commands or {step}) do
       local target=c.type=='attack' and seen_turret.find(c.target_id,c)
-      local p=c.destination or (target and target.position)
+      local p=c.to or c.destination or (target and target.position)
       if c.type=='stop' then
         if i>=wave.step then stops=stops+c.ticks end
       elseif c.type=='go_to' then
-        if not pushed then points[#points+1]=p end
+        if not pushed then points[#points+1]=p
+        elseif c.through then points[#points+1],hole=p,#points+1 end
       elseif i<wave.step then return
       elseif p then
+        if pushed and not hole then points[#points+1],hole=wave.breach.point,#points+1 end
         points[#points+1]=p
-        return points,stops
+        return points,stops,hole
       end
     end
   end
@@ -164,8 +175,8 @@ end
 
 -- How far along the way each seen turret's reach begins, and the hole a push
 -- goes through: there the front goes first.
-local function entries(wave,points)
-  local list={wave.breach and wave.breach.pushed and dist(points[1],points[2]) or nil}
+local function entries(wave,points,hole)
+  local list={hole and deadlines.length({table.unpack(points,1,hole)}) or nil}
   for _,t in ipairs(order.seen(storage.fed_combat,wave)) do list[#list+1]=exposure.entry(t,points) end
   return list
 end
@@ -175,14 +186,14 @@ end
 -- come; and, before a reach, the ticks until the front enters it. Nil once the
 -- front is there.
 local function lead(wave,ranged)
-  local points=way(wave)
+  local points,_,hole=way(wave)
   if not points then return end
   local front=wave.group
   local length,walked=deadlines.length(points),locate(points,front.position)
   if walked>=length then return end
   local pace=deadlines.pace(front.members)
   local limit,gate=length-stand_off(ranged)
-  for _,entry in ipairs(entries(wave,points)) do
+  for _,entry in ipairs(entries(wave,points,hole)) do
     if entry>walked and entry-SLACK<limit then limit,gate=entry-SLACK,entry end
   end
   if deadlines.pace(ranged)>=pace and walked<limit then limit=walked end
@@ -236,7 +247,7 @@ local function following(wave)
   end
   local d=stand_off(ranged)
   if fights then ahead=nil end
-  local name,p,q=order.largest(wave)
+  local name,p,q=roster.largest(wave)
   if ahead then p,q=point_at(ahead.points,ahead.length),ground_ahead(wave,name,ahead)
   else
     p=behind(approach(wave),front.position,d)
@@ -298,14 +309,14 @@ end
 -- enters, less what the front waits anyway.
 local function head_start(wave)
   local ranged=units_in(wave,wave.support.group)
-  local points,stops=way(wave)
+  local points,stops,hole=way(wave)
   if not points or #ranged==0 then return end
   local fast,slow=deadlines.pace(wave.group.members),deadlines.pace(ranged)
   local walked,off=locate(points,wave.support.group.position)
   local length=deadlines.length(points)
   local function longer(to,contact) return (to-walked+off)/slow-contact/fast end
   local ticks=longer(length-stand_off(ranged),length)
-  for _,entry in ipairs(entries(wave,points)) do ticks=math.max(ticks,longer(entry-SLACK,entry)) end
+  for _,entry in ipairs(entries(wave,points,hole)) do ticks=math.max(ticks,longer(entry-SLACK,entry)) end
   ticks=math.min(math.ceil(ticks-stops),HEAD_TICKS*HEAD_STOPS)
   while ticks>0 do
     table.insert(wave.steps,wave.step,{type='stop',ticks=math.min(ticks,HEAD_TICKS),distraction='by_enemy',head=true})

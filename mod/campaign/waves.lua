@@ -303,16 +303,16 @@ end
 
 -- A breach order (5.2.6): a widen is attack_area at the seen turret (radius 12,
 -- by_damage), a push attack_area at its point (16, by_enemy), each at the end of the
--- walk there, which leads a push through the hole first where the order says so.
+-- walk there, which leads a push its way through the hole first where the order has one.
 local function breach_steps(wave,order)
-  if order.kind=='push' then return orders.strike(wave,orders.strike_at(order.position),order.through) end
+  if order.kind=='push' then return orders.strike(wave,orders.strike_at(order.position),order.way) end
   return orders.strike(wave,{type='attack_area',destination=order.position,radius=breach.widen_radius,distraction='by_damage'})
 end
 
 local onward,inside
 
 -- Gives the wave its current step; an attack on a turret that no longer
--- stands is skipped, and for a wave that is inside the one through its hole. Once its
+-- stands is skipped, and for a wave that is inside the walk through its hole. Once its
 -- steps are done a wave at a breach takes its next breach order, and after that a wave
 -- that was sent goes on to its next target; any other wave walks home.
 function waves.advance(wave,tick)
@@ -1193,6 +1193,7 @@ settle=function(wave,tick)
     return false
   end
   local skipped=not wave.support and chain.skip_head(wave)
+  if formed or over then orders.refit(wave) end
   if formed then return resume(wave,tick) end
   if over then orders.take_over(wave) end
   if over or skipped then waves.advance(wave,tick) end

@@ -21,8 +21,8 @@ Everything is still in development. [Changelog](https://github.com/Peckerhacker1
 
 **Playing solo or hosting with the model?** Use the Windows x64 host package for your Factorio series. It includes the matching game mod.
 
-- **Factorio 2.0.77** · [Game mod 0.31.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.31.20/factorio-enemy-director_0.31.20.zip) · [Windows host 0.31.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.31.20/factorio-enemy-director-host_0.31.20.zip)
-- **Factorio 2.1.25 and later 2.1 patches** · [Game mod 0.31.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.31.21/factorio-enemy-director_0.31.21.zip) · [Windows host 0.31.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.31.21/factorio-enemy-director-host_0.31.21.zip)
+- **Factorio 2.0.77** · [Game mod 0.32.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.32.20/factorio-enemy-director_0.32.20.zip) · [Windows host 0.32.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.32.20/factorio-enemy-director-host_0.32.20.zip)
+- **Factorio 2.1.25 and later 2.1 patches** · [Game mod 0.32.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.32.21/factorio-enemy-director_0.32.21.zip) · [Windows host 0.32.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/download/v0.32.21/factorio-enemy-director-host_0.32.21.zip)
 
 ## How do I set up the model?
 

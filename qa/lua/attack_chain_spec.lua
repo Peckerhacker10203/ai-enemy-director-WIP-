@@ -260,7 +260,12 @@ local function obey(g,tick)
     c=c.commands[c.at]
   end
   if c.type~=C.go_to_location then return walk(g,c.target and c.target.position or c.destination,1) end
-  if walk(g,c.destination,c.radius) then
+  -- A leg that goes past its place to bring the group's centre there (orders.leg) ends at
+  -- the place, as the engine ends it: the walk here leaves out the group's spread.
+  local wave=require('campaign.wave_roster').wave(g.unique_id)
+  local step=not compound and wave and wave.group==g and wave.steps[wave.step]
+  local to=step and step.type=='go_to' and step.to
+  if walk(g,to or c.destination,to and 0 or c.radius) then
     if compound then g.command.at=g.command.at+1 else complete(g,tick) end
   end
   return false
@@ -439,6 +444,14 @@ do
   move(wave.group,121)
   chain.follow(waves.state(),wave,2000)
   assert(at(wave.support.group.command,120,60),'the support group does not go through the hole')
+  -- One with a way through the passage follows that way, and not the straight walk.
+  wave=departed(60,'push',slow)
+  wave.steps,wave.step={{type='go_to',destination={x=90,y=40},radius=8,distraction='by_damage',through=true},
+    {type='attack_area',destination={x=120,y=80},radius=16,distraction='by_enemy'}},1
+  move(wave.group,121)
+  chain.follow(waves.state(),wave,2000)
+  -- From 60,0 to the passage at 90,40: it waits 2 tiles before it.
+  assert(at(wave.support.group.command,88.8,38.4),'the support group does not follow the way through the passage')
   -- Nobody waits for a support group that is gone.
   wave=departed(120,'area',slow)
   wave.support.group.valid,wave.support.group.position=false,nil
@@ -1217,15 +1230,28 @@ do
   g.state=G.attacking_distraction
   field(660)
   assert(support.command.type==C.attack_area and at(support.command,186,-31),'the support group does not fight on the way to the breach')
+  -- On a way through the passage it fights behind the front on that way, not on the
+  -- straight line to the hole, nor past the places of the way the legs go to (orders.leg).
+  local kept=wave.steps
+  wave.steps,wave.step={{type='go_to',destination={x=166-10/math.sqrt(5),y=-20+20/math.sqrt(5)},to={x=166,y=-20},radius=8,
+      distraction='by_damage',through=true},
+    {type='go_to',destination={x=186+10/math.sqrt(2),y=10/math.sqrt(2)},to={x=186,y=0},radius=8,distraction='by_damage',through=true},
+    kept[#kept]},2
+  move(g,176,-10)
+  field(780)
+  -- 11 tiles back along the leg from 166,-20 to 186,0.
+  assert(support.command.type==C.attack_area and at(support.command,176-11/math.sqrt(2),-10-11/math.sqrt(2)),'the support group fights off the way through the passage')
+  wave.steps,wave.step=kept,1
+  move(g,186,-20)
   -- Behind the hole the way goes on to the push point, also at an angle.
   assert(wave.breach.pushed)
   wave.steps[#wave.steps].destination={x=226,y=30}
   wave.steps[#wave.steps+1]={type='attack',target_id=1,distraction='by_enemy',raze=true}
   move(g,226,30)
-  field(780)
+  field(900)
   assert(at(support.command,217.2,23.4),'the follow point leaves the way through the hole')
   move(g,190,3)
-  field(900)
+  field(1020)
   assert(at(support.command,186,-6),'the follow point does not go back through the hole')
   for _,u in ipairs{table.unpack(g.members)} do die(u,550) end
   waves.poll(555,{})
@@ -1240,9 +1266,20 @@ do
   local g=mixed(60,0,8,4)
   local wave=gathered(g,10)
   assert(wave.phase=='breach' and wave.support and near(made[1].position.x,60),'a wave that joined a breach is no chain')
+  -- The halves of a split wave hold the same steps: the leg fitted to the support group is
+  -- a new one.
+  local leg=wave.steps[wave.step]
+  local planned=leg.destination
   for _,u in ipairs{table.unpack(g.members)} do die(u,20) end
   waves.poll(30,{})
-  assert(wave.group==made[1] and wave.phase=='breach' and made[1].command.type==C.attack_area,'a support group without a staging point does not go on')
+  assert(wave.steps[wave.step]~=leg and leg.destination==planned,'the leg was fitted in the step another half holds')
+  -- It forms up 8 tiles before the hole, goes through it, then pushes behind it. Its leg
+  -- goes 8 tiles and the spread of its 4 units past the place, so that its centre comes
+  -- there.
+  local hole=wave.steps[#wave.steps-1]
+  assert(wave.group==made[1] and wave.phase=='breach' and made[1].command.type==C.go_to_location
+    and at(made[1].command,92.8,0) and near(wave.steps[wave.step].to.x,82)
+    and hole.through and near(hole.to.x,90) and wave.steps[#wave.steps].type=='attack_area','a support group without a staging point does not go on')
 end
 -- A wave out on its trail march, sent whole, goes into a breach as a chain.
 do

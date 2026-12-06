@@ -933,8 +933,17 @@ do
   fall(live[10],g,3800)
   complete(g,3801)
   waves.field(3930,rules)
-  assert(wave.phase=='breach' and wave.breach.pushed and g.command.type==defines.command.attack_area
-    and g.command.destination.x==200,'the witness of the last turret did not push')
+  -- It walks its way through the hole first, then pushes.
+  local hole=wave.steps[#wave.steps-1]
+  assert(wave.phase=='breach' and wave.breach.pushed and g.command.type==defines.command.go_to_location and hole.through
+    and hole.to.x==wave.breach.point.x and hole.to.y==wave.breach.point.y,
+    'the witness of the last turret did not go to the hole')
+  local tick=3950
+  while wave.steps[wave.step].through do
+    arrive(g,tick)
+    tick=tick+1
+  end
+  assert(g.command.type==defines.command.attack_area and g.command.destination.x==200,'the witness of the last turret did not push')
   -- T37-1b: after the push the wave goes on with what it knows within 64 tiles of where
   -- it stands, one after another by purpose rank, then distance, without the building
   -- it saw missing, then it goes home.

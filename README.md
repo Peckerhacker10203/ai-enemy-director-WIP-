@@ -106,8 +106,8 @@ Without the host program the rules answer everything. With it, Liquid d1-2B runs
 
 | Your Factorio | Mod release |
 | --- | --- |
-| 2.0.77 | [AI Enemy Director 0.31.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.31.20) |
-| 2.1.25 and later 2.1 patches | [AI Enemy Director 0.31.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.31.21) |
+| 2.0.77 | [AI Enemy Director 0.32.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.32.20) |
+| 2.1.25 and later 2.1 patches | [AI Enemy Director 0.32.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.32.21) |
 
 - **Every player** needs the game mod, on Windows or Linux. Guests get it by syncing with the server.
 - **The map** needs hostile nests on Nauvis and peaceful mode off. Base Factorio and Space Age both work.

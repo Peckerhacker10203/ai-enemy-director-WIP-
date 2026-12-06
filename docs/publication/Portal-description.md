@@ -22,7 +22,7 @@ The aliens on Nauvis attack together. Scouts follow your pollution and look for 
 1. **They gather at home.** Your pollution raises attack groups, as in the base game. A small group now waits at its base until it has the size of a real wave.
 2. **They strike one point.** A wave goes where its base saw the fewest turrets, takes down the ones that cover its way and does not turn back.
 3. **They recognize the hole.** When a turret or a wall falls in sight of a wave, the colony knows that spot as a way in.
-4. **Reinforcements come.** Waves nearby, also those that still wait at home, are called to the hole. They widen it or go through.
+4. **Reinforcements come.** Waves nearby, also those that still wait at home, are called to the hole. They widen it, form up out of reach of the turrets they know and cross at the middle of the gap.
 5. **Inside, they destroy what keeps you running.** Buildings without turret cover come first, and among them power and running production.
 6. **They remember.** A later attack can use the hole again for ten minutes, or until an alien sees it closed. A hole that only killed them is a trap, and their base avoids it for good.
 
@@ -56,8 +56,8 @@ The attackers are the biters and spitters of the base game. Only the scout is a 
 
 **With the model, solo or as host on Windows x64:** back up your save, close Factorio, extract the matching host ZIP and run `Start.cmd`. It installs the mod, downloads the model (1.1 GB) with its runtime and starts Factorio through Steam. Wait for **Decision model ready** in the panel.
 
-- **Factorio 2.0.77** · [Game and Windows host 0.31.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.31.20)
-- **Factorio 2.1.25 and later 2.1 patches** · [Game and Windows host 0.31.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.31.21)
+- **Factorio 2.0.77** · [Game and Windows host 0.32.20](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.32.20)
+- **Factorio 2.1.25 and later 2.1 patches** · [Game and Windows host 0.32.21](https://github.com/Peckerhacker10203/ai-enemy-director-WIP-/releases/tag/v0.32.21)
 
 **Updating from 0.20?** If you use the host, you need the new host ZIP: the old one does not work with this version. Your save goes on, but it cannot go back to 0.20.
 

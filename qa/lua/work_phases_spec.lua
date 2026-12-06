@@ -83,7 +83,7 @@ local function wave(id,x)
   local waves=require('campaign.waves')
   local g={unique_id=id,valid=true,position={x=x,y=0},surface=surface,force=enemy,state=defines.group_state.moving}
   local u={unit_number=id*10,valid=true,type='unit',name='small-biter',position={x=x,y=0},surface=surface,force=enemy,health=15,
-    prototype={speed=0.2,vision_distance=30},commandable={parent_group=g}}
+    prototype={speed=0.2,vision_distance=30,collision_box={left_top={x=-0.2,y=-0.2},right_bottom={x=0.2,y=0.2}}},commandable={parent_group=g}}
   g.members={u}
   g.set_command=function(c) g.command=c end
   g.destroy=function() g.valid,g.command=false,nil end
