@@ -230,12 +230,18 @@ drill.valid,radar.valid=false,false
 -- Pollution is read only at the nest or at places the scout actually occupies.
 s=state()
 local homeKey='0,0'
-pollution[homeKey]=1; intel.observe(s,a,50)
-pollution[homeKey]=6; intel.observe(s,a,120)
+-- The nest reads the air it stands in (ruling R0): its own chunk, which its
+-- spawner absorbs to 0, or the most polluted chunk next to it.
+pollution[homeKey]=0; pollution['-1,1']=1; intel.observe(s,a,50)
+pollution['-1,1']=6; intel.observe(s,a,120)
+assert(s.nests[1].readings.pollution==6 and s.nests[1].readings.rising,'the nest did not read the plume next to it')
 local plume=assert(proposal(s,a,121,'scout'))
 local position=plume.position
-pollution[math.floor(position.x/32)..','..math.floor(position.y/32)]=12
 local sweep=start(s,a,plume,121)
+assert(sweep.field_notes.pollution==6,'the trip did not start from the air around its nest')
+-- The survey point 48 tiles out may lie in a chunk next to the nest, which the
+-- start already read; the air is richer there when the scout arrives.
+pollution[math.floor(position.x/32)..','..math.floor(position.y/32)]=12
 unit.position=plume.position
 local extra=assert(intel.step(s,sweep,unit,241,true))
 assert(extra.position and distance(extra.position,a.position)>distance(plume.position,a.position),'no physical pollution transect')

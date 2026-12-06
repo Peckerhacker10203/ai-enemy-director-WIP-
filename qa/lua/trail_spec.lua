@@ -18,6 +18,19 @@ local function watched(p)
     assert(math.sqrt(dist(p,observer.position))<=40+1e-9,"Scout read pollution beyond its vision")
   end
 end
+-- The nest reads the air it stands in (contacts.air, ruling R0), at its own
+-- chunk and the eight around it: that is no reading of the scout's.
+do
+  local contacts=require('field.contact_map')
+  local nest_air=contacts.air
+  contacts.air=function(n)
+    local scout=observer
+    observer=nil
+    local value=nest_air(n)
+    observer=scout
+    return value
+  end
+end
 local surface={name="nauvis",index=1,count_tiles_filtered=function() return 0 end,is_chunk_generated=function() return true end,
   get_tile=function() return {name='grass-1',collides_with=function() return false end} end}
 surface.get_pollution=function(p) watched(p) return air(p) end
@@ -350,8 +363,8 @@ local function world(difficulty)
   f.map.is_chunk_generated=function() return true end
   f.map.get_pollution=function(p) return math.max(0,p.x+50) end
   local nest=f.entity('unit-spawner','biter-spawner',0,0,f.enemy)
-  local plain=f.entity('unit-spawner','biter-spawner',300,0,f.enemy)
-  f.map.get_pollution=function(p) if p.x==300 and p.y==0 then return 0 end return math.max(0,p.x+50) end
+  -- The plain nest stands upwind, where its chunk and the eight around it read 0.
+  local plain=f.entity('unit-spawner','biter-spawner',-300,0,f.enemy)
   combat.on_spawned{spawner=nest}
   combat.on_spawned{spawner=plain}
   local rules=budget.rules{difficulty=difficulty,experience=false,economy={start_credits=40,credit_cap=40,recruit_max=6}}
@@ -384,7 +397,7 @@ do
   far.position=point(3)
   local v=trails(w,w.nest,200)[1]
   assert(v and v.id=='trail:'..w.nest.unit_number..':scent' and v.limit==1,"the trail lost its identity")
-  w.scout(w.plain,303)
+  w.scout(w.plain,-297)
   equal(#trails(w,w.plain,200),0,"a nest outside the scent list offered a trail")
   local easy=world('easy')
   easy.scout(easy.nest,3)

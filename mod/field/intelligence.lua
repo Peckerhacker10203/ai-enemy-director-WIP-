@@ -825,10 +825,9 @@ end
 function intel.begin(s,op,tick)
   local book=bases.book(s,op.nest)
   local own=readings(s,op.nest)
-  local p=op.nest.position
   if book and op.spec and op.spec.prediction then survey.depart(book,op.spec.prediction,tick) end
   if book and op.spec and op.spec.shift_goal then survey.depart_shift(book,op.spec.shift_goal,tick) end
-  local baseline=op.nest.surface.get_pollution and op.nest.surface.get_pollution(p)
+  local baseline=contacts.air(op.nest)
   op.field_notes={stage="out",visits={},cards={},defenses={},pollution=baseline,rising=own and own.rising}
   if not kinds.follows_trail(op.spec.kind) then
     -- Every other scouting party keeps the trail's caution (R79), whether a
@@ -1226,7 +1225,7 @@ function intel.observe(s,n,tick)
   if not book or (own.observed and tick-own.observed<60) then return end
   own.observed=tick
   trail.expire_gaps(book,tick)
-  local pollution=n.surface.get_pollution and n.surface.get_pollution(n.position)
+  local pollution=contacts.air(n)
   if pollution then
     local old=own.pollution or pollution
     own.rising=pollution>old+0.5 or (own.rising and pollution>=old)

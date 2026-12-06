@@ -18,6 +18,19 @@ local player={index=1}
 local function watched(p)
   if observer then assert(math.sqrt(dist(p,observer.position))<=40+1e-9,"Scout read beyond its vision") end
 end
+-- The nest reads the air it stands in (contacts.air, ruling R0), at its own
+-- chunk and the eight around it: that is no reading of the scout's.
+do
+  local contacts=require('field.contact_map')
+  local nest_air=contacts.air
+  contacts.air=function(n)
+    local scout=observer
+    observer=nil
+    local value=nest_air(n)
+    observer=scout
+    return value
+  end
+end
 local surface={name="nauvis",index=1,count_tiles_filtered=function() return 0 end,is_chunk_generated=function() return true end,
   get_tile=function() return {collides_with=function() return false end} end}
 surface.get_pollution=function(p) watched(p) return air(p) end

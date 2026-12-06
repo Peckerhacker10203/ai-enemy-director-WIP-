@@ -18,6 +18,20 @@ function observations.is_nest(n)
     n.surface.name == "nauvis"
 end
 
+-- The air a nest stands in: the most polluted of the 3x3 chunks around its own.
+-- A spawner absorbs the pollution of its own chunk, which then reads 0 while
+-- the plume stands next to it. A read 32 tiles off lands in the next chunk.
+-- Nil on a surface without pollution.
+function observations.air(n)
+  local surface,p=n.surface,n.position
+  if not surface.get_pollution then return end
+  local most=0
+  for dy=-32,32,32 do
+    for dx=-32,32,32 do most=math.max(most,surface.get_pollution{x=p.x+dx,y=p.y+dy}) end
+  end
+  return most
+end
+
 -- The force fights the other one.
 local function fights(own, other)
   return own ~= other and other ~= game.forces.neutral and

@@ -22,6 +22,19 @@ local function watched(p,radius)
   local sight=observer.prototype.vision_distance
   assert(math.sqrt(dist(p,observer.position))+(radius or 0)<=sight+1e-9,"The unit read beyond its vision")
 end
+-- The nest reads the air it stands in (contacts.air, ruling R0), at its own
+-- chunk and the eight around it: that is no reading of the scout's.
+do
+  local contacts=require('field.contact_map')
+  local nest_air=contacts.air
+  contacts.air=function(n)
+    local scout=observer
+    observer=nil
+    local value=nest_air(n)
+    observer=scout
+    return value
+  end
+end
 local surface={name="nauvis",index=1,is_chunk_generated=function() return true end}
 surface.get_tile=function(x,y)
   equal(x,math.floor(x),"tile column")

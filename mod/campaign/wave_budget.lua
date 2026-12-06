@@ -164,9 +164,9 @@ local function observe_nests(state,registry,rules,tick,payday)
     if not n.valid then bases.remove(registry,entry.id) end
     if usable(n) then
       sampled[n.unit_number]=true
-      if n.surface.get_pollution then
+      local raw=contacts.air(n)
+      if raw then
         -- Income reads the capped value; the scent list ranks the raw reading.
-        local raw=n.surface.get_pollution(n.position)
         entry.air={tick=tick,value=math.min(100,raw)}
         if raw>0 then scent[#scent+1]={id=n.unit_number,value=raw,tick=tick} end
       end

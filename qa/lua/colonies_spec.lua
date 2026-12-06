@@ -143,6 +143,14 @@ do
   assert(colonies.raid_allowed(disputed,60),"unattributed settlers also make matching ambiguous")
 end
 do
+  -- The nest's own chunk reads 0 where its spawner absorbs the plume; the
+  -- neighbouring chunk carries it (ruling R0).
+  local w=world(); local a=w.nest(0,0);w.units(a,9)
+  w.get_pollution=function(p) return math.floor(p.x/32)==1 and math.floor(p.y/32)==0 and 50 or 0 end
+  for _,tick in ipairs{0,600,1200} do colonies.sample(a,tick) end
+  assert(job(a,1300,"guard"),"the plume next to the nest did not stress it")
+end
+do
   local w=world(); local a=w.nest(0,0);w.units(a,9)
   w.pollution=50
   for _,tick in ipairs{0,600,1200} do colonies.sample(a,tick) end
