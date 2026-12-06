@@ -43,7 +43,8 @@
 -- * The way through. A wave that is not inside and pushes at a point behind the line walks
 --   through the passage: in a hole of a wall where the wall is open, in a gap of a turret
 --   line the middle of the gap (of two seen turrets standing on opposite sides of the
---   breach whose line passes within 6 tiles of it, the closest pair, the point between them
+--   breach whose line passes within 6 tiles of it, the pair with the most other turrets on
+--   their line, then the closest, the point between them
 --   farthest outside their reach; the breach where there is none). It forms up out from the
 --   line there, toward the side it came from
 --   (back along the approach at a breach), at the first place from 8 to 48 tiles out that lies 8
@@ -348,6 +349,11 @@ local function across(from,at)
   return {x=dx/length,y=dy/length}
 end
 
+-- The distance of the point from the line through a and b, which do not meet.
+local function off_line(p,a,b)
+  return math.abs((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))/math.sqrt(dist2(a,b))
+end
+
 -- How far the point lies outside the reach of the turrets: the least distance to a reach,
 -- negative inside one, math.huge without turrets.
 local function clearance(p,turrets)
@@ -358,8 +364,10 @@ end
 
 -- Where a wave goes through the breach, and the way out from the line there toward the
 -- side it came from. In a gap of a turret line, the narrowest one known: of two turrets on
--- opposite sides of the breach whose line passes within 6 tiles of it, the closest pair
--- (ties to the first in the list), the point between the two that lies farthest outside the
+-- opposite sides of the breach whose line passes within 6 tiles of it, the pair with the
+-- most other turrets within 6 tiles of their line, which a pair across the line in front
+-- of it and behind it rarely has, then the closest (ties to the first in the list), the
+-- point between the two that lies farthest outside the
 -- reach of the turrets, every 2 tiles, ties to the nearer to the breach, and the normal of
 -- their line. In a hole of a wall, or where no such pair is known, the breach and back
 -- along the approach.
@@ -368,14 +376,17 @@ local function passage(at,from,kind,turrets)
   if not u then return point(at) end
   local back={x=-u.x,y=-u.y}
   if WALLS[kind] then return point(at),back end
-  local a,b,shortest
+  local a,b,shortest,most
   for i,p in ipairs(turrets) do
     for j=i+1,#turrets do
       local q=turrets[j]
       local opposite=(p.position.x-at.x)*(q.position.x-at.x)+(p.position.y-at.y)*(q.position.y-at.y)<0
-      local d=dist2(p.position,q.position)
-      if opposite and exposure.dist2(at,p.position,q.position)<=crossing.beside^2 and (not shortest or d<shortest) then
-        a,b,shortest=p.position,q.position,d
+      if opposite and exposure.dist2(at,p.position,q.position)<=crossing.beside^2 then
+        local d,on=dist2(p.position,q.position),0
+        for k,t in ipairs(turrets) do
+          if k~=i and k~=j and off_line(t.position,p.position,q.position)<=crossing.beside then on=on+1 end
+        end
+        if not most or on>most or on==most and d<shortest then a,b,shortest,most=p.position,q.position,d,on end
       end
     end
   end

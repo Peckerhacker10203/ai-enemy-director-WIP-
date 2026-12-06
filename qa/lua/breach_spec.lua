@@ -691,6 +691,26 @@ do
   assert(way(b)=='2,0;10,0','a wave went through a wall at '..way(b))
   b=called(-60,0,false,true)
   assert(way(b)=='2,-2;10,-2','a turret behind the line flanked the gap: '..way(b))
+  -- Of the gaps around the hole the narrowest in the line counts: not the wider one past
+  -- the next turret, nor a closer pair in front of the line and behind it.
+  local function gap(extra)
+    reset()
+    local w=wave_at(0,0,5,base.id)
+    local hole=turret(10,0)
+    saw(w,{hole})
+    local c=wave_at(-60,0,3,base.id,{target={kind='sector',sector='nauvis/1,0',goal={x=60,y=0}}})
+    saw(c,{turret(10,-40),turret(10,-26),turret(10,30),turret(10,44)})
+    if extra then saw(c,extra) end
+    kill(hole,100,w.group.members[1])
+    waves.field(120,rules())
+    return c
+  end
+  -- Between 10,-26 and 10,30 the middle is 10,2.
+  local c=gap()
+  assert(way(c)=='2,2;10,2','a wave crossed a wider gap: '..way(c))
+  -- The picket in front keeps the place to form up out to 48 tiles.
+  c=gap{turret(-16,1),turret(36,-1)}
+  assert(way(c)=='-38,2;10,2','a pair across the line made the gap: '..way(c))
   -- A wave the call finds on the hole has no approach: it pushes there, without a way.
   b,bg=called(9.5,0)
   assert(way(b)=='' and attack(bg,16,'by_enemy',10,0),'a wave on the hole got a way '..way(b))
