@@ -58,7 +58,7 @@ def notes(repo, version, changelog):
 
 
 def download(url):
-    # Newly published assets and the Latest endpoint may take a few seconds to propagate.
+    # Newly published assets may take a few seconds to propagate.
     request = Request(url, headers={"User-Agent": "enemy-director-release-verification", "Cache-Control": "no-cache"})
     for attempt in range(4):
         try:
@@ -157,8 +157,10 @@ def publish(repo, sha, version, directory, changelog, *, series="2.1", minimum="
     for file in files:
         require(download(f"{base}/{file.name}") == file.read_bytes(), f"Public download differs: {file.name}")
     if latest:
+        # The Latest endpoint may take a few seconds to propagate. It is read with the token:
+        # the runners share their addresses, and anonymous API calls hit the shared rate limit.
         for attempt in range(4):
-            public = json.loads(download(f"https://api.github.com/{endpoint}/releases/latest"))
+            public = json.loads(gh("api", f"{endpoint}/releases/latest"))
             if public["tag_name"] == tag or attempt == 3:
                 break
             time.sleep(2 ** attempt)
