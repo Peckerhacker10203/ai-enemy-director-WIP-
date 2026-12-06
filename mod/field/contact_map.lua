@@ -23,13 +23,27 @@ end
 -- the plume stands next to it. A read 32 tiles off lands in the next chunk.
 -- Nil on a surface without pollution.
 function observations.air(n)
+  local _,most=observations.air_source(n)
+  return most
+end
+
+-- Where that air comes from: the centre of the most polluted of the 3x3 chunks
+-- and its reading, the first in row order (north-west first) on a tie. Nil on a
+-- surface without pollution.
+function observations.air_source(n)
   local surface,p=n.surface,n.position
   if not surface.get_pollution then return end
-  local most=0
+  local source,most
   for dy=-32,32,32 do
-    for dx=-32,32,32 do most=math.max(most,surface.get_pollution{x=p.x+dx,y=p.y+dy}) end
+    for dx=-32,32,32 do
+      local x,y=p.x+dx,p.y+dy
+      local reading=surface.get_pollution{x=x,y=y}
+      if not most or reading>most then
+        source,most={x=math.floor(x/32)*32+16,y=math.floor(y/32)*32+16},reading
+      end
+    end
   end
-  return most
+  return source,most
 end
 
 -- The force fights the other one.

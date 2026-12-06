@@ -18,17 +18,17 @@ local function watched(p)
     assert(math.sqrt(dist(p,observer.position))<=40+1e-9,"Scout read pollution beyond its vision")
   end
 end
--- The nest reads the air it stands in (contacts.air, ruling R0), at its own
+-- The nest reads the air it stands in (contacts.air_source, rulings R0, R9), at its own
 -- chunk and the eight around it: that is no reading of the scout's.
 do
   local contacts=require('field.contact_map')
-  local nest_air=contacts.air
-  contacts.air=function(n)
+  local nest_air=contacts.air_source
+  contacts.air_source=function(n)
     local scout=observer
     observer=nil
-    local value=nest_air(n)
+    local source,value=nest_air(n)
     observer=scout
-    return value
+    return source,value
   end
 end
 local surface={name="nauvis",index=1,count_tiles_filtered=function() return 0 end,is_chunk_generated=function() return true end,
@@ -185,6 +185,24 @@ do
   assert(south.position and south.position.y>20,"A trail with one polluted probe did not leave toward it")
 end
 print("PASS a trail without pollution around it does not leave")
+
+-- Ruling R9: the nest has scent from a chunk next to its own while every probe point falls
+-- in chunks whose spawners absorb the plume. Here the plume reads only where the nest reads
+-- its air, in the chunk north-west of its own (centre -16,-16): no probe reads above 0, the
+-- nest's own chunk reads 0, and the trail leaves on the heading of the twelve nearest that
+-- chunk's centre as seen from the scout at 3,0 (220 degrees: 210). With the whole 3x3 clean
+-- R5 stands (above).
+do
+  local _,_,op,start=fixture(function(p) return p.x==-32 and p.y==-32 and 20 or 0 end)
+  local t=op.field_notes.trail
+  assert(start.position and t and t.sent.heading==210,
+    "A trail with scent only in a chunk next to its nest did not leave toward it: "..tostring(t and t.sent.heading))
+  -- Two chunks alike: the first in row order, north-west before north-east (300), wins.
+  local _,_,tied=fixture(function(p) return p.y==-32 and (p.x==-32 or p.x==32) and 20 or 0 end)
+  assert(tied.field_notes.trail.sent.heading==210,
+    "A tie between two polluted chunks did not keep the first: "..tied.field_notes.trail.sent.heading)
+end
+print("PASS a nest with scent beside it starts its trail toward the polluted chunk")
 
 -- The best-reading probe lies on water: the best ground probe is chosen.
 do

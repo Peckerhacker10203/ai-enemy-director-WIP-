@@ -21,17 +21,17 @@ local function watched(p)
     assert(math.sqrt(dist(p,observer.position))<=40+1e-9,"Scout read beyond its vision")
   end
 end
--- The nest reads the air it stands in (contacts.air, ruling R0), at its own
+-- The nest reads the air it stands in (contacts.air_source, rulings R0, R9), at its own
 -- chunk and the eight around it: that is no reading of the scout's.
 do
   local contacts=require('field.contact_map')
-  local nest_air=contacts.air
-  contacts.air=function(n)
+  local nest_air=contacts.air_source
+  contacts.air_source=function(n)
     local scout=observer
     observer=nil
-    local value=nest_air(n)
+    local source,value=nest_air(n)
     observer=scout
-    return value
+    return source,value
   end
 end
 local surface={name="nauvis",index=1,count_tiles_filtered=function() return 0 end,is_chunk_generated=function() return true end,

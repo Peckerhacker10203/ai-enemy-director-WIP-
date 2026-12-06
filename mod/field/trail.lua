@@ -14,6 +14,7 @@ local traps=require('field.traps')
 local funnel=require('field.funnel')
 local units=require('campaign.brood_units')
 local work=require('campaign.work_phases')
+local contacts=require('field.contact_map')
 local trail={}
 
 local leg,max_legs,passed=32,12,4
@@ -400,8 +401,11 @@ end
 -- one. A turret whose margin covers the nest or the scout's place would leave no
 -- clear way home: the trip keeps as far off it as the nearer of the two lies, but
 -- never less than its actual reach. Where no probe with ground reads any
--- pollution there is nothing to follow: the trip ends at once as no_gain, as it
--- would after two flat legs, instead of leaving on the first heading.
+-- pollution but the nest's air does, the probes fell in chunks whose spawners
+-- absorb the plume: the trip leaves on the open heading nearest the centre of
+-- the chunk that air comes from (an escort keeps its own heading). Where the
+-- nest's air is clean too there is nothing to follow: the trip ends at once as
+-- no_gain, as it would after two flat legs, instead of leaving on the first heading.
 function trail.begin(op,routes,tick,length,book,seen)
   length=length or leg
   local unit=op.scout
@@ -424,7 +428,18 @@ function trail.begin(op,routes,tick,length,book,seen)
     end
   end
   if not best then return {outcome='failure',reason='No ground around the nest to follow a trail'} end
-  if not scent then return {outcome='no_gain',reason='No pollution around the nest to follow a trail'} end
+  if not scent then
+    local source,air
+    if op.nest and op.nest.valid then source,air=contacts.air_source(op.nest) end
+    if not (air and air>0) then return {outcome='no_gain',reason='No pollution around the nest to follow a trail'} end
+    if not escort then
+      local toward,nearest=bearing(unit.position,source)
+      for _,row in ipairs(headings) do
+        local off=gap(row.heading,toward)
+        if not (open and lost(recent,row.heading)) and (not nearest or off<nearest) then best,nearest=row,off end
+      end
+    end
+  end
   local here=unit.position
   local home=op.nest and op.nest.position or here
   local t={legs={},flat=0,out=1,walk={kind='leg',flat=0},mean={x=0,y=0},margin=open and margin or wide_margin}
