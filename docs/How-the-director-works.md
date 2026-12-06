@@ -1,6 +1,6 @@
 # How the Director works
 
-In the base game, pollution raises attack groups, and each group walks at your factory on its own. The Director leaves the raising to the game and takes over what comes after: when a group leaves, where it strikes, what it attacks first and what the others do when it opens a hole. It uses only what the colony's own units have seen. A nest measures pollution at its own position, and nothing else is read from the map.
+In the base game, pollution raises attack groups, and each group walks at your factory on its own. The Director leaves the raising to the game and takes over what comes after: when a group leaves, where it strikes, what it attacks first and what the others do when it opens a hole. It uses only what the colony's own units have seen. A nest measures the pollution in the chunks around it, because a nest absorbs what reaches its own chunk, and nothing else is read from the map.
 
 ## A wave, step by step
 
@@ -46,7 +46,7 @@ With **Use past experience** on, a base also looks for new sites where power lin
 
 ![A scout's recorded trip on a test map: it follows the pollution to a turret line, walks along it out of reach, looks through a 30-tile gap at a solar panel and walks home.](publication/gallery/scouting-loop.png)
 
-**A stock of scouts.** The pale scout biter sees 40 tiles, is fast, does no damage and never joins an attack. Each colony keeps a small stock and hatches two new ones when it runs low. [Scout stock](../mod/campaign/brood.lua)
+**A stock of scouts.** The pale scout biter sees 40 tiles, is fast, does no damage and never joins an attack. Scouts hatch, two at a time, at the nest that your pollution reaches most, and that nest keeps a small stock of its own. A map without pollution at any nest hatches none. [Scout stock](../mod/campaign/brood.lua)
 
 **Along the pollution.** On Medium and above, scouts walk in legs of 32 tiles towards more pollution, for up to 12 legs or about 380 tiles. Easy has short trips only. [Trail scouting](../mod/field/trail.lua)
 
