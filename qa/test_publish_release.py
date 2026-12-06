@@ -39,6 +39,8 @@ class PublicationTests(unittest.TestCase):
     def github(self, *args):
         if args[:2] == ("api", "--paginate"):
             return json.dumps([self.records])
+        if args[:2] == ("api", "repos/owner/repo/releases/latest"):
+            return json.dumps({"tag_name": self.latest()})
         self.commands.append(args)
         if args[:3] == ("api", "--method", "POST"):
             self.existing_tag = self.sha
@@ -54,9 +56,12 @@ class PublicationTests(unittest.TestCase):
                 target["assets"].append(asset)
         return ""
 
+    def latest(self):
+        return self.public_latest
+
     def download(self, url):
-        if url.endswith("/latest"):
-            return json.dumps({"tag_name": self.public_latest}).encode()
+        # Only the public downloads are read without the token.
+        self.assertTrue(url.startswith("https://github.com/owner/repo/releases/download/"), url)
         return (self.directory / url.rsplit("/", 1)[-1]).read_bytes()
 
     def asset(self, name):
@@ -182,10 +187,6 @@ class PublicationTests(unittest.TestCase):
         self.existing_tag = self.sha
         self.record(self.tag)
         latest = iter(["v0.8.1", self.tag])
-        def delayed(url):
-            if url.endswith("/latest"):
-                return json.dumps({"tag_name": next(latest)}).encode()
-            return self.download(url)
-        with patch.object(publisher, "download", delayed), patch.object(publisher.time, "sleep") as wait:
+        with patch.object(self, "latest", lambda: next(latest)), patch.object(publisher.time, "sleep") as wait:
             self.publish()
         wait.assert_called_once()
