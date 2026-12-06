@@ -127,7 +127,7 @@ local function relief(q,tick)
     q.stage='relief-next'
   elseif q.stage=='relief-arrival' then
     if not record.supplier then return end
-    assert(q.messenger.valid and distance(q.messenger.position,q.far.position)<=10.5)
+    assert(q.arrival and q.arrival<=10.5,'the messenger was not at the donor as it agreed: '..tostring(q.arrival))
     assert(record.supplier==q.far.unit_number and not colonies.raid_allowed(q.daughter,tick))
     -- This stage polls across gated ticks. Check the refusals on an open one.
     if not front(tick) then return end
@@ -146,7 +146,7 @@ local function relief(q,tick)
     end
     assert(arrived and colonies.status().delivered==1 and colonies.status().failed==2)
     assert(storage.fed_director.spent==q.paid+q.relief_spent)
-    log('COLONY-RELIEF '..helpers.table_to_json{failed_convoys=q.lost,messengers=3,empty_donor_rejected=true,relief_carriers=#q.carriers,
+    log('COLONY-RELIEF '..helpers.table_to_json{failed_convoys=q.lost,arrival=q.arrival,messengers=3,empty_donor_rejected=true,relief_carriers=#q.carriers,
       credited=colonies.status().delivered,spent=storage.fed_director.spent,founder=record.parent,supplier=record.supplier})
     log('ENEMY-DIRECTOR-PASS colony-cycle')
     script.finish_test(true)
@@ -159,6 +159,12 @@ script.on_nth_tick(1,function(event)
   if not storage.qa_colony then setup(tick) end
   local q=storage.qa_colony
   assert(tick-q.started<9000,"timed out during "..q.stage)
+  -- The messenger's distance from the donor on the tick the donor agrees: released, it
+  -- may walk on before the next look.
+  if q.stage=='relief-arrival' and not q.arrival then
+    local record=storage.fed_colonies.sites[q.daughter.unit_number]
+    if record.supplier then q.arrival=q.messenger.valid and distance(q.messenger.position,q.far.position) or math.huge end
+  end
   if tick%15~=1 then return end
   if q.stage:sub(1,7)=='relief-' then relief(q,tick);return end
   local home=q.nest.position

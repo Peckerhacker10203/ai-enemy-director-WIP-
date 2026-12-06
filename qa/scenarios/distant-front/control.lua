@@ -1,17 +1,41 @@
 -- A scout the base sends brings home a radar outside every nest's view, and the next
 -- group of the base's own hatched units goes for it. Only the test world's terrain,
--- initial bank, peace until the scout may leave and the moment the group gathers are
--- fixed; whole-run in scout-loop shows groups the engine forms itself.
+-- initial bank, peace until the scout may leave, the plume of a factory beside the radar
+-- and the moment the group gathers are fixed; whole-run in scout-loop shows groups the
+-- engine forms itself. Scouts hatch only at a nest the factory's pollution reaches
+-- (ruling R1): the plume rises from the chunks next to the front nests toward the radar.
 local combat=require("field.engagements")
 local waves=require("campaign.waves")
 local adoption=require("campaign.wave_adoption")
 local VIEW=36
 local function dist(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2) end
 
+-- The factory's plume: the chunks in front of the cluster, rising toward the radar, two
+-- chunk rows wide. The fixture keeps each at least at its reading. A light plume: no
+-- chunk reaches the 20 at which a colony feels stressed, so no colony moves.
+local function plume(center,d)
+  local cells={}
+  for step=1,3 do
+    for side=-1,0 do
+      local p={x=center.x+d[1]*(16+32*step)+d[2]*(16+32*side),y=center.y+d[2]*(16+32*step)-d[1]*(16+32*side)}
+      cells[#cells+1]={position={x=math.floor(p.x/32)*32+16,y=math.floor(p.y/32)*32+16},value=({6,15,12})[step]}
+    end
+  end
+  return cells
+end
+local function keep_plume(map,cells)
+  for _,cell in ipairs(cells) do
+    local now=map.get_pollution(cell.position)
+    if now<cell.value then map.pollute(cell.position,cell.value-now) end
+  end
+end
+
 local function arrange(tick)
   local map=game.surfaces.nauvis
   map.peaceful_mode=true
   game.map_settings.enemy_expansion.enabled=false
+  -- The plume buys no native attacks: the nests' defenders stay at home.
+  game.map_settings.pollution.enemy_attack_pollution_consumption_modifier=1000
   game.forces.enemy.set_evolution_factor(.8,map)
   game.forces.enemy.set_ammo_damage_modifier("melee",-.99)
   game.forces.enemy.set_ammo_damage_modifier("biological",-.99)
@@ -39,7 +63,7 @@ local function arrange(tick)
   local ledger=storage.fed_director
   ledger.maturity,ledger.credits,ledger.income_tick=100,180,tick
   ledger.next_wave,ledger.grace_until=tick+5400,tick
-  storage.qa_distant={start=tick,nest=n,target=target}
+  storage.qa_distant={start=tick,nest=n,target=target,plume=plume(center,d)}
 end
 
 local function near_nest(map,p)
@@ -78,6 +102,7 @@ script.on_nth_tick(1,function(e)
   -- Exercise this registered origin on each opportunity, without waiting for the
   -- campaign to visit unrelated starting-map sectors again.
   if not qa.delivered then s.offer=s.index[qa.nest.unit_number] end
+  keep_plume(map,qa.plume)
   assert(qa.target.valid)
   if qa.target.health<qa.target.max_health then
     local wave=assert(qa.wave,"the radar was hit before a wave went for it")

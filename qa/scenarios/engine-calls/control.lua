@@ -1288,8 +1288,10 @@ end
 
 -- No engine group comes to the base. Its first clutch waits at the nests: it never leaves
 -- alone. Then a wall falls, and the clutch goes in through the open hole without a wave and
--- destroys what stands behind it. The base buys the next clutch, which waits again, and the
--- first engine group takes it along.
+-- destroys what stands behind it. A closed wall rings the target, so the hole is the only
+-- way in: a scout searching the base's card before the wall falls finds no way around.
+-- The base buys the next clutch, which waits again, and the first engine group takes it
+-- along.
 local alone={limit=30000}
 variants.alone=alone
 local FIRST,WAITS=8,4000
@@ -1302,6 +1304,11 @@ function alone.setup(q)
   q.base.book.defenses={}
   q.goal=q.s.find_entities_filtered{name='assembling-machine-1'}[1]
   for y=-40,39 do build(q.s,'stone-wall',at(q.o,GATE+.5,y+.5)) end
+  for x=GATE,GATE+80 do
+    build(q.s,'stone-wall',at(q.o,x+.5,-40.5))
+    build(q.s,'stone-wall',at(q.o,x+.5,40.5))
+  end
+  for y=-40,39 do build(q.s,'stone-wall',at(q.o,GATE+80.5,y+.5)) end
   new_cycle(q)
   hatched(q,at(q.o,16,0),FIRST)
   storage.fed_director.maturity,storage.fed_director.credits=100,100

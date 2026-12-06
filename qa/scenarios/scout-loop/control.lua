@@ -593,11 +593,13 @@ end
 -- walks of a side pass every tested stretch and see the gap west of them. With
 -- `aside` the objective stands that many tiles east of the gap's middle, and the base was
 -- founded by a nest further east: its straight way to the objective leads through the
--- reach of the laser beside the gap.
+-- reach of the laser beside the gap. That nest stands a chunk row south of the nest, so
+-- the air around it stays below the nest's: the nest is the most polluted, where the brood
+-- keeps its scouts and the trail leaves (rulings R1, R2).
 local function defended_line(o,names,aside)
   local s=prepare(o,-240,-212,128,48)
   local line,corner=-112,80
-  if aside then build(s,'biter-spawner',at(o,30,8),'enemy') end
+  if aside then build(s,'biter-spawner',at(o,24,20),'enemy') end
   local nest,cluster=nest_with(s,o,0)
   local segments={}
   local function turret(name,x,y,direction)
