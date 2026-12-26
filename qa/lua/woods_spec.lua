@@ -33,7 +33,6 @@ local walk={{x=60,y=0},{x=92,y=0},{x=108,y=0},{x=124,y=0}}
 assert(close(woods.length{{x=0,y=0},{x=64,y=0}},64) and close(woods.length{{x=108,y=0},{x=124,y=0}},16*7),'the length in open tiles: '..woods.length{{x=108,y=0},{x=124,y=0}})
 assert(close(woods.length(walk),32+16*4+16*7),'the length over several stretches: '..woods.length(walk))
 assert(close(woods.slowness(walk),(32+16*4+16*7)/64) and woods.slowness{{x=0,y=0},{x=0,y=0}}==1,'how much a walk is slowed')
-assert(close(woods.on_walk(walk),.3) and close(woods.on_walk{{x=124,y=0},{x=108,y=0},{x=0,y=0}},.3) and woods.on_walk{{x=0,y=0},{x=20,y=0}}==0,'the thickest stretch')
 assert(reads==1,'the layers of the smallest recruit are read '..reads..' times')
 prototypes.entity['small-biter']={collision_mask=mask}
 print('PASS a wood costs what a group needs to get through it')
@@ -209,16 +208,3 @@ assert(not staging.way_round(base,nil,goal,'small-biter',line,3),'it goes round 
 wood=function() return .3 end
 assert(staging.way_round(base,nil,goal,'small-biter',line,3),'in a wood all over it goes round no more')
 print('PASS no way round leads through a wood that takes longer')
-
--- The path finder hears of the walk of an order before the group gets it (native_economy.walk), over all parts of it.
-do
-  local native_economy=require('campaign.native_economy')
-  local walk,walked=native_economy.walk
-  local w=wave_of(2)
-  native_economy.walk=function(party,points) assert(party==w.group) walked=points end
-  w.group.set_command=function() assert(walked,'the order comes before the look at the woods') end
-  orders.issue(w,{type='compound',commands={{type='go_to',destination={x=50,y=0},radius=8},{type='attack_area',destination={x=90,y=5},radius=16}}})
-  assert(#walked==3 and walked[1]==w.group.position and walked[2].x==50 and walked[3].y==5,'the walk of a compound order')
-  native_economy.walk=walk
-end
-print('PASS an order looks at the woods on its way first')

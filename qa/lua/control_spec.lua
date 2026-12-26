@@ -34,7 +34,8 @@ prototypes={entity={['small-biter']={collision_mask={layers={player=true}}},['la
 prototypes.entity['gun-turret']={type='ammo-turret'}
 local player = {index=1,valid=true,admin=true,display_resolution={width=1920,height=1080},display_scale=1,force={index=1,players={},recipes={['gun-turret']={enabled=false}}},gui={screen=gui(nil,{})}}
 local mp = false
-game={tick=0,forces={enemy=enemy,neutral={is_chunk_visible=function() return false end}},surfaces={nauvis=surface},map_settings={unit_group={max_unit_group_size=200},path_finder={general_entity_collision_penalty=10}},is_multiplayer=function() return mp end,
+game={tick=0,forces={enemy=enemy,neutral={is_chunk_visible=function() return false end}},surfaces={nauvis=surface},map_settings={unit_group={max_unit_group_size=200},path_finder={max_steps_worked_per_tick=1000,max_work_done_per_tick=8000,
+  max_clients_to_accept_any_new_request=10,max_clients_to_accept_short_new_request=100}},is_multiplayer=function() return mp end,
   players={player},connected_players={player},get_player=function(i) return i==1 and player end}
 local wire, packets, received = {}, {}, {}
 helpers={table_to_json=function(m) packets[#packets+1]=m return tostring(#packets) end,
@@ -91,8 +92,8 @@ local function setup()
   init()
 end
 setup()
--- The first initialization of a map lends the path penalty of the difficulty (Medium on 2.1).
-assert(game.map_settings.path_finder.general_entity_collision_penalty==30,'a new map did not get the path penalty')
+-- The first initialization of a map lends the engine the budget for its search for ways.
+assert(game.map_settings.path_finder.max_steps_worked_per_tick==10000,'a new map did not get the search budget')
 local notice=assert(player.gui.screen.enemy_director_notice,'first initialization did not show the player notice')
 assert(player.opened~=notice, 'automatic notice took keyboard focus')
 handlers.on_player_joined_game{player_index=1}
@@ -1036,27 +1037,29 @@ do
 end
 print('PASS reference mode ends eggs, trips, settlers and booked fronts at once')
 
--- Another difficulty counts from its event on: the path price is that of the difficulty, and
+-- Another difficulty counts from its event on: the pacing of the map is that of the difficulty, and
 -- the host keeps its session, only the open questions are dropped.
 do
   local saved=settings.global['fed-difficulty'].value
   settings.global['fed-difficulty'].value='medium'
-  game.map_settings.path_finder.general_entity_collision_penalty=10
+  settings.global['fed-native-map-pacing'].value=true
+  game.map_settings.pollution={enabled=true,enemy_attack_pollution_consumption_modifier=1}
+  game.map_settings.enemy_expansion={enabled=true,min_expansion_cooldown=100,max_expansion_cooldown=300}
   setup()
   step(1)
   deliver(ready(prove(latest('hello'))))
-  assert(game.map_settings.path_finder.general_entity_collision_penalty==30)
+  assert(game.map_settings.enemy_expansion.max_expansion_cooldown==300)
   local link=storage.fed_link
   link.pending['operation:wave:1']={request='r',generation=1,tick=1,expires=300,options={}}
   settings.global['fed-difficulty'].value='hard'
   handlers.on_runtime_mod_setting_changed{setting='fed-difficulty',player_index=1}
-  assert(game.map_settings.path_finder.general_entity_collision_penalty==100,'the path price did not change with the difficulty')
+  assert(game.map_settings.enemy_expansion.max_expansion_cooldown==240,'the pacing did not change with the difficulty')
   assert(link.session=='session-A' and iface.status().status=='ready','another difficulty ended the session of the host')
   assert(not next(link.pending),'a question of the old rules is still open')
-  settings.global['fed-difficulty'].value=saved
+  settings.global['fed-difficulty'].value,settings.global['fed-native-map-pacing'].value=saved,false
   handlers.on_runtime_mod_setting_changed{setting='fed-difficulty',player_index=1}
 end
-print('PASS another difficulty sets the path price at once and keeps the host')
+print('PASS another difficulty sets the pacing at once and keeps the host')
 
 -- What happens on the map reaches what keeps the books, through the filters of the event.
 do

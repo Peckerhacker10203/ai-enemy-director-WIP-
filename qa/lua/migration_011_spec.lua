@@ -56,7 +56,8 @@ function surface.find_entities_filtered(q)
   return result
 end
 function surface.count_entities_filtered(q) return #surface.find_entities_filtered(q) end
-game={tick=0,forces={enemy=enemy,player=player_force,neutral={is_chunk_visible=function() return false end}},surfaces={nauvis=surface},connected_players={},map_settings={path_finder={general_entity_collision_penalty=10}},
+game={tick=0,forces={enemy=enemy,player=player_force,neutral={is_chunk_visible=function() return false end}},surfaces={nauvis=surface},connected_players={},map_settings={path_finder={max_steps_worked_per_tick=1000,max_work_done_per_tick=8000,
+  max_clients_to_accept_any_new_request=10,max_clients_to_accept_short_new_request=100}},
   is_multiplayer=function() return false end}
 
 local function nest(id,x)

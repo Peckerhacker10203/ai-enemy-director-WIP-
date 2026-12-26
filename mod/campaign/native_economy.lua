@@ -16,10 +16,10 @@ end
 
 local cost = 'enemy_attack_pollution_consumption_modifier'
 local low, high = 'min_expansion_cooldown', 'max_expansion_cooldown'
--- How many steps the engine looks for ways in a tick, and how many groups and units it takes requests from before the
--- others wait. The game's own numbers are made for some groups at a time. With a large factory a hundred are out: groups
--- stood for 400 ticks before the engine began to look for their way, in sight of the defence as well. The work is only
--- done while somebody looks for a way.
+-- How many steps the engine looks for ways in a tick, and from how many groups and units it takes requests before the
+-- others wait. The game's own numbers are made for a few groups at a time. With a large factory a hundred are out:
+-- groups stood for 400 ticks before the engine began to look for their way, in sight of the defence as well. The work
+-- is only done while somebody looks for a way.
 local search = {'max_steps_worked_per_tick', 'max_work_done_per_tick', 'max_clients_to_accept_any_new_request',
   'max_clients_to_accept_short_new_request'}
 local SEARCH = 10
@@ -110,32 +110,30 @@ local function pace(options)
   storage.fed_native_map_pacing = options.native_map_pacing and next(state) and state or nil
 end
 
--- Up to 0.41 the mod raised the price of a way through an entity in place of the search. The map gets its own back, unless
--- somebody else changed it since.
+-- Up to 0.41 the mod raised the price of a way through an entity in place of the search. The map gets its own back,
+-- unless somebody else changed it since.
 local PRICE = 'general_entity_collision_penalty'
-local function return_price(state)
-  local owned = state and state.path_finder
-  if not owned or not owned.base[PRICE] then return end
+local function return_price()
+  local owned = storage.fed_native_pathing and storage.fed_native_pathing.path_finder
   local values = game.map_settings.path_finder
-  if values[PRICE] == owned.applied[PRICE] then values[PRICE] = owned.base[PRICE] end
-  state.path_finder = nil
+  if owned and values[PRICE] == owned.applied[PRICE] then values[PRICE] = owned.base[PRICE] end
+  storage.fed_native_pathing, storage.fed_native_walks = nil, nil
 end
 
 local function route(options)
   local factor = options.native_pathing and active(options) and SEARCH or nil
-  local state = storage.fed_native_pathing
-  storage.fed_native_walks = nil
-  return_price(state)
+  if storage.fed_native_pathing then return_price() end
+  local state = storage.fed_native_search
   if not factor and not state then return end
   state = state or {}
   sync_section(state, 'path_finder', factor)
-  storage.fed_native_pathing = options.native_pathing and next(state) and state or nil
+  storage.fed_native_search = options.native_pathing and next(state) and state or nil
 end
 
 -- True while either setting is on or still holds a value of the map.
 function native.engaged(options)
-  return options.native_map_pacing or options.native_pathing
-    or storage.fed_native_map_pacing ~= nil or storage.fed_native_pathing ~= nil
+  return options.native_map_pacing or options.native_pathing or storage.fed_native_map_pacing ~= nil
+    or storage.fed_native_search ~= nil or storage.fed_native_pathing ~= nil
 end
 
 function native.sync(options)
