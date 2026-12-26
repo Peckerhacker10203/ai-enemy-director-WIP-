@@ -1,16 +1,13 @@
 local native = {}
 local factors = {easy=1.25, medium=1, hard=0.80, nightmare=0.60}
 
--- Data stage. Only these Wube prototypes opt into a different birth interval.
-function native.hatching(spawners, preset)
+-- Data stage. nests: those the Director leads, of whatever mod (compat.enemy_families).
+function native.hatching(nests, preset)
   local factor = factors[preset]
   if not factor or factor == 1 then return end
-  for _, name in ipairs{'biter-spawner', 'spitter-spawner'} do
-    local spawner = spawners[name]
-    if spawner then
-      local old = spawner.spawning_cooldown
-      spawner.spawning_cooldown = {old[1] * factor, old[2] * factor}
-    end
+  for _, nest in pairs(nests) do
+    local old = nest.spawner.spawning_cooldown
+    nest.spawner.spawning_cooldown = {old[1] * factor, old[2] * factor}
   end
 end
 

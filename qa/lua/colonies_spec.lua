@@ -29,7 +29,7 @@ local rules={difficulty="hard",recruit_limit=4}
 local function world()
   storage={}
   game={forces={enemy=force,neutral={}},map_settings={enemy_expansion={enabled=true,max_expansion_distance=7,min_expansion_cooldown=14400}}}
-  prototypes={entity={["small-biter"]={collision_mask={layers={player=true}}}}}
+  prototypes=dofile("qa/lua/roles_fixture.lua").install{entity={}}
   local w={name="nauvis",index=1,no_enemies_mode=false,peaceful_mode=false,things={}, pollution=0,serial=20}
   function w.get_tile() return {name='grass-1',collides_with=function() return false end} end
   -- The free tile next to a spawner lies three tiles east of its centre. For a nest it is the nearest free one.
@@ -45,6 +45,7 @@ local function world()
   function w.entity(name,type,x,y,owner)
     w.serial=w.serial+1
     local e={valid=true,active=true,force=owner or force,unit_number=w.serial,position={x=x,y=y},name=name,type=type,surface=w}
+    if type=="unit-spawner" then e.prototype={autoplace_specification={}} end
     e.destroy=function() e.valid=false return true end
     w.things[#w.things+1]=e
     return e
@@ -664,9 +665,30 @@ local function build(n,tick)
 end
 local function nests(w,x,radius) return #w.find_entities_filtered{type="unit-spawner",position={x=x,y=0},radius=radius or 16} end
 
+-- A nest that its mod sets by a script alone founds one of the game's own, one that grows on the map its like. Giants of a mod do
+-- not go: a nest with nobody else sends nobody.
+do
+  local families=require("compat.enemy_families")
+  local is_nest=families.is_nest
+  families.is_nest=function(name) return name=="hive" or name=="wreck" or is_nest(name) end
+  for _,row in ipairs{{"hive",{autoplace_specification={}},"hive"},{"wreck",{},"biter-spawner"}} do
+    local w,n=settlers(100,100)
+    n.name,n.prototype=row[1],row[2]
+    build(n,200)()
+    local found=w.find_entities_filtered{type="unit-spawner",position={x=100,y=0},radius=16}
+    assert(#found==1 and found[1].name==row[3],row[1].." founded "..(found[1] and found[1].name or "nothing"))
+  end
+  families.is_nest=is_nest
+  local w,n=settlers(100,100)
+  prototypes.mod_data["fed-roles"].data.units["fed-giant"]={role="biter",chassis="biter",tier=5,slots=10}
+  local spec=assert(job(n,200,"settle"))
+  for _,u in ipairs(w.find_entities_filtered{type="unit"}) do u.name="fed-giant" end
+  assert(require("field.recruitment").capacity(n,4,1)==4 and not colonies.valid(spec,200,rules),"giants die for a nest")
+end
+
 -- Settlers keep out of the range of artillery their base knows (0.40), whatever a walking unit meets of it.
 do
-  prototypes={entity={}}
+  prototypes.entity={}
   local function gun(name,kind,range) return {name=name,type=kind,attack_parameters={range=range,min_range=0,turn_range=1}} end
   local cannon={cannon={attack_parameters={range=224,min_range=32}}}
   local kinds={["artillery-turret"]={name="artillery-turret",type="artillery-turret",guns=cannon},["artillery-wagon"]={name="artillery-wagon",

@@ -504,6 +504,11 @@ function director.spend_brood(state,amount,tick,rules)
   return true
 end
 
+-- What was paid for eggs that can never hatch, as their animal went with its mod, is given back.
+function director.refund_brood(state,amount)
+  state.credits,state.brood_spent=state.credits+amount,(state.brood_spent or 0)-amount
+end
+
 -- Scout clutches are paid from recon credits, like the missions that use them.
 function director.spend_recon(state,amount,tick,rules)
   return spend(state,'recon_credits',amount,tick,rules)

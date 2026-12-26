@@ -119,6 +119,15 @@ do
   local _,_,eggs=brood.start_assault(nest,8,16000,rules,5,nil,99999)
   assert(count(eggs,"fed-biter-5")==4 and count(eggs,"behemoth-biter")==4,"half of the behemoths at evolution 1: "..table.concat(eggs,","))
   storage.fed_brood.assault_jobs={}
+  -- A mod made the behemoths worth more than the Nightmare tier: they keep their place.
+  local behemoth=prototypes.mod_data["fed-roles"].data.units["behemoth-biter"]
+  behemoth.price,storage.fed_director.credits=7,80
+  _,_,eggs=brood.start_assault(nest,8,16000,rules,5,nil,99999)
+  assert(count(eggs,"behemoth-biter")==8,"weaker animals took the place of behemoths: "..table.concat(eggs,","))
+  -- Or a giant, which no clutch holds, and nobody takes its place.
+  behemoth.price,storage.fed_brood.assault_jobs=nil,{}
+  assert(shares()=="","a giant of the game's own name in a clutch: "..shares())
+  behemoth.price=5
   nest.prototype.result_units[2]={unit="fed-biter-5",spawn_points={{evolution_factor=0.9,weight=0.1}}}
   storage.fed_director.credits=80
   _,_,eggs=brood.start_assault(nest,8,16000,rules,5,nil,99999)
@@ -139,6 +148,58 @@ do
   assert(table.concat(storage.fed_brood.assault_jobs[85].units,",")=="small-biter,big-spitter,behemoth-biter,fed-biter-5,fed-spitter-5,big-biter",
     table.concat(storage.fed_brood.assault_jobs[85].units,","))
   assert(not storage.fed_brood_trials and not storage.fed_brood.retired,"what only the special units needed is kept")
+end
+
+-- The eggs of animals that went with their mod leave the clutch, and what they cost comes back; a clutch without any other goes.
+do
+  reset()
+  storage.fed_brood={scout_jobs={},stock={},stock_size=0,local_count={},spots={},failed=0,spent=20,born=0,lost=0,
+    assault_jobs={[85]={nest=nest,remaining=3,prices={3,7,2,1},units={"big-biter","gone-biter","medium-biter","gone-biter"},due=0,expires=9},
+      [86]={nest=nest,remaining=1,prices={7},units={"gone-biter"},due=0,expires=9}}}
+  storage.fed_director.brood_spent=20
+  brood.migrate()
+  local job=storage.fed_brood.assault_jobs[85]
+  assert(table.concat(job.units," ")=="big-biter medium-biter" and table.concat(job.prices," ")=="3 2" and job.remaining==2,"the eggs that are left")
+  assert(not storage.fed_brood.assault_jobs[86],"an empty clutch stays")
+  assert(storage.fed_director.credits==94 and storage.fed_director.brood_spent==6 and storage.fed_brood.spent==6,"the price did not come back")
+end
+
+-- An animal that waits for its recall to a wave is no fighter whose group ended: it is not sent home, also when its nest falls.
+do
+  reset()
+  storage.fed_combat={missions={},operations={},nests={},bases={},index={}}
+  step(20000)
+  local stock,orders=storage.fed_brood,0
+  local fallen={valid=false}
+  for id,home in pairs{[501]=nest,[502]=fallen,[503]=nest} do
+    local u={valid=true,unit_number=id,name="big-biter",position={x=300,y=0},force=enemy,surface=surface}
+    u.commandable={command={type=9},set_command=function() orders=orders+1 end}
+    stock.stock[id]={unit=u,origin=85,home=home}
+    stock.stock_size=stock.stock_size+1
+  end
+  stock.local_count[85],stock.herds=3,nil
+  storage.fed_waves={records={},groups={},strays={{unit=stock.stock[501].unit},{unit=stock.stock[502].unit},{unit={valid=false}}}}
+  defines.command.go_to_location,defines.distraction.none=2,0
+  step(20060)
+  assert(orders==1 and stock.stock[503].homing and not stock.stock[501].homing and not stock.stock[501].inherited and stock.stock[502],
+    "an animal of a wave was sent home")
+end
+
+-- A clutch takes no more slots than it is given, but always one animal.
+do
+  reset()
+  storage.fed_brood=nil
+  step(0)
+  local units_of=prototypes.mod_data["fed-roles"].data.units
+  units_of["big-biter"].slots=10
+  local spawn_of=nest.prototype.result_units
+  nest.prototype.result_units={{unit="big-biter",spawn_points={{evolution_factor=0,weight=.2}}},{unit="medium-biter",spawn_points={{evolution_factor=0,weight=.8}}}}
+  local n,_,list=brood.start_assault(nest,8,0,rules,1,nil,99999,nil,nil,15)
+  assert(n==6 and count(list,"big-biter")==1,"15 slots hold "..table.concat(list,","))
+  storage.fed_brood.assault_jobs={}
+  nest.prototype.result_units={{unit="big-biter",spawn_points={{evolution_factor=0,weight=1}}}}
+  assert(brood.start_assault(nest,8,0,rules,1,nil,99999,nil,nil,4)==1,"an animal larger than the gap never comes")
+  units_of["big-biter"].slots,nest.prototype.result_units=2,spawn_of
 end
 
 -- The order of pairs is no contract: animals get their orders by unit number, scouts

@@ -258,13 +258,14 @@ for _,on in ipairs{true,false} do
   end
 end
 print('PASS a save of 0.41 gets its price back')
--- The startup setting changes just the two base prototypes. Real engine
+-- The startup setting changes the nests the Director leads. Real engine
 -- timings and independent startup/runtime switches are covered by the probe.
 local spawners={['biter-spawner']={spawning_cooldown={360,120}},['spitter-spawner']={spawning_cooldown={480,100}},
   ['unrelated-spawner']={spawning_cooldown={600,100}}}
-pacing.hatching(spawners,'map-default')
+local led={{spawner=spawners['biter-spawner']},{spawner=spawners['spitter-spawner']}}
+pacing.hatching(led,'map-default')
 assert(spawners['biter-spawner'].spawning_cooldown[1]==360)
-pacing.hatching(spawners,'nightmare')
+pacing.hatching(led,'nightmare')
 assert(spawners['biter-spawner'].spawning_cooldown[1]==216 and spawners['biter-spawner'].spawning_cooldown[2]==72)
 assert(spawners['spitter-spawner'].spawning_cooldown[1]==288 and spawners['spitter-spawner'].spawning_cooldown[2]==60)
 assert(spawners['unrelated-spawner'].spawning_cooldown[1]==600)

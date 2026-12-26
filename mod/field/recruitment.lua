@@ -55,20 +55,20 @@ function groups.eligible(unit, nest, defending_against)
 end
 
 -- The free units of the nest. With own only those it hatched itself: what the bank paid for
--- waits there for an attack.
-function groups.free_units(nest, defending_against, scan_limit, own)
+-- waits there for an attack. With small no giant of a mod, which no clutch buys either.
+function groups.free_units(nest, defending_against, scan_limit, own, small)
   local nearby = nest.surface.find_entities_filtered{
     position=nest.position, radius=20, force=nest.force, type="unit", limit=scan_limit or 48
   }
   local free = {}
   for _, unit in ipairs(nearby) do
-    if not (own and brood.origin(unit)) and groups.eligible(unit, nest, defending_against) then free[#free+1] = unit end
+    if not (own and brood.origin(unit)) and not (small and not brood.price(unit.name)) and groups.eligible(unit, nest, defending_against) then free[#free+1] = unit end
   end
   return ordered.units(free)
 end
 
-function groups.capacity(nest,limit,garrison,defending_against,own)
-  return math.max(0,math.min(limit,#groups.free_units(nest,defending_against,nil,own)-garrison))
+function groups.capacity(nest,limit,garrison,defending_against,own,small)
+  return math.max(0,math.min(limit,#groups.free_units(nest,defending_against,nil,own,small)-garrison))
 end
 
 function groups.form(nest, units, limit, assembly_point)
@@ -95,8 +95,8 @@ function groups.form(nest, units, limit, assembly_point)
   return group, first, #assigned
 end
 
-function groups.recruit(nest, limit, garrison, defending_against, own)
-  local free=groups.free_units(nest,defending_against,nil,own)
+function groups.recruit(nest, limit, garrison, defending_against, own, small)
+  local free=groups.free_units(nest,defending_against,nil,own,small)
   return groups.form(nest,free,math.min(limit,#free-garrison))
 end
 

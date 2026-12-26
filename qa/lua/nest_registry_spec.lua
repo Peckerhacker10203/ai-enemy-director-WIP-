@@ -73,6 +73,73 @@ do
   assert(total/600<=6,'eviction is not amortized constant: '..total/600)
 end
 
+-- A script exchanged a nest for another one without a death: the new one takes over the entry and the base with its notebook, as
+-- it comes or, where nobody told of it, as the mods change. One that stands farther off does not. The anchor is out of reach, so
+-- that no nest joins the base on its own.
+do
+  local f,s,spawn,_,bases=world()
+  local registry=require('field.nest_registry')
+  for i,row in ipairs{{told=true,off=8,same=true},{told=true,off=9},{off=8,same=true},{off=9},{off=0,same=true,old=true}} do
+    local old,mate=spawn(10*i),spawn(10*i,-20)
+    local base=bases.of(s,old)
+    assert(bases.of(s,mate)==base and #base.members==2)
+    if not row.old then base.anchor={x=1000*i-33,y=0} end
+    local number=old.unit_number
+    old.valid=false
+    local new
+    if row.told then new=spawn(10*i,row.off)
+    else
+      -- An entry of 0.41 names no place: its base knows that of its first nest.
+      if row.old then s.nests[s.index[number]].position=nil end
+      new=f.entity('unit-spawner','biter-spawner',1000*i+row.off,0,f.enemy)
+      registry.migrate(s)
+      if not row.same then registry.remember(s,new,0) end
+    end
+    assert((bases.of(s,new)==base)==(row.same or false),'row '..i..': the base of a nest '..row.off..' tiles off')
+    if row.same then
+      assert(#base.members==2 and base.members[1]==mate.unit_number and base.members[2]==new.unit_number,'row '..i..': the members')
+      assert(not s.index[number] and s.nests[s.index[new.unit_number]].id==new.unit_number,'row '..i..': the entry')
+    end
+  end
+  -- A nest that died left its base and has no heir: its neighbour, which nobody knew, is one more nest.
+  local dead=spawn(100)
+  local number=dead.unit_number
+  bases.remove(s,number)
+  dead.valid=false
+  local neighbour=f.entity('unit-spawner','biter-spawner',10006,0,f.enemy)
+  registry.migrate(s)
+  assert(s.index[number] and not s.index[neighbour.unit_number],'a dead nest has an heir')
+  -- The heir keeps the turn of the old one: the queue goes by the tick of the witness.
+  local queued={}
+  for i=1,3 do
+    queued[i]=spawn(200+10*i)
+    registry.witness(s,queued[i].unit_number,i)
+  end
+  for i=3,1,-1 do
+    queued[i].valid=false
+    queued[i]=spawn(200+10*i,4)
+  end
+  local id=s.queues.seen.newest
+  for i=3,1,-1 do
+    local e=s.nests[s.index[id]]
+    assert(id==queued[i].unit_number and e.witnessed==i and (i==1 or s.nests[s.index[e.older]].newer==id),'an exchanged nest lost its turn')
+    id=e.older
+  end
+  -- While memory is full and a sweep was refused, a birth at an unknown nest reads no entry, though one was vacated beside it.
+  s.cleared,s.room,s.refused_until,s.far_refused_until=nil,1,60,60
+  queued[1].valid=false
+  local late=f.entity('unit-spawner','biter-spawner',2104,0,f.enemy)
+  assert(visits(s,function() assert(not registry.remember(s,late,30)) end)==0,'a refused birth reads the registry')
+  assert(registry.remember(s,late,60).nest==late,'the exchanged nest never came back')
+  s.room,s.refused_until,s.far_refused_until=nil,nil,nil
+  -- The nest beside it that the base knows already does not take over.
+  local old,mate=spawn(90),spawn(90,5)
+  local base=bases.of(s,old)
+  old.valid=false
+  registry.migrate(s)
+  assert(#base.members==1 and base.members[1]==mate.unit_number and s.nests[s.index[mate.unit_number]].nest==mate,'a nest took over twice')
+end
+
 -- An alarm a nest raises and a hit it observes are witnessed at that tick.
 do
   local f,s,spawn=world()

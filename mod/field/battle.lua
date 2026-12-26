@@ -407,7 +407,7 @@ function battle.candidates(op,scout,tick,rules)
   end
   if op.kind=="defend" and rules.reserve and (b.last_hurt or op.nest_hit) and visible(scout,op.objective) then
     for _,worm in ipairs(local_entities(scout,"turret",24,scout.force)) do
-      if worm.name:match("%-worm%-turret$") and distance(op.origin,worm.position)<=24^2 then
+      if distance(op.origin,worm.position)<=24^2 then
         local v=option("worm_guard","Draw the pursuer to this nest's worm",nil,short_of(op,scout,worm.position))
         v.worm=worm
         opts[#opts+1]=v

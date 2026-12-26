@@ -18,7 +18,7 @@ f.map.peaceful_mode=false
 f.map.get_pollution=function() return 1 end
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 script.register_on_object_destroyed=function(object) return object.unique_id end
-prototypes.mod_data={['fed-turret-priors']=f.priors,['fed-roles']={data={units={['fed-biter-5']={slots=10},['small-mite']={slots=0.5}}}}}
+prototypes.mod_data={['fed-turret-priors']=f.priors,['fed-roles']={data={units={['fed-biter-5']={slots=10},['fed-mite']={slots=0.5}}}}}
 
 local function dist(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2) end
 -- Water where the case says; the standable search finds land within 8
@@ -360,7 +360,7 @@ do
   for count,split in pairs{[200]=false,[202]=true} do
     reset()
     book({card(34,200,0)})
-    local g=vanilla(5,0,count,'small-mite')
+    local g=vanilla(5,0,count,'fed-mite')
     local wave=gathered(g,0)
     arrive(g,100)
     assert(wave.phase=='dispatched' and table_size(wave_registry.state().records)==(split and 2 or 1),count..' units of half a slot')
@@ -963,7 +963,7 @@ print('PASS a march that comes to nothing sends the next one elsewhere')
 do
   reset()
   book({})
-  local g=vanilla(5,0,1,'small-mite')
+  local g=vanilla(5,0,1,'fed-mite')
   local wave=gathered(g,0)
   notes.of(wave).cards={card(40,70,0,5)}
   wave_registry.state().marked[wave.id]=true
@@ -984,7 +984,7 @@ do
   reset()
   book({})
   local before=outcomes()
-  local g=vanilla(5,0,1,'small-mite')
+  local g=vanilla(5,0,1,'fed-mite')
   local wave=gathered(g,0)
   wave_registry.state().marked[wave.id]=true
   waves.poll(15,{})

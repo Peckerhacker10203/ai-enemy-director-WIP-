@@ -145,6 +145,8 @@ local GANG_TICKS,QUARTER_TICKS=7200,3600
 local SAVE_TICKS=5400
 -- So long after a base was told to strike now the bank buys for it at once, and its clutch leaves at once.
 local STRIKE_TICKS=1800
+-- The most slots of an animal of the game.
+local HEAVY=3
 
 local services
 -- The wave services: register(group, base, tick), start(wave, tick, rules),
@@ -177,14 +179,16 @@ local function living(s,base)
   return list
 end
 
-local function heaviest_of(names)
-  local most=0
-  for _,name in ipairs(names) do most=math.max(most,wave_services().slots_of(name)) end
-  return most
+-- The most and the least slots of a unit the nest can hatch for the base now, 0 where it can hatch none.
+local function weights(nest,base_id)
+  local most,least=0,math.huge
+  for _,name in ipairs(brood.assault_spawn(nest,base_id)) do
+    local slots=wave_services().slots_of(name)
+    most,least=math.max(most,slots),math.min(least,slots)
+  end
+  return most,most>0 and least or 0
 end
-
--- The heaviest slots of a unit the nest can hatch for the base now.
-local function heaviest(nest,base_id) return heaviest_of(brood.assault_spawn(nest,base_id)) end
+local function heaviest(nest,base_id) return (weights(nest,base_id)) end
 
 -- The units as a party that may join a wave (wave_meeting.overfull).
 local function party_of(units,rules)
@@ -242,13 +246,16 @@ end
 
 -- The base buys at its nests, nearest the buying wave's staging point first,
 -- for at most the given slots and credits, with dear the dearest animals each nest has. Whether any of it hatches.
+-- The animals of the game are few enough slots apart to count each as the heaviest one. A mod may have some of 10 beside
+-- others of 1: there the clutch itself is measured, and one animal comes though it is larger than the gap.
 local function buy(base_id,nests,gap,nursery,by,tick,rules,credits,dear)
   local hatching=false
   for _,n in ipairs(nests) do
-    local each=heaviest(n,base_id)
+    local each,least=weights(n,base_id)
     local want=each>0 and math.floor(gap/each) or 0
+    if each>HEAVY and gap>0 then want=math.max(1,math.floor(gap/least)) end
     if want>=1 then
-      local started,_,list,cost=brood.start_assault(n,want,tick,rules,base_id,nursery,by,credits,dear)
+      local started,_,list,cost=brood.start_assault(n,want,tick,rules,base_id,nursery,by,credits,dear,gap)
       if started>0 then
         hatching,credits=true,credits-cost
         for _,name in ipairs(list) do gap=gap-wave_services().slots_of(name) end
@@ -292,7 +299,11 @@ local function proceed(s,base_id,row,purchase,tick,rules,sorted,paid)
   local target=target_slots(rules)
   local half=math.ceil(target/2)
   local from=purchase.from
-  local nests=living(s,bases.get(s,base_id))
+  -- A nest that hatches nothing a clutch may hold, as giants of a mod alone, offers no room.
+  local nests={}
+  for _,n in ipairs(living(s,bases.get(s,base_id))) do
+    if heaviest(n,base_id)>0 then nests[#nests+1]=n end
+  end
   table.sort(nests,function(a,b)
     local da,db=dist2(a.position,from),dist2(b.position,from)
     return da<db or (da==db and a.unit_number<b.unit_number)

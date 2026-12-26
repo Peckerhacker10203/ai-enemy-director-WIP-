@@ -4,6 +4,7 @@ local compatibility=require('compat.rules')
 local weapons=require('compat.weapons')
 local defences=require('compat.defences')
 local priorities=require('compat.turret_priorities')
+local families=require('compat.enemy_families')
 local technology=require('campaign.brood_technology')
 local adaptation=require('campaign.adaptation')
 local resistance=require('campaign.resistance')
@@ -305,6 +306,8 @@ end
 -- The walls that a mod built of other parts.
 for _,name in ipairs(defences.fences()) do death_filters[#death_filters+1]={filter="name",name=name} end
 on_event(defines.events.on_entity_died,function(event)
+  -- A mod that heard of the death first may have taken the dying entity away.
+  if not event.entity.valid then return end
   missions.defense_died(storage.fed_combat,event)
   if event.entity.type=="unit-spawner" then
     bases.remove(storage.fed_combat,event.entity.unit_number)
@@ -532,6 +535,7 @@ remote.add_interface("factorio-enemy-director", admin_commands.interface{
     if profile then
       result.compatibility={signature=profile.signature,profiles=profile.profiles}
     end
+    result.foreign_enemies=families.foreign()
     result.recent_decisions=storage.fed_recent_decisions
     result.raid_reviews=storage.fed_combat and storage.fed_combat.raid_reviews
     result.recruitment_flow=storage.fed_combat and storage.fed_combat.recruitment_flow

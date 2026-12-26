@@ -179,8 +179,8 @@ local function worm_of(n)
 end
 
 -- The units the nest can spare for a colony job, at most limit: it keeps one, and what the
--- bank paid for waits there for an attack.
-local function spare(n,limit) return groups.capacity(n,limit,1,nil,true) end
+-- bank paid for waits there for an attack. Settlers die for their nest, so no giant of a mod goes.
+local function spare(n,limit) return groups.capacity(n,limit,1,nil,true,true) end
 
 -- Colony jobs are fronts: an offer whose fronts are gated serves reconnaissance only.
 function colonies.propose(s,n,tick,rules)
@@ -294,7 +294,7 @@ function colonies.launch(spec,rules,tick)
   local n=spec.nest
   local via,open=way(n,n.position,spec.destination)
   if not open then return refuse(spec,tick) end
-  local group,_,count=groups.recruit(n,math.min(spec.limit,rules.recruit_limit),1,nil,true)
+  local group,_,count=groups.recruit(n,math.min(spec.limit,rules.recruit_limit),1,nil,true,true)
   if not group then return end
   if #group.members<spec.min_count then group.destroy() return end
   count=#group.members
@@ -411,7 +411,8 @@ local function place(m,e,at,tick)
   local st=sites.state()
   local surface,n=e.nest.surface,e.nest
   local clearing=m.spec.job=="settle"
-  local name=clearing and n.name or worm_of(n)
+  -- A nest that its mod never lets grow on a map, but sets there by a script, founds one of the game's own.
+  local name=clearing and (n.prototype.autoplace_specification and n.name or "biter-spawner") or worm_of(n)
   local spots={}
   for i,offset in ipairs{{0,0},{4,0},{0,4},{-4,0},{0,-4}} do spots[i]={x=m.p.x+offset[1],y=m.p.y+offset[2]} end
   if clearing then

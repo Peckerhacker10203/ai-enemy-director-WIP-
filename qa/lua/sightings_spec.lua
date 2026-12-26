@@ -164,7 +164,7 @@ print("PASS the trip's goal card is carried first")
 do
   local s,u,op=fixture()
   op.spec={source="intel",nest=n,kind="relay",position=point(200),id="relay:40:far",label="relay",limit=1,
-    receiver={valid=true,unit_number=999,position=point(200)},payload={id=1,seen=0}}
+    receiver={valid=true,name="spitter-spawner",unit_number=999,position=point(200)},payload={id=1,seen=0}}
   intel.begin(s,op,0)
   op.field_notes.standoff,op.started,op.deadline=point(100),0,10000
   op.destination=point(100)

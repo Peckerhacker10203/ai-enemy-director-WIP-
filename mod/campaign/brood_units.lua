@@ -1,5 +1,6 @@
 -- Unit recognition is shared with native recruitment, including during a
 -- wave-budget census. It has no dependency on the production or funding code.
+local species=require("compat.species")
 local units={}
 -- The worms a colony builds, each from the evolution at which the base game's expansions may.
 units.fortifications={
@@ -28,7 +29,8 @@ function units.own(name) return name:sub(1,4)=="fed-" end
 local source,catalog,scouts
 local function rows()
   if source~=prototypes then
-    source,catalog,scouts=prototypes,prototypes.mod_data["fed-roles"].data.units,{}
+    local entry=prototypes.mod_data and prototypes.mod_data["fed-roles"]
+    source,catalog,scouts=prototypes,entry and entry.data.units or {},{}
     for name,row in pairs(catalog) do
       if row.role=="scout" then scouts[row.tier]=name end
     end
@@ -42,24 +44,39 @@ function units.row(name)
   return name and units.own(name) and rows()[name] or nil
 end
 
--- The size of a biter or spitter of the catalog, 1 to 5; nil for a scout and any other unit.
+-- What the prototype tells of an animal that the catalog does not hold (compat.species); nil for one it holds and for
+-- what the Director does not lead.
+function units.foreign(name) return not rows()[name] and species.of(name) or nil end
+
+local function listed(name) return rows()[name] or species.of(name) end
+
+-- The size of an animal, 1 to 5; nil for a scout and for what the Director does not lead.
 function units.tier(name)
-  local row=rows()[name]
-  return row and row.role~="scout" and row.tier or nil
+  local row=listed(name)
+  return row and row.role~="scout" and (row.tier or row.size) or nil
 end
 
--- The clutch price of a unit the fed-roles catalog lists, in main-bank
--- credits (a scout's in recon credits); nil for any other unit.
+-- The clutch price of an animal in main-bank credits (a scout's in recon credits); nil for what no clutch buys.
 function units.price(name)
-  local row=rows()[name]
+  local row=listed(name)
   return row and row.price
 end
 
--- recon for scouts; otherwise the chassis decides: spitters fight at range, biters in melee.
+-- The slots an animal takes in a wave.
+function units.slots(name)
+  local row=listed(name)
+  return row and row.slots or 1
+end
+
+-- recon for scouts; otherwise the chassis decides: spitters fight at range, biters in melee. An animal of another mod
+-- goes by its attack; nil for what the Director does not lead.
 function units.role(name)
   if vanilla[name] then return vanilla[name] end
   local row=units.row(name)
-  if not row then return end
+  if not row then
+    row=units.foreign(name)
+    return row and row.role
+  end
   if row.role=="scout" then return "recon" end
   return row.chassis=="spitter" and "ranged" or "melee"
 end
