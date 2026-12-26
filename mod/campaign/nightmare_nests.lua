@@ -66,7 +66,8 @@ function nightmare_nests.apply(nests,hatching,catalog)
     local result={}
     for _,entry in ipairs(nest.spawner.result_units) do
       local top=units.nightmare[unit_of(entry)]
-      if top and catalog[top].price>=(catalog[unit_of(entry)].price or math.huge) then
+      -- One too tough for any wave has no price.
+      if top and (catalog[top].price or 0)>=(catalog[unit_of(entry)].price or math.huge) then
         local four,five=split(points(entry))
         result[#result+1]={unit_of(entry),four}
         result[#result+1]={top,five}
