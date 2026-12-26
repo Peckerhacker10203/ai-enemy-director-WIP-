@@ -242,10 +242,10 @@ equal(units.scout_name(0.97),"fed-scout-biter-4","no tier-5 scout below Nightmar
 equal(units.scout_name(0.97,true),"fed-scout-biter-5","tier-5 scout on Nightmare")
 equal(units.scout_name(0.9,true),"fed-scout-biter-4","tier-5 scout from 0.95")
 defines={command={stop=1,wander=2,compound=3},compound_command={return_last=2},distraction={none=0,by_enemy=1}}
-local nest={force=enemy,unit_number=7,valid=true}
+local nest={force=enemy,force_index=enemy.index,unit_number=7,valid=true}
 storage.fed_brood={stock={},stock_size=0,local_count={},scout_jobs={},assault_jobs={}}
 local function stocked(name,number)
-  local u={valid=true,name=name,unit_number=number,force=enemy,active=true,ai_settings={join_attacks=true},commandable={}}
+  local u={valid=true,name=name,unit_number=number,force=enemy,force_index=enemy.index,active=true,ai_settings={join_attacks=true},commandable={}}
   u.commandable.set_command=function(c) u.commandable.command=c end
   storage.fed_brood.stock[number]={unit=u,origin=nest.unit_number,home=nest}
   units.wait_at_nest(u)
@@ -258,6 +258,10 @@ for tier=1,5 do
   assert(not groups.eligible(scout,nest,{valid=true}),scout.name.." never joins a defense")
 end
 assert(groups.eligible(stocked("fed-adapted-big-biter-laser-50",30),nest),"a waiting adapted biter can join")
+local tame=stocked("small-biter",31)
+assert(groups.eligible(tame,nest),"a waiting biter can join")
+tame.force,tame.force_index=player,player.index
+assert(not groups.eligible(tame,nest),"an animal of a player joins the enemy")
 assert(not units.is_scout("fed-scout-biter") and not units.is_scout("small-biter"),"the 0.20 name is gone")
 print("PASS scouts take the tier of the evolution and are never recruited")
 
