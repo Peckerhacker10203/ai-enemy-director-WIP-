@@ -1,7 +1,8 @@
 -- The enemy grows with the land the players build on (field.factory_size): the count of the chunks, the factor of each
 -- difficulty and what follows from it, the nests near the factory, and nothing of it with the setting off.
 package.path='mod/?.lua;'..package.path
-local forces={{index=1,name='player',players={}},{index=2,name='enemy',players={},get_friend=function() return false end,get_cease_fire=function() return false end},{index=3,name='neutral',players={}}}
+local forces={{index=1,name='player',players={}},{index=2,name='enemy',players={},get_friend=function() return false end,get_cease_fire=function() return false end},{index=3,name='neutral',players={}},
+  {index=4,name='ruins',players={}}}
 prototypes={get_entity_filtered=function()
   local list={}
   for _,kind in ipairs{'transport-belt','electric-pole','assembling-machine','character'} do

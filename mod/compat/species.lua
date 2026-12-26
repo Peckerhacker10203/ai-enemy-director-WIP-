@@ -15,6 +15,8 @@
 -- * Size: how many points of the scale it reaches by health, 1 to 5. What it resists of small hits goes by it (resistance).
 -- * Giants: one that by itself is tougher than a biter of the Nightmare tier at 90 percent hatches from its nest, but no clutch
 --   buys it.
+-- * Exploding: its attack or its death is a blast that harms its own side as well (turret_priors.exploding). Attack chains keep the
+--   others apart from it (campaign.wave_chain).
 -- * Slots: its size in a group as the engine counts it, or by its health where that is more: as many as a biter of the
 --   Nightmare tier takes for each time its health, rounded up, and at most HEALTH_SLOTS. Mods leave giants at 1, and a wave
 --   of the usual size would be many times as strong.
@@ -62,11 +64,11 @@ local function size(points,health)
 end
 
 -- Data stage: the fed-species mod-data: the scale, and what a script cannot read of every unit, units[name]={hits={{amount, type}},
--- slots=}. strikes: turret_priors.strikes. A unit without size_in_group fills the engine's default of 1 slot.
-function species.build(raw,strikes,scale)
+-- slots=, explodes=true|nil}. strikes, exploding: of turret_priors. A unit without size_in_group fills the engine's default of 1 slot.
+function species.build(raw,strikes,scale,exploding)
   local list={}
   for name,unit in pairs(raw.unit) do
-    list[name]={hits=strikes[name],slots=unit.ai_settings and unit.ai_settings.size_in_group or 1}
+    list[name]={hits=strikes[name],slots=unit.ai_settings and unit.ai_settings.size_in_group or 1,explodes=exploding[name]}
   end
   return {units=list,scale=scale}
 end
@@ -92,6 +94,12 @@ function species.most_resisted(name)
   if not points then return 100 end
   local health,nightmare=prototypes.entity[name].get_max_health(),points[#points].health
   return health<=nightmare and 100 or math.max(0,math.floor(100-10*health/nightmare))
+end
+
+-- Whether the animal of the name explodes, one of the game that a mod changed as well.
+function species.explodes(name)
+  local row=table_of() and data.units[name]
+  return row~=nil and row.explodes==true
 end
 
 local function read(name)

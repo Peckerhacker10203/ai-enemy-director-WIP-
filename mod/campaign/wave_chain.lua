@@ -7,6 +7,10 @@
 --   runners included, stays in the wave's own group, the front, which keeps
 --   every order of the wave and walks at its slowest member's pace. At most
 --   one support group per wave and 64 chains; a wave above that goes whole.
+-- * Exploding animals. Where at least 2 of the melee explode (compat.species) and others do not, the exploding ones are the
+--   front alone, and the others go with the support group, which waits until the front has entered the first reach or hole, or
+--   is 12 tiles before its target where neither is known: the blasts then open the wall and hit none of the others. Two are
+--   enough for that (2.1.28). Once they are gone the rest splits anew into melee and ranged (wave_groups.settle).
 -- * Arriving together. The way runs from where the wave leaves through its walks to the first thing it attacks, for a
 --   breach push its way through the passage. The front enters the reach of a turret first. So the support group waits
 --   30 tiles before the first reach of a turret the wave knows, or the hole of a push, until the front is so near to
@@ -68,7 +72,7 @@
 -- aim=the point it was worked out for; nil once it failed), issued=its
 -- command's type, given=the tick it was given, followed=the last follow step's tick, failed=the tick an
 -- order last failed, or nil, passed=the last corner of the way it came to, moved=true from
--- the new group a failed order made until an order succeeds, or nil}. A step of the wave
+-- the new group a failed order made until an order succeeds, or nil, apart=true behind exploding animals}. A step of the wave
 -- with head=true is a stop
 -- of the head start.
 local turret_cover=require('field.turret_cover')
@@ -77,6 +81,7 @@ local roster=require('campaign.wave_roster')
 local orders=require('campaign.wave_orders')
 local order=require('campaign.target_order')
 local units=require('campaign.brood_units')
+local species=require('compat.species')
 local breach=require('field.breach')
 local crossing=require('field.line_crossing')
 local deadlines=require('field.deadlines')
@@ -84,7 +89,7 @@ local exposure=require('field.walk_exposure')
 local seen_turret=require('field.seen_turret')
 local limits=require('field.command_limits')
 local chain={limit=64,follow_ticks=120,slack=2,head_ticks=600,head_stops=4,lead_radius=1,gate=30,gate_ticks=15,set_out=1,
-  back_step=4,back_steps=8}
+  back_step=4,back_steps=8,exploding=2,apart=12}
 
 local SLACK,WALK_RADIUS,WAIT=chain.slack,orders.walk_radius,limits.spacing
 local HEAD_TICKS,HEAD_STOPS,LEAD_RADIUS=chain.head_ticks,chain.head_stops,chain.lead_radius
@@ -137,8 +142,14 @@ local function behind(points,p,d)
   return {x=p.x,y=p.y}
 end
 
--- The stand-off: the shortest range of the units less 2.
-local function stand_off(list) return roster.shortest(list)-SLACK end
+-- The stand-off: the shortest range of the units that are ranged less 2, for melee behind exploding ones 12 tiles.
+local function stand_off(list)
+  local ranged={}
+  for _,unit in ipairs(list) do
+    if units.role(unit.name)=='ranged' then ranged[#ranged+1]=unit end
+  end
+  return ranged[1] and roster.shortest(ranged)-SLACK or chain.apart
+end
 
 -- The way to what the wave attacks first, as its points (where a leg brings the group's
 -- centre, not past it), the ticks its orders still stop
@@ -195,10 +206,11 @@ local function point_at(points,length)
 end
 
 -- How far along the way each seen turret's reach begins, and the hole a push
--- goes through: there the front goes first.
+-- goes through: there the front goes first. Those behind exploding animals wait before what they attack where neither is known.
 local function entries(wave,points,hole)
   local list={hole and deadlines.length({table.unpack(points,1,hole)}) or nil}
   for _,t in ipairs(order.seen(storage.fed_combat,wave)) do list[#list+1]=exposure.entry(t,points) end
+  if wave.support.apart and not list[1] then list[1]=math.max(0,deadlines.length(points)-chain.apart) end
   return list
 end
 
@@ -208,22 +220,27 @@ end
 -- reach begins nearer than that, it stays where it is until the front has gone a tile (stays). Nil when nothing
 -- holds the support group back. The front is looked for up to the end of its current walk only: one that left its way
 -- may stand nearest to a stretch it has not begun, and its spitters would go there alone. A support group that is the
--- faster one walks no farther than the front stands until that has entered the reach.
+-- faster one walks no farther than the front stands until that has entered the reach. Those behind exploding animals wait
+-- until these have entered it.
 local function gate(wave,ranged)
   local points,_,hole,leg=way(wave)
   if not points then return end
-  local front=wave.group
+  local front,apart=wave.group,wave.support.apart
   local walked=locate({table.unpack(points,1,leg or #points)},front.position)
   local pace,own=deadlines.pace(front.members),deadlines.pace(ranged)
-  local ahead,limit=own>pace and 0 or (GATE-SLACK)*pace/own
+  local ahead,limit=(own>pace or apart) and 0 or (GATE-SLACK)*pace/own
   -- One that attacks its target without a step, as a wall before it, has set out as well.
   local out=walked>=SET_OUT or wave.focus and front.state==defines.group_state.attacking_target
   for _,entry in ipairs(entries(wave,points,hole)) do
-    if own<=pace and not out and entry<=GATE then return {stays=true},0 end
+    local waits
+    if apart then waits=walked<entry else waits=own<=pace and not out end
+    if waits and entry<=GATE then return {stays=true},0 end
     if entry-ahead>walked and (own>pace or entry>GATE) then limit=math.min(limit or math.huge,entry) end
   end
   if not limit then return end
-  return {points=points,length=own>pace and walked or limit-GATE},(limit-ahead-walked)/pace
+  local length=limit-GATE
+  if own>pace then length=apart and math.min(walked,length) or walked end
+  return {points=points,length=length},(limit-ahead-walked)/pace
 end
 
 -- What the support group razes while the front razes its focus (orders.left_standing): the building it is at, else
@@ -441,26 +458,32 @@ local function give(s,wave,step)
   if moved then support.group.start_moving() end
 end
 
--- A dispatched wave's ranged members become its support group, which starts
--- with its first order. Returns wave.support, or nil when the wave does not
--- split.
-function chain.split(s,wave,tick)
+-- A dispatched wave's ranged members, and the melee that has to keep away from exploding ones, become its support group,
+-- which starts with its first order. from: where the way began of which the wave has walked a part, else it begins here.
+-- Returns wave.support, or nil when the wave does not split.
+function chain.split(s,wave,tick,from)
   if wave.support then return end
-  local ranged,front={},false
+  local behind,melee,exploding={},{},0
   for _,unit in ipairs(roster.units(wave)) do
-    if units.role(unit.name)=='ranged' then ranged[#ranged+1]=unit else front=true end
+    if units.role(unit.name)=='ranged' then behind[#behind+1]=unit
+    elseif species.explodes(unit.name) then exploding=exploding+1
+    else melee[#melee+1]=unit end
   end
-  if not front or #ranged==0 then return end
+  local apart=exploding>=chain.exploding and #melee>0 or nil
+  if apart then
+    for _,unit in ipairs(melee) do behind[#behind+1]=unit end
+  elseif #melee+exploding==0 then return end
+  if #behind==0 then return end
   local chains=0
   for _,other in pairs(s.records) do
     if other.support then chains=chains+1 end
   end
   if chains>=chain.limit then return end
   local group=game.surfaces.nauvis.create_unit_group{position=wave.group.position,force=wave.group.force}
-  wave.support={id=group.unique_id,group=group,from=place(wave.group),
+  wave.support={id=group.unique_id,group=group,apart=apart,from=from or place(wave.group),
     track=not wave.inside and wave.track and crossing.copy(wave.track) or nil}
   s.groups[wave.support.id]=wave.id
-  transfer(wave,ranged,group)
+  transfer(wave,behind,group)
   chain.follow(s,wave,tick)
   group.start_moving()
   return wave.support

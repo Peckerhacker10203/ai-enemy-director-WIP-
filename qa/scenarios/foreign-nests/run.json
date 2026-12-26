@@ -1,5 +1,7 @@
 [
   {"name":"life","inMod":true,"ticks":30000,"seconds":400,"runtimeGlobalSettings":{"fed-difficulty":"nightmare","fed-dynamic-pauses":false}},
+  {"name":"ruins","inMod":true,"ticks":28000,"seconds":240,"runtimeGlobalSettings":{"fed-difficulty":"nightmare","fed-dynamic-pauses":false}},
+  {"name":"exploding","inMod":true,"ticks":17000,"seconds":240,"runtimeGlobalSettings":{"fed-difficulty":"nightmare","fed-dynamic-pauses":false}},
   {"name":"added","inMod":true,"phases":["vanilla","added"],"addsPrototypes":true,"runtimeGlobalSettings":{"fed-difficulty":"nightmare"}},
   {"name":"removed","inMod":true,"phases":["eggs","removed"],"removesPrototypes":true,"runtimeGlobalSettings":{"fed-difficulty":"nightmare"}}
 ]

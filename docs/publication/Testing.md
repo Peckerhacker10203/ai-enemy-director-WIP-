@@ -12,7 +12,7 @@ This test is behind the figures in the README. It asks how much more an enemy wi
 
 **A fair start.** For each seed, the base game alone makes the map and saves it. The base game and 0.42 both start from this one save.
 
-**The build.** The wars were played with the package of 0.42.21 that is released.
+**The build.** The wars were played with the package of 0.42.21 that is released. For 0.43 we did not measure again: it changes what the enemy does with ruins and with animals that explode, and the test bases have neither. To make sure, we played one war (seed 17) on each of the nine bases again with 0.43. Each ended with exactly the same figures as with 0.42.
 
 ### What is counted
 
@@ -187,13 +187,15 @@ It keeps the save as `start.zip`. With `--save` in place of `--seed`, another ve
 
 ## Real mods
 
-Up to 0.41 the Director was checked with a small test mod of our own only. For 0.42 we ran it together with real mods from the mod portal, on the headless server.
+Up to 0.41 the Director was checked with a small test mod of our own only. For 0.42 we ran it together with real mods from the mod portal, on the headless server. Factorio+ was tested for 0.43.
 
 **One by one.** Each mod ran alone with the Director and the mods it needs itself, without the list of blocked mods. First came 20 seconds on a new map, then a fight: a base of nests against a walled factory with six gun turrets, on Nightmare, 12,000 ticks (3 minutes and 20 seconds), with one seed and a full bank. The mods for Factorio 2.1 ran on 2.1.28, those that exist for 2.0 only on 2.0.77. A mod passed when no error came and waves got inside the walls.
 
 **Mods with enemies** had longer fights of 12,000 to 24,000 ticks against bases of their own nests. We looked whether the nests found a base, whether clutches of their animals hatch, whether a wave with them gets inside the walls and whether its target falls. Armoured Biters and Bob's Enemies ran on both engines, the others on 2.1.28. Bob's Enemies and Toxic Biters joined a running save. Bob's Enemies, Explosive Biters, Toxic Biters and Armoured Biters were removed from one. [All mods by name, and their limits](Portal-FAQ.md#does-the-director-work-with-other-mods)
 
-**What came out.** All mods that we name passed. With Rampant, fixed the Director got no wave out, so it stays blocked. Three more mods did not run on 2.1.28, and did not without the Director either.
+**Factorio+** 2.12.9 ran on 2.1.28 with builds of 0.43: fights of 12,000 and 24,000 ticks against bases of vanilla nests, of all its nests and of its blaster nests, one of them with Space Age, and three natural maps of 36,000 ticks with its ruins and a small factory 150 tiles from a nest. We looked for errors, whether waves got inside the walls, whether a ruin became a target and whether the scouts found the factory without help. It was also added to a running save and removed again. Explosive Biters was played once more, too.
+
+**What came out.** All mods that we name passed. With Factorio+, no ruin became a target, and on all three maps the waves destroyed the factory. With Rampant, fixed the Director got no wave out, so it stays blocked. Three more mods did not run on 2.1.28, and did not without the Director either.
 
 **What this does not show.** It was one base, one seed and some minutes for each mod. Most ran with the released package. Armoured Biters, Proto-biters, Water Spitters and Bob's Enemies on 2.0.77 ran with a build shortly before it. The scene filled the bank and named the target. Packs of 5 to 31 mods ran without an error for some minutes. Long games and multiplayer were not tried. We did not measure how hard a game becomes, nor what the mods cost in UPS.
 

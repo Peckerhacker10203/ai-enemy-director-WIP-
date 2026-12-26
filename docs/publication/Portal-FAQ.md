@@ -4,7 +4,13 @@ No. The mod is complete without it: its own rules gather the waves, choose the t
 
 A host program for Windows adds one small model, Liquid d1-2B. It may answer two questions: where a wave strikes, and what a group that defends a nest does. In 16 test wars with 0.40 it was asked at most five times a war, and we could not show that it makes the enemy more dangerous. It stays in the mod so that it can be tested further.
 
-## What is new in 0.42?
+## What is new in 0.43?
+
+- **Factorio+ is supported** on Factorio 2.1. The Director leads its nests and animals, and everything else in Factorio+ stays as it is.
+- **Ruins are left alone.** Only what belongs to players is a target and counts for the growth of the enemy. The ruins that a mod puts on the map are not, but a wave still tears down their walls where they stand in its way, and it keeps clear of their turrets once they have fired.
+- **Animals that explode go first.** The blasters of Factorio+ and the animals of Explosive Biters go at a wall or a turret ahead of the others, which keep away from the blast. The base game has no such animals.
+
+**New in 0.42:**
 
 - **Mods with enemies of their own are led, too.** Their nests found bases and send scouts, and their animals join the waves and learn resistances. Tested with Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids, Proto-biters and Water Spitters. Bob's Enemies is no longer blocked.
 - **More than 70 other mods were tested,** each together with the Director, one by one. The mod portal shows those that ran as optional. See "Does the Director work with other mods?".
@@ -189,7 +195,7 @@ More settings change the native enemies and the map. The first two start at the 
 
 ## How do I update, and what happens to my save?
 
-Back up the save first. It goes on in 0.42, but it cannot go back to an older version. Update the game mod in the Mods menu, and the Windows host with the new ZIP if you use it: mod and host must have the same version.
+Back up the save first. It goes on in 0.43, but it cannot go back to an older version. Update the game mod in the Mods menu, and the Windows host with the new ZIP if you use it: mod and host must have the same version.
 
 **From 0.41.** Everything the bases know stays, waves under way go on, and scouts and credits stay, too.
 
@@ -228,8 +234,8 @@ One known limit: a small group of spitters can stay where its last order ended. 
 
 **Playing solo or hosting with the model?** Use the Windows x64 host package for your Factorio series. It includes the matching game mod.
 
-- **Factorio 2.0.77** · [Game mod 0.42.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.42.20/factorio-enemy-director_0.42.20.zip) · [Windows host 0.42.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.42.20/factorio-enemy-director-host_0.42.20.zip)
-- **Factorio 2.1.28 and later 2.1 patches** · [Game mod 0.42.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.42.21/factorio-enemy-director_0.42.21.zip) · [Windows host 0.42.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.42.21/factorio-enemy-director-host_0.42.21.zip)
+- **Factorio 2.0.77** · [Game mod 0.43.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.43.20/factorio-enemy-director_0.43.20.zip) · [Windows host 0.43.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.43.20/factorio-enemy-director-host_0.43.20.zip)
+- **Factorio 2.1.28 and later 2.1 patches** · [Game mod 0.43.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.43.21/factorio-enemy-director_0.43.21.zip) · [Windows host 0.43.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.43.21/factorio-enemy-director-host_0.43.21.zip)
 
 ## How do I set up the model?
 
@@ -268,7 +274,7 @@ Yes, on Nauvis. All three are named as optional mods, on Factorio 2.1 also Recyc
 
 ## Does the Director work with other mods?
 
-Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rails. Mods with enemies of their own are led, too: Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids and Proto-biters were tested. More than 70 other mods for industry, logistics, weapons and comfort were tested together with it, one by one. Mods with an enemy AI of their own stay blocked.
+Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rails. Mods with enemies of their own are led, too: Factorio+, Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids and Proto-biters were tested. More than 70 other mods for industry, logistics, weapons and comfort were tested together with it, one by one. Mods with an enemy AI of their own stay blocked.
 
 The Director goes by what a building, a turret, a tile, a nest or an animal is and does, and not by a list of names. A bigger chest is a chest to the enemy, a new solar panel is power, and a nest whose animals join attacks for pollution is a base. So a mod that nobody tested should work as well, as long as it gives the enemy no orders of its own.
 
@@ -276,10 +282,11 @@ The Director goes by what a building, a turret, a tile, a nest or an animal is a
 
 | Mod | Version, and Factorio | What to know |
 | --- | --- | --- |
+| Factorio+ | 2.12.9 on 2.1 | Its ruins are no targets, but their turrets are a danger to the enemy, too. Its largest animals tear down a lot of wall. In Factorio+ one hatched animal in ten is faster. Those that the colonies pay for are not. |
 | Armoured Biters | 2.1.0 on 2.1, 2.0.2 on 2.0 | |
 | Bob's Enemies | 3.0.1 on 2.1, 2.1.0 on 2.0 | Late in the game its animals have many times the health of a behemoth. A wave then holds fewer animals, and more waves leave. Expect a very hard game. |
 | Frost Biters | 2.3.0 on 2.1 | |
-| Explosive Biters | 2.4.0 on 2.1 | Its animals hurt each other, and the mod then sends them away. They come back to their wave. |
+| Explosive Biters | 2.4.0 on 2.1 | Its animals hurt each other, and the mod then sends them away. They come back to their wave. Where other animals walk in the same wave, those that explode go ahead. |
 | Toxic Biters | 2.1.0 on 2.1 | Its infected ships are bases, too. The bosses that a boss ship hatches itself run ahead of the wave the Director sends. |
 | Arachnids on normal enemy force | 1.2.1 on 2.1 | |
 | Arachnids | 1.2.0 on 2.1 | |
@@ -313,16 +320,18 @@ The dependencies page on the mod portal shows the tested mods as **optional**, e
 
 Each mod ran on the headless server with the Director and the mods it needs itself. A base of nests attacked a small walled factory with six gun turrets on Nightmare, for three to seven minutes of the game. No error came, and a wave got inside the walls each time. Bob's Enemies and Toxic Biters also joined a running save, and Bob's Enemies, Explosive Biters, Toxic Biters and Armoured Biters were removed from one.
 
-Packs of 5 to 31 mods ran without an error for some minutes. Long games and multiplayer were not tried. We do not know how hard a game becomes, and we did not look at how other mods get on with each other. If something goes wrong with a mod, please report it with your mod list. Back up your save before you change that list.
+Packs of 5 to 31 mods ran without an error for some minutes. **Factorio+** was played longer, on Factorio 2.1.28: fights with its own nests and with those of the base game, with and without Space Age, for up to seven minutes, and ten minutes on each of three maps with its ruins. There the scouts found a small factory, the waves destroyed it, and no ruin became a target. Factorio+ was also added to a running save and removed from it, and the attacks went on both times.
+
+Long games and multiplayer were not tried. We do not know how hard a game becomes, and we did not look at how other mods get on with each other. If something goes wrong with a mod, please report it with your mod list. Back up your save before you change that list.
 
 ### Blocked mods
 
-Both editions declare 52 mods incompatible.
+Both editions declare 51 mods incompatible, and the edition for Factorio 2.0 one more.
 
-- **51 of them control the enemy,** among them **Rampant, fixed**, **Enemy Race Manager**, **Enemy AI Enhancement**, **Intelligent Enemy**, **More Enemies**, **Zombie Horde** and **Big-Monsters**. A second enemy AI would give the same group different orders. With Rampant, fixed the Director got no wave out at all.
-- **Factorio+** rebuilds the enemies and the nests, and adds ruins with a force of their own that the Director would attack.
+- **51 mods control the enemy,** among them **Rampant, fixed**, **Enemy Race Manager**, **Enemy AI Enhancement**, **Intelligent Enemy**, **More Enemies**, **Zombie Horde** and **Big-Monsters**. A second enemy AI would give the same group different orders. With Rampant, fixed the Director got no wave out at all.
+- **Factorio+** is blocked on Factorio 2.0 only, because we tested it on 2.1 alone.
 
-If one of the 52 is active, Factorio turns the Director off and the other mod keeps running. The mod portal lists all of them as conflicts on the Director's dependencies page.
+If one of them is active, Factorio turns the Director off and the other mod keeps running. The mod portal lists all of them as conflicts on the Director's dependencies page.
 
 ## What does it cost in UPS?
 

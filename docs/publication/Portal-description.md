@@ -11,7 +11,7 @@ round-the-end, scouting-loop, decision-roles, performance. scout-way-home stays 
 -->
 
 <!-- SUMMARY -->
-The aliens on Nauvis attack together. Scouts search your walls, waves strike one point with mass, and when a wall falls, others come through the same hole. They resist what kills them, so mix your defenses. The more land you build on, the more come. Leads Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters and Arachnids, too, and more than 70 other mods were tested with it. For Factorio 2.0 and 2.1, Space Age optional. Works on its own, a small local AI model is optional.
+The aliens on Nauvis attack together. Scouts search your walls, waves strike one point with mass, and when a wall falls, others come through the same hole. They resist what kills them, so mix your defenses. The more land you build on, the more come. Leads Factorio+, Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters and Arachnids, and more than 70 other mods were tested with it. For Factorio 2.0 and 2.1, Space Age optional. Works on its own, a small local AI model is optional.
 
 <!-- DESCRIPTION -->
 **The aliens on Nauvis attack together.** They scout your factory, gather at home, strike one point with everything they have, and when a wall falls, the others come through the same hole.
@@ -32,7 +32,13 @@ The aliens on Nauvis attack together. Scouts search your walls, waves strike one
 5. **Inside, they destroy what keeps you running.** Buildings without turret cover come first, and among them power and running production. When nothing is left around them, they search on.
 6. **They remember.** A later attack can use the hole again for ten minutes, or until an alien sees it closed. A hole that only killed them is a trap, and their base avoids it until one of its units sees that the guns there are gone.
 
-## What is new in 0.42
+## What is new in 0.43
+
+- **Factorio+ is supported** on Factorio 2.1. The Director leads its nests and animals, and everything else in Factorio+ stays as it is.
+- **Ruins are left alone.** Only what belongs to players is a target and counts for the growth of the enemy. The ruins that a mod puts on the map are not, but a wave still tears down their walls where they stand in its way, and it keeps clear of their turrets once they have fired.
+- **Animals that explode go first.** The blasters of Factorio+ and the animals of Explosive Biters go at a wall or a turret ahead of the others, which keep away from the blast. The base game has no such animals.
+
+**New in 0.42:**
 
 - **Mods with enemies of their own are led, too.** Their nests found bases and send scouts, and their animals join the waves and learn resistances. Tested with Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids, Proto-biters and Water Spitters. Bob's Enemies is no longer blocked.
 - **More than 70 other mods were tested,** each together with the Director, one by one. The mod portal shows those that ran as optional. See "Compatibility".
@@ -98,7 +104,7 @@ We built nine test bases, from the first hours to a late fortress, and let the e
 | Outposts | 1,802 | 14,265 |
 | Fortress | 472 | 9,844 |
 
-Compare each base with itself, because they differ in what there is to lose. 0.42 destroys more than the base game on all nine, and on none of them can chance alone explain the difference.
+Compare each base with itself, because they differ in what there is to lose. 0.42 destroys more than the base game on all nine, and on none of them can chance alone explain the difference. These wars were played with 0.42.
 
 We built the bases ourselves, a script is no human player, and single wars on the same base differ by thousands. The wars ran on Factorio 2.1.28 only. The test says nothing about long games or your own defenses, and next to nothing about the growth with your land, because the bases are small. [All figures, also for the other difficulties](https://github.com/Davidoo1709/ai-enemy-director-WIP-/blob/main/docs/publication/Testing.md)
 
@@ -126,16 +132,16 @@ Admins find the map settings below in the mod's window, on the tabs **Settings**
 
 **With the model, solo or as host on Windows x64:** back up your save, close Factorio, extract the matching host ZIP and run `Start.cmd`. It installs the mod, downloads the model (1.1 GB) with its runtime and starts Factorio through Steam. Wait for **The model is ready** on the tab **Model and help**.
 
-- **Factorio 2.0.77** · [Game and Windows host 0.42.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.42.20)
-- **Factorio 2.1.28 and later 2.1 patches** · [Game and Windows host 0.42.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.42.21)
+- **Factorio 2.0.77** · [Game and Windows host 0.43.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.43.20)
+- **Factorio 2.1.28 and later 2.1 patches** · [Game and Windows host 0.43.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.43.21)
 
-**Updating?** Back up your save. It goes on in 0.42, but it cannot go back to an older version. If you use the host, take the new host ZIP, too.
+**Updating?** Back up your save. It goes on in 0.43, but it cannot go back to an older version. If you use the host, take the new host ZIP, too.
 
 [How the Director works](https://github.com/Davidoo1709/ai-enemy-director-WIP-/blob/main/docs/How-the-director-works.md) · [FAQ: setup, difficulty, data](https://mods.factorio.com/mod/factorio-enemy-director/faq)
 
 ## Compatibility
 
-Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rails. Mods with enemies of their own are led, too: Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids and Proto-biters were tested. More than 70 other mods for industry, logistics, weapons and comfort were tested together with it, one by one. Mods with an enemy AI of their own stay blocked.
+Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rails. Mods with enemies of their own are led, too: Factorio+, Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids and Proto-biters were tested. More than 70 other mods for industry, logistics, weapons and comfort were tested together with it, one by one. Mods with an enemy AI of their own stay blocked.
 
 **Space Age, Quality, Elevated Rails** and, on Factorio 2.1, **Recycler** are named as optional mods. None is needed. The Director judges turrets by the range and health of their quality, and it knows the turrets of Space Age. On other planets it does nothing.
 
@@ -143,7 +149,7 @@ Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rai
 
 | Kind | Tested together with the Director |
 | --- | --- |
-| Enemies | Armoured Biters, Bob's Enemies, Frost Biters, Explosive Biters, Toxic Biters, Arachnids, Proto-biters, Water Spitters |
+| Enemies | Factorio+ (on Factorio 2.1), Armoured Biters, Bob's Enemies, Frost Biters, Explosive Biters, Toxic Biters, Arachnids, Proto-biters, Water Spitters |
 | Overhauls | Krastorio 2, Pyanodons mods, Bob's mods |
 | Weapons | Bob's Warfare, Rampant Arsenal (Fork), Combat mechanics overhaul, Grappling Gun |
 | Industry and logistics | AAI Loaders, Cargo Ships, Project Cybersyn, Fluid Must Flow, Loaders Modernized and more |
@@ -154,6 +160,6 @@ Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rai
 
 Each was played with the Director for a few minutes on a small test base, alone or with the mods it needs. Krastorio 2 was played together with Frost, Explosive and Toxic Biters. Packs of 5 to 31 mods ran without an error for some minutes. Long games and multiplayer were not tried. The dependencies page names them as **optional**. None of them is needed.
 
-**Blocked:** both editions declare 52 mods incompatible. 51 of them control the enemy, among them **Rampant, fixed**, **Enemy Race Manager** and **Enemy AI Enhancement**: two controllers would give the same group different orders. The last one, **Factorio+**, rebuilds enemies and nests and adds ruins with a force of their own. With one of the 52 active, Factorio turns the Director off and the other mod keeps running.
+**Blocked:** both editions declare 51 mods incompatible that control the enemy, among them **Rampant, fixed**, **Enemy Race Manager** and **Enemy AI Enhancement**: two controllers would give the same group different orders. The edition for Factorio 2.0 blocks **Factorio+** as well, because we tested it on 2.1 alone. With a blocked mod active, Factorio turns the Director off and the other mod keeps running.
 
 AI Enemy Director is a free, unofficial community mod. Its own code is supplied as is under MIT. Third-party terms and mandatory rights under applicable law remain in effect. [License](https://github.com/Davidoo1709/ai-enemy-director-WIP-/blob/main/LICENSE) · [Third-party notices](https://github.com/Davidoo1709/ai-enemy-director-WIP-/blob/main/packaging/legal/Third-party-components.txt)

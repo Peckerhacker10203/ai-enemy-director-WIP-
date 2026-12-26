@@ -3,7 +3,7 @@ local loaded, intel = pcall(require, 'field.intelligence')
 assert(loaded and type(intel.propose)=='function', 'paid field intelligence is missing')
 local enemy = {index=2,get_friend=function() return false end, get_cease_fire=function() return false end}
 local player = {index=1}
-game = {forces={enemy=enemy,neutral={}}}
+game = {forces={enemy=enemy,player=player,neutral={}}}
 storage = {}
 prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}}}
 defines = {entity_status={working=1},command={attack=1,go_to_location=2}}
@@ -16,10 +16,13 @@ surface.get_tile=function() return {name='grass-1',collides_with=function() retu
 surface.get_pollution=function(p) return pollution[math.floor(p.x/32)..','..math.floor(p.y/32)] or 1 end
 surface.find_entities_filtered=function(q)
   local result, types={},{}
+  local limit=q.limit or math.huge
   for _,kind in ipairs(type(q.type)=='table' and q.type or {q.type}) do types[kind]=true end
+  local asked=q.force and {}
+  for _,force in ipairs(q.force and (q.force[1] and q.force or {q.force}) or {}) do asked[force]=true end
   for _,e in ipairs(entities) do
-    if e.valid and types[e.type] and (not q.force or q.force==e.force)
-      and distance(e.position,q.position)<=q.radius^2 then result[#result+1]=e end
+    if e.valid and types[e.type] and (not asked or asked[e.force])
+      and #result<limit and distance(e.position,q.position)<=q.radius^2 then result[#result+1]=e end
   end
   return result
 end
@@ -58,6 +61,22 @@ do
   workshop.valid=true
   reports.inspect(campaign,campaign.nests[1],900)
   assert(not reports.take(campaign,3000),'an expired sighting remained a priority')
+  -- Four panels of a mod's ruins nearer by neither count nor hide it.
+  local ruins,panels={index=8,players={}},{}
+  game.forces.ruins=ruins
+  table.insert(entities,1,table.remove(entities))
+  for i=1,4 do
+    panels[i]=entity(980+i,'solar-panel',point(i))
+    panels[i].force=ruins
+    table.insert(entities,1,table.remove(entities))
+  end
+  reports.inspect(campaign,campaign.nests[1],3300)
+  assert(reports.take(campaign,3301),'ruins hide the workshop')
+  workshop.valid=false
+  reports.inspect(campaign,campaign.nests[1],3700)
+  assert(not reports.take(campaign,3701),'ruins count for an industry')
+  for _,panel in ipairs(panels) do panel.valid=false end
+  game.forces.ruins=nil
   workshop.valid=false
 end
 do

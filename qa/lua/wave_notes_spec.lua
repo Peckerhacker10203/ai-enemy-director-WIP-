@@ -653,13 +653,17 @@ do
     ['silent before']={silent=true},
     ['never seen before']={unknown=true},
     ['still loaded']={status=1},
+    ['the guns of a ruin']={ruin=true},
   }
+  local ruins={index=8,players={}}
+  game.forces.ruins,s.fought=ruins,{[8]=true}
   for what,case in pairs(cases) do
     local wave,g,list=wave_at(41,800)
     local far,near=gun(818),gun(815)
     for _,e in ipairs{far,near} do
       e.status=case.status or 2
-      local row={id=e.unit_number,name=e.name,type=e.type,position={x=e.position.x,y=e.position.y},reach=9,seen=900,silent=case.silent and 900}
+      if case.ruin then e.force=ruins end
+      local row={id=e.unit_number,name=e.name,type=e.type,position={x=e.position.x,y=e.position.y},reach=9,seen=900,silent=case.silent and 900,stranger=case.ruin}
       if not case.unknown then table.insert(case.book and base.book.defenses or notes.of(wave).defenses,row) end
     end
     if case.cut~=false then wave.cut=case.cut or 900 end
@@ -674,6 +678,7 @@ do
     end
     observer,far.valid,near.valid,base.book.defenses=nil,false,false,{}
   end
+  game.forces.ruins,s.fought=nil,nil
 end
 print('PASS a wave notes the place that went dark when it cut the power')
 

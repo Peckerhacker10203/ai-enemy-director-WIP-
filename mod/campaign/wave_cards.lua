@@ -109,14 +109,14 @@ function wave_cards.turrets(s,wave)
   return defences.felt(defences.loud(list),base and base.book.reaches,wave.notes and wave.notes.reaches)
 end
 
--- Of those left out the one nearest to the group, or nil: nothing is weaker than a gun that cannot fire.
+-- Of those of players left out the one nearest to the group, or nil: nothing is weaker than a gun that cannot fire.
 function wave_cards.silenced(s,wave)
   local list=standing(bases.get(s,wave.base),wave)
   local fires,p,best,nearest={},wave.group.position
   for _,d in ipairs(defences.loud(list)) do fires[d.id]=true end
   for _,d in ipairs(list) do
     local off=(d.position.x-p.x)^2+(d.position.y-p.y)^2
-    if not fires[d.id] and (not best or off<nearest or off==nearest and d.id<best.id) then best,nearest=d,off end
+    if not fires[d.id] and not d.stranger and (not best or off<nearest or off==nearest and d.id<best.id) then best,nearest=d,off end
   end
   return best
 end

@@ -2,7 +2,7 @@ package.path='mod/?.lua;'..package.path
 local combat=require('field.engagements')
 local enemies={get_friend=function() return false end,get_cease_fire=function() return false end}
 local friendly={}
-game={forces={enemy=enemies,neutral={}}}
+game={forces={enemy=enemies,player=friendly,neutral={}}}
 storage={}
 prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}}}
 local surface={name='nauvis',index=1,peaceful_mode=false,get_tile=function() return {name='grass-1',collides_with=function() return false end} end}

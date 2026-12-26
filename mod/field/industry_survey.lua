@@ -29,7 +29,7 @@ function survey.landmark(unit)
   local best,nearest
   for _,pole in ipairs(unit.surface.find_entities_filtered{position=unit.position,radius=sight-12,type='electric-pole',limit=8}) do
     local d=distance(unit.position,pole.position)
-    if pole.unit_number and contacts.hostile(unit,pole) and d<=(sight-12)^2 and
+    if pole.unit_number and contacts.prey(unit,pole) and d<=(sight-12)^2 and
       (not nearest or d<nearest or d==nearest and pole.unit_number<best.unit_number) then best,nearest=pole,d end
   end
   if not best then return end
@@ -95,7 +95,7 @@ function survey.shift_note(unit,seen,tick,wanted)
   local chosen,state,nearest
   local sight=units.sight(unit)
   for _,e in ipairs(seen) do
-    if shift_producers[e.type] and (not wanted or e.unit_number==wanted) and contacts.hostile(unit,e) then
+    if shift_producers[e.type] and (not wanted or e.unit_number==wanted) and contacts.prey(unit,e) then
       local status=e.status
       local working=status~=nil and status==defines.entity_status.working
       local outage=status~=nil and (status==defines.entity_status.no_power or status==defines.entity_status.not_plugged_in_electric_network)

@@ -1,5 +1,5 @@
-"""Check that both editions name the expansion and the mods they were tested with as optional, and the enemy-AI mods and Factorio+ as
-incompatible, and say so."""
+"""Check that both editions name the expansion and the mods they were tested with as optional, and the enemy-AI mods as incompatible,
+and say so. Factorio+ is optional on 2.1 and blocked on 2.0."""
 
 from importlib.util import module_from_spec, spec_from_file_location
 import json
@@ -27,18 +27,18 @@ def manifest(path):
 
 
 class IncompatibilityTests(unittest.TestCase):
-    def test_the_list_names_51_distinct_enemy_ai_mods_and_factorio_plus(self):
-        self.assertEqual(len(archives.INCOMPATIBLE), 52)
-        self.assertEqual(len(set(archives.INCOMPATIBLE)), 52)
-        self.assertEqual(archives.INCOMPATIBLE[-2:], ("advanced-biters", "factorioplus"))
-        self.assertFalse(set(NOT_BLOCKED) & set(archives.INCOMPATIBLE))
+    def test_both_lists_name_51_distinct_enemy_ai_mods_and_only_2_0_factorio_plus(self):
+        self.assertEqual(len(set(archives.ENEMY_AI)), 51)
+        self.assertEqual(len(archives.ENEMY_AI), 51)
+        self.assertEqual(archives.INCOMPATIBLE, {"2.0": archives.ENEMY_AI + ("factorioplus",), "2.1": archives.ENEMY_AI})
+        self.assertFalse(set(NOT_BLOCKED) & set(archives.ENEMY_AI))
 
     def test_no_mod_is_named_twice(self):
         self.assertEqual(len(archives.ADAPTED), 20)
-        for series, count in (("2.0", 9), ("2.1", 69)):
+        for series, count in (("2.0", 9), ("2.1", 70)):
             with self.subTest(series):
                 self.assertEqual(len(archives.TESTED[series]), count)
-                named = archives.OFFICIAL[series] + archives.ADAPTED + archives.TESTED[series] + archives.INCOMPATIBLE
+                named = archives.OFFICIAL[series] + archives.ADAPTED + archives.TESTED[series] + archives.INCOMPATIBLE[series]
                 self.assertEqual(len(set(named)), len(named))
 
     def test_each_edition_declares_exactly_the_lists(self):
@@ -47,7 +47,7 @@ class IncompatibilityTests(unittest.TestCase):
                 dependencies = manifest(path)["dependencies"]
                 self.assertEqual(dependencies, [f"base >= {ENGINES[series].version}"] +
                                  [f"? {name}" for name in archives.OFFICIAL[series] + archives.ADAPTED + archives.TESTED[series]] +
-                                 [f"! {name}" for name in archives.INCOMPATIBLE])
+                                 [f"! {name}" for name in archives.INCOMPATIBLE[series]])
                 self.assertEqual([dep for dep in dependencies if any(name in dep for name in NOT_BLOCKED)], [])
 
     def test_the_game_and_the_manifests_say_so(self):

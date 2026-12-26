@@ -116,15 +116,26 @@ assert(not rules.install(read(),false),'a new map forgot something')
 
 -- A building that went with its mod is no target, though everything else is kept.
 do
-  local function cards() return {{id=1,name='radar',kind='radar',front='f'},{id=2,name='silo',kind='rocket-silo'},{id=3,name='silo',kind='unknown'}} end
+  -- What saves before 0.43 hold of the ruins of a mod goes as well: known by the force of the card, or by what stands on the
+  -- spot of a hit, which names none. A force without a player online is no ruin.
+  local ruins,away={players={}},{players={{connected=false}}}
+  local mine={players={}}
+  local built={{unit_number=3,force=mine},{unit_number=5,force=ruins}}
+  game={forces={player=mine,[1]=mine,[5]=ruins,[6]=away},surfaces={nauvis={find_entities_filtered=function(q) return {q.position and built[q.position.x]} end}}}
+  local function cards()
+    return {{id=1,name='radar',kind='radar',front='f',force_index=6},{id=2,name='silo',kind='rocket-silo',force_index=1},
+      {id=3,name='silo',kind='unknown',position={x=1,y=0}},{id=4,name='radar',kind='radar',force_index=5},
+      {id=5,name='radar',kind='radar',position={x=2,y=0}}}
+  end
   local book,trip,wave={cards=cards(),defenses={{id=5}},traps={{}}},{field_notes={cards=cards()},spec={payload=cards()[2]}},{notes={cards=cards()}}
+  local word={field_notes={cards={}},spec={payload=cards()[4]}}
   storage={fed_compatibility=read(),fed_waves={records={[7]=wave}},
-    fed_combat={missions={[1]=trip},bases={{id=1,anchor={x=0,y=0},surface=1,members={},book=book}}}}
+    fed_combat={missions={[1]=trip,[2]=word},bases={{id=1,anchor={x=0,y=0},surface=1,members={},book=book}}}}
   assert(not rules.install(read(),true) and #book.defenses==1 and #book.traps==1)
   for _,list in ipairs{book.cards,trip.field_notes.cards,wave.notes.cards} do
-    assert(#list==2 and list[1].id==1 and list[1].front=='f' and list[2].id==3,'a removed building stayed a target, or another card went')
+    assert(#list==2 and list[1].id==1 and list[1].front=='f' and list[2].id==3,'a removed building or a ruin stayed a target, or another card went')
   end
-  assert(not trip.spec.payload,'a messenger carries a removed building')
+  assert(not trip.spec.payload and not word.spec.payload,'a messenger carries a removed building or a ruin')
   -- So do the rates of its turrets, and those that saves before 0.40 filed for all turrets of a type.
   local function rates() return {gun={rate=1,tick=1},['laser-turret']={rate=1,tick=1},['removed-gun']={rate=1,tick=1},['ammo-emplacement']={rate=1,tick=1}} end
   book.fire,book.repair,wave.notes.fire,wave.notes.repair=rates(),rates(),rates(),rates()

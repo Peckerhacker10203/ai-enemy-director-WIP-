@@ -335,14 +335,16 @@ end
 local function open(loss,slots) return 2*loss<slots end
 
 -- The weakest place of a line, for a wave whose base knows turrets and no building behind them:
--- of the 48 turrets nearest its anchor the one with the least fire on the straight walk there,
+-- of the 48 turrets of players nearest its anchor the one with the least fire on the straight walk there,
 -- its own included (ties: the nearer one, then the lower unit number), or nil.
 local LINE=48
 function targets.weakest(s,base_id,turrets,tick)
   local base=bases.get(s,base_id)
   if not base then return end
   local rows,power={},targets.firepower(base.book,tick)
-  for i,t in ipairs(turrets) do rows[i]={turret=t,distance=distance(base.anchor,t.position)} end
+  for _,t in ipairs(turrets) do
+    if not t.stranger then rows[#rows+1]={turret=t,distance=distance(base.anchor,t.position)} end
+  end
   local function nearer(a,b) return a.distance<b.distance or (a.distance==b.distance and a.turret.id<b.turret.id) end
   table.sort(rows,nearer)
   local best

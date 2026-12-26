@@ -35,7 +35,7 @@ prototypes.entity['gun-turret']={type='ammo-turret'}
 dofile('qa/lua/roles_fixture.lua').install(prototypes)
 local player = {index=1,valid=true,admin=true,display_resolution={width=1920,height=1080},display_scale=1,force={index=1,players={},recipes={['gun-turret']={enabled=false}}},gui={screen=gui(nil,{})}}
 local mp = false
-game={tick=0,forces={enemy=enemy,neutral={is_chunk_visible=function() return false end}},surfaces={nauvis=surface},map_settings={unit_group={max_unit_group_size=200},path_finder={max_steps_worked_per_tick=1000,max_work_done_per_tick=8000,
+game={tick=0,forces={enemy=enemy,player=player.force,neutral={is_chunk_visible=function() return false end}},surfaces={nauvis=surface},map_settings={unit_group={max_unit_group_size=200},path_finder={max_steps_worked_per_tick=1000,max_work_done_per_tick=8000,
   max_clients_to_accept_any_new_request=10,max_clients_to_accept_short_new_request=100}},is_multiplayer=function() return mp end,
   players={player},connected_players={player},get_player=function(i) return i==1 and player end}
 local wire, packets, received = {}, {}, {}
@@ -216,7 +216,7 @@ local nest=live('LuaEntity',{unit_number=1,valid=true,name='biter-spawner',type=
   surface=surface,surface_index=1,position={x=0,y=0},force=enemy})
 local function radar(id,x)
   return live('LuaEntity',{unit_number=id,valid=true,type='radar',name='radar',health=250,destructible=true,
-    position={x=x,y=0},surface=surface,surface_index=1,force={index=3}})
+    position={x=x,y=0},surface=surface,surface_index=1,force={index=3,players={{}}}})
 end
 local targets={radar(101,21),radar(102,29)}
 local units={}
@@ -663,11 +663,12 @@ do
   assert(not strikes(units[1],building('character'),2000),'a wave started the pause on a character')
   assert(not strikes(units[1],building('turret',enemy),3000),'a wave started the pause on its own side')
   assert(not strikes(units[3],building('wall'),4000),'a unit of no wave started the pause')
+  assert(not strikes(units[1],building('mining-drill',{index=8,players={}}),4500),'a wave started the pause on a ruin')
   assert(not strikes(nil,building('wall'),5000),'a hit without a cause started the pause')
-  assert(not storage.fed_director.lost,'walls and what no wave razed count as a loss')
+  assert(not storage.fed_director.lost,'walls, ruins and what no wave razed count as a loss')
   assert(not strikes(native,building('radar'),5000),'a radar that a native unit razed started the pause')
   assert(storage.fed_director.lost.count==1 and storage.fed_director.lost.tick==5200,'a radar that a wave razed is no loss, or its hits are')
-  assert(not w.ruins,'a radar is an outpost')
+  assert(not w.ruins,'a radar or the ruin of a mod is an outpost')
   assert(strikes(units[1],building('wall'),6000),'a bought unit of a wave started no pause')
   local rest=180+budget.rules(map_rules.get()).recovery_ticks
   assert(storage.fed_director.peak_tick==6200 and paused(6200+rest-1) and not paused(6200+rest),'the pause did not end with its rest')

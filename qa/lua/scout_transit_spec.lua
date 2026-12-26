@@ -4,7 +4,7 @@ local observer,reads,units
 local function point(x,y) return {x=x,y=y or 0} end
 local function dist(a,b) return (a.x-b.x)^2+(a.y-b.y)^2 end
 local enemy={get_friend=function() return false end,get_cease_fire=function() return false end}
-local player={index=1}
+local player={index=1,players={{}}}
 game={forces={enemy=enemy,neutral={}}}
 storage={}
 prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}}}

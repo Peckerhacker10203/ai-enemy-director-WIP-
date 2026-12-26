@@ -12,8 +12,8 @@
 -- * Bounds. Only while the map lets the enemy expand, on Hard and Nightmare, with the setting on; at most 3 such
 --   nests stand on the map at a time, and 20 minutes lie between two; never beyond the distances of the map's own
 --   expansion, in the range of artillery or within 8 tiles of the reach of any turret the base knows.
--- * On the spot. The founders look for a machine within 64 tiles (the outpost stands again, or a factory nobody had seen
---   lies there), a turret of a player within 32 and a nest within 32. Where they find one they go home, and nobody
+-- * On the spot. The founders look for a machine of a player within 64 tiles (the outpost stands again, or a factory nobody had seen
+--   lies there), a turret of any force the enemy fights within 32 and a nest within 32. Where they find one they go home, and nobody
 --   comes again. Belts, pipes, poles, rails, chests, walls, radars and ghosts are what is left of an outpost that fell:
 --   they stop nobody, and the nest goes to the nearest free spot, 16 tiles off at most. All the bounds hold for that
 --   spot as well.
@@ -169,12 +169,13 @@ end
 
 -- The founders of the nest find something near the point that keeps them from settling there.
 local function occupied(n,p)
-  local surface,forces=n.surface,contacts.hostile_forces(n)
+  local surface=n.surface
   local function finds(types,radius,owners)
+    if owners and not owners[1] then return false end
     return surface.find_entities_filtered{type=types,force=owners,position=p,radius=radius,limit=1}[1]~=nil
   end
-  return finds('unit-spawner',PLACE)
-    or forces[1]~=nil and (finds(machines,APART,forces) or finds(weapons.turrets,PLACE,forces))
+  return finds('unit-spawner',PLACE) or finds(machines,APART,contacts.player_forces(n))
+    or finds(weapons.turrets,PLACE,contacts.hostile_forces(n))
 end
 
 -- Where the founders of the nest build at a won place, or nil: then they do not come again.

@@ -1,4 +1,40 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.43.21
+Date: 2026-12-27
+  Major Features:
+    - Factorio+ and the Director work together on Factorio 2.1. The Director leads the nests and
+      animals of Factorio+, and everything else in Factorio+ stays as it is.
+  Features:
+    - Animals that explode go at a wall or a turret first. The other animals of the wave keep
+      away from the blast and come after them. The base game has no such animals.
+  Changes:
+    - Only what belongs to players is a target and counts for the growth of the enemy. Ruins that
+      a mod puts on the map are left alone, unless their walls stand in the way.
+  Info:
+    - Tested with Factorio 2.0.77 and 2.1.28.
+  Compatibility:
+    - Factorio+ is optional on Factorio 2.1. On Factorio 2.0 it stays blocked, as it was not tested
+      there.
+    - Saves of 0.42 go on. Ruins that the bases took for targets are forgotten on load.
+---------------------------------------------------------------------------------------------------
+Version: 0.43.20
+Date: 2026-12-27
+  Major Features:
+    - Factorio+ and the Director work together on Factorio 2.1. The Director leads the nests and
+      animals of Factorio+, and everything else in Factorio+ stays as it is.
+  Features:
+    - Animals that explode go at a wall or a turret first. The other animals of the wave keep
+      away from the blast and come after them. The base game has no such animals.
+  Changes:
+    - Only what belongs to players is a target and counts for the growth of the enemy. Ruins that
+      a mod puts on the map are left alone, unless their walls stand in the way.
+  Info:
+    - Tested with Factorio 2.0.77 and 2.1.28.
+  Compatibility:
+    - Factorio+ is optional on Factorio 2.1. On Factorio 2.0 it stays blocked, as it was not tested
+      there.
+    - Saves of 0.42 go on. Ruins that the bases took for targets are forgotten on load.
+---------------------------------------------------------------------------------------------------
 Version: 0.42.21
 Date: 2026-12-27
   Major Features:

@@ -978,7 +978,7 @@ do
   assert(breach.callable(near,entry,1000),'a wave that defends misses a breach call')
   local hunter=near.group.members[1]
   storage.fed_brood={stock={[hunter.unit_number]={origin=1}}}
-  local wall={valid=true,type='radar',unit_number=9999,force={name='player'}}
+  local wall={valid=true,type='radar',unit_number=9999,force={name='player',players={{}}}}
   enemy.get_friend,enemy.get_cease_fire=function() return false end,function() return false end
   game.forces.neutral={}
   assert(not cycle.strikes(hunter,wall),'a wave that defends a nest starts the pause')

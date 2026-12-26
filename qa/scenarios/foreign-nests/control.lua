@@ -4,8 +4,13 @@
 --            They are one base. Scouts and a clutch hatch there, of their own animals but for the giant, a wave with foreign
 --            animals goes for a walled factory and razes its target past a turret of the enemy, a member that the other
 --            mod sends off comes back, and the nest answers a car
+--   ruins    a third force without players, as mods have for ruins: solar panels and an armed turret between the nests and the
+--            factory, and a closed wall around the factory. Scouts pass them. No ruin becomes a target and none counts as land,
+--            the turret is known as a danger once it fired, and a wave tears the wall down and razes the player's machine
+--   exploding  a wave with animals that blow themselves up goes for a walled factory with eight guns: those walk ahead alone, the
+--            others come after them, and the wave gets in
 --   vanilla, added  a save with a base of the game's nests that knows something. The other mod joins and exchanges them
---            all: the base stands on the new nests and knows it still
+--            all: the base stands on the new nests and knows it still, but for a ruin that a save before 0.43 took for a target
 --   eggs, removed  a save with a base of foreign nests beside one of the game, a clutch with eggs of both, and animals
 --            under way. The other mod leaves: the eggs of its animals are paid back, the others hatch, the game goes on
 --
@@ -16,6 +21,9 @@ local families=require('compat.enemy_families')
 local budget=require('campaign.wave_budget')
 local map_rules=require('campaign.map_rules')
 local engagements=require('field.engagements')
+local waves=require('campaign.waves')
+local adoption=require('campaign.wave_adoption')
+local roster=require('campaign.wave_roster')
 local bases=require('field.bases')
 local wave_registry=require('campaign.wave_registry')
 local ordered=require('field.ordered')
@@ -211,19 +219,177 @@ function life.close(q,t)
   finish(q)
 end
 
+-- ruins ----------------------------------------------------------------------
+
+local ruins={limit=24000,scouting=5400}
+variants.ruins=ruins
+
+local function ruin(name,p)
+  local force=game.forces['qa-ruins'] or game.create_force('qa-ruins')
+  return build(name,p,force)
+end
+
+function ruins.setup(q)
+  prepare(.6)
+  q.nests=nests_at{{0,-14},{14,-14},{0,0},{14,0},{0,14},{14,14}}
+  q.ruins={}
+  local function keep(e) q.ruins[e.unit_number]=e return e end
+  q.panels={}
+  for i,p in ipairs{{90,-30},{90,30},{110,0}} do q.panels[i]=keep(ruin('solar-panel',at(p[1],p[2]))) end
+  q.gun=keep(ruin('gun-turret',at(116,0)))
+  q.gun.insert{name='firearm-magazine',count=100}
+  for x=188,212 do for _,y in ipairs{-12,12} do keep(ruin('stone-wall',at(x+.5,y+.5))) end end
+  for y=-11,11 do for _,x in ipairs{188,212} do keep(ruin('stone-wall',at(x+.5,y+.5))) end end
+  q.target=build('assembling-machine-1',at(200,0))
+  q.seen,q.taken={},{}
+end
+
+-- The ruins that a base, a trip or a wave took for a target.
+local function targets_among(q)
+  local s,lists=engagements.state(),{}
+  for _,base in pairs(s.bases or {}) do lists[#lists+1]=base.book.cards end
+  for _,trip in pairs(s.missions or {}) do lists[#lists+1]=trip.field_notes and trip.field_notes.cards end
+  for _,wave in pairs(wave_registry.state().records) do lists[#lists+1]=wave.notes and wave.notes.cards end
+  for _,cards in pairs(lists) do
+    for _,row in ipairs(cards) do
+      if q.ruins[row.id] then q.taken[row.id]=row.name end
+    end
+  end
+end
+
+function ruins.update(q,tick)
+  local t=tick-q.start
+  targets_among(q)
+  for _,trip in pairs(engagements.state().missions or {}) do
+    local scout=trip.scout
+    for i,panel in ipairs(q.panels) do
+      if scout and scout.valid and panel.valid and (scout.position.x-panel.position.x)^2+(scout.position.y-panel.position.y)^2<30^2 then q.seen[i]=true end
+    end
+  end
+  if t%60==0 then
+    fund()
+    if t>=ruins.scouting then learn(q,tick) end
+  end
+  if t==ruins.scouting then
+    local function counted(e) return storage.fed_factory.built[math.floor(e.position.x/32)..','..math.floor(e.position.y/32)]~=nil end
+    q.m.land,q.m.ruined=counted(q.target),counted(q.panels[1]) or counted(q.panels[2]) or counted(q.gun)
+  end
+  if q.target.valid and t<ruins.limit then return end
+  local down,known=0,false
+  for _,e in pairs(q.ruins) do down=down+(e.valid and 0 or 1) end
+  for _,base in pairs(engagements.state().bases) do
+    for _,d in ipairs(base.book.defenses) do
+      known=known or (d.position.x-O.x-116)^2+(d.position.y-O.y)^2<4
+    end
+  end
+  q.m.tick,q.m.razed,q.m.down,q.m.gun=t,not q.target.valid,down,known
+  q.m.seen,q.m.taken=table_size(q.seen),table_size(q.taken)
+  expect(q,q.m.seen>0,'no scout came past a ruin')
+  expect(q,q.m.taken==0,'ruins are targets')
+  expect(q,q.m.land and not q.m.ruined,'ruins count as the land of the player, or his own does not')
+  expect(q,q.m.gun,'no base knows the turret of the ruins')
+  expect(q,q.m.razed and down>0,'the wave did not come through the wall of the ruins')
+  finish(q)
+end
+
+-- exploding -------------------------------------------------------------------
+
+local exploding={limit=15000}
+variants.exploding=exploding
+
+function exploding.setup(q)
+  prepare(.6)
+  q.nests=nests_at{{0,-14},{14,-14},{0,0},{14,0}}
+  for d=-22,22 do
+    for _,side in ipairs{-22,22} do
+      build('stone-wall',at(200.5+d,side+.5))
+      if math.abs(d)<22 then build('stone-wall',at(200.5+side,d+.5)) end
+    end
+  end
+  q.guns={}
+  for i=1,8 do
+    q.guns[i]=build('gun-turret',at(184,(i-4.5)*5))
+    q.guns[i].insert{name='piercing-rounds-magazine',count=200}
+  end
+  game.forces.player.set_ammo_damage_modifier('bullet',1)
+  q.target=build('assembling-machine-1',at(204,0))
+  -- What stands in the wave: the other mod's own, and animals of the game.
+  local group=game.surfaces.nauvis.create_unit_group{position=at(40,0),force='enemy'}
+  q.units={}
+  for _,row in ipairs{{'qa-blaster',6},{'big-biter',18},{'big-spitter',10}} do
+    for i=1,row[2] do
+      local p=game.surfaces.nauvis.find_non_colliding_position(row[1],at(30+i%5*2,math.floor(i/5)*3),12,.5)
+      q.units[#q.units+1]=build(row[1],p,'enemy')
+      group.add_member(q.units[#q.units])
+    end
+  end
+  q.group=group
+end
+
+-- How many units of the wave are alive, of the name or of any.
+local function alive(q,name)
+  local n=0
+  for _,unit in ipairs(q.units) do if unit.valid and (not name or unit.name==name) then n=n+1 end end
+  return n
+end
+
+function exploding.update(q,tick)
+  local t=tick-q.start
+  if t==300 then
+    storage.fed_director.unarmed=nil
+    learn(q,tick)
+    -- A scout has told of the guns.
+    for _,gun in ipairs(q.guns) do
+      table.insert(base_of(q.nests).book.defenses,{id=gun.unit_number,name=gun.name,type=gun.type,position={x=gun.position.x,y=gun.position.y},reach=18,seen=tick})
+    end
+    -- The Director takes the group over as it takes one that the engine gathered.
+    local eligible=adoption.eligible
+    adoption.eligible=function() return true end
+    waves.on_gathered{group=q.group,tick=tick}
+    adoption.eligible=eligible
+  end
+  if t<=300 then return end
+  local wave
+  for _,unit in ipairs(q.units) do wave=wave or unit.valid and roster.of(unit) end
+  local support=wave and wave.support and wave.support.group.valid and wave.support.group
+  if support and wave.group.valid and not q.m.front then
+    local front,behind={},{}
+    for _,unit in ipairs(wave.group.members) do front[unit.name]=(front[unit.name] or 0)+1 end
+    for _,unit in ipairs(support.members) do behind[unit.name]=(behind[unit.name] or 0)+1 end
+    q.m.front,q.m.behind=front,behind
+  end
+  if alive(q,'qa-blaster')==0 and not q.m.gone then q.m.gone,q.m.after=t,alive(q) end
+  if q.m.gone and support and wave.group.valid and not q.m.again then
+    local first,behind=wave.group.members[1],support.members[1]
+    q.m.again=first and behind and first.name~='big-spitter' and behind.name=='big-spitter'
+  end
+  local guns=0
+  for _,gun in ipairs(q.guns) do guns=guns+(gun.valid and 1 or 0) end
+  q.m.fell=q.m.fell or guns==0 and t or nil
+  if q.target.valid and alive(q)>0 and t<exploding.limit then return end
+  q.m.tick,q.m.razed,q.m.guns,q.m.alive=t,not q.target.valid,8-guns,alive(q)
+  q.m.walls=176-#game.surfaces.nauvis.find_entities_filtered{name='stone-wall',area={at(170,-40),at(230,40)}}
+  expect(q,q.m.front and q.m.front['qa-blaster']==6 and not q.m.front['big-biter'] and not q.m.front['big-spitter']
+    and q.m.behind['big-biter']==18 and q.m.behind['big-spitter']==10,'the exploding animals do not go ahead alone')
+  expect(q,q.m.gone and q.m.after>=24,'the blasts or the guns took the others as well')
+  expect(q,q.m.again,'the others are no chain once the exploding ones are gone')
+  expect(q,q.m.razed,'the target stands')
+  finish(q)
+end
+
 -- vanilla, added --------------------------------------------------------------
 
 variants.vanilla={saves=true}
 function variants.vanilla.setup(q)
   prepare(.5)
   q.nests=nests_at{{0,0},{14,0},{0,14}}
-  q.target=build('assembling-machine-1',at(200,0))
+  q.target,q.ruin=build('assembling-machine-1',at(200,0)),ruin('solar-panel',at(150,0))
 end
 function variants.vanilla.update(q,tick)
   if tick-q.start<300 then return end
   local base=base_of(q.nests)
   if not expect(q,base and #base.members==3 and q.nests[1].name=='biter-spawner','the base of the game\'s nests') then return finish(q) end
-  base.book.cards[1]=card(q.target,base.members[1],tick)
+  base.book.cards={card(q.target,base.members[1],tick),card(q.ruin,base.members[1],tick)}
   q.base,q.members=base.id,{table.unpack(base.members)}
   finish(q)
 end
@@ -242,6 +408,7 @@ function variants.added.update(q,tick)
   q.m.nests,q.m.members,q.m.old=names,#base.members,old
   expect(q,table.concat(names,' ')=='qa-hive qa-hive qa-spire' and #base.members==3 and old==0,'the base stands on other nests')
   expect(q,base.book.cards[1] and base.book.cards[1].id==q.target.unit_number,'the base forgot what it knew')
+  for _,known in ipairs(base.book.cards) do expect(q,known.id~=q.ruin.unit_number,'the base holds a ruin for a target') end
   finish(q)
 end
 

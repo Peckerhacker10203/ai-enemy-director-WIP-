@@ -153,7 +153,7 @@ do
     end
     local book=gone_by(who)
     local other=bases.of(s,n)
-    intel.impact(s,n,{type='assembling-machine',name='assembling-machine-1',unit_number=7,position=point(80),health=5},140)
+    intel.impact(s,n,{type='assembling-machine',name='assembling-machine-1',unit_number=7,position=point(80),health=5,force=player},140)
     assert(has(book,7) and other,"A hit after the spot was empty filed no card")
   end
   -- The same trip saw the building on its way, before it was gone.

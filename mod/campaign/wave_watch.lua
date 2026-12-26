@@ -160,12 +160,12 @@ end
 
 -- A member of a wave hit an entity: what it does to the wave's focused turret
 -- is the watch's clock. A group that attacks a turret behind a wall reads the
--- same while it still tears the wall down. A building it destroyed, unless it stood in the way in, is kept as
+-- same while it still tears the wall down. A building of players it destroyed, unless it stood in the way in, is kept as
 -- the last it razed (order.within), and inside as a fact of its way in.
 function wave_watch.hit(event)
   local wave=roster.of(event.cause)
   local e=event.entity
-  local felled=wave and event.final_health<=0 and contacts.is_objective(e) and contacts.role_of(e)~='defense'
+  local felled=wave and event.final_health<=0 and contacts.is_objective(e) and contacts.role_of(e)~='defense' and contacts.of_players(e.force)
   if felled and wave_steps.inside(wave,event.tick) then wave.inside.razed=true end
   if wave and wave.siege and event.entity.unit_number then headway(wave.siege,event) end
   if wave and wave.phase=='defending' then wave.defense.struck=event.tick end

@@ -698,13 +698,13 @@ local function through(s,list,base,p,goal,unit_name,seen,spread)
   return c
 end
 
--- The weakest turret the wave's own members saw that it still counts as
+-- The weakest turret of players that the wave's own members saw and that it still counts as
 -- standing: the first in focus order from where the wave stands. nil without one.
 function order.weakest(s,wave,tick)
   local own,set={},{}
   for _,d in ipairs(wave.notes and wave.notes.defenses or {}) do own[d.id]=true end
   for _,t in ipairs(order.seen(s,wave)) do
-    if own[t.id] then set[#set+1]=t end
+    if own[t.id] and not t.stranger then set[#set+1]=t end
   end
   if not set[1] then return end
   local view=order.view(s,wave,tick)

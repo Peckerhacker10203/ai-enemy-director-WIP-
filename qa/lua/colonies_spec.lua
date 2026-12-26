@@ -970,6 +970,11 @@ do
   end
   assert(not finds(110,"turret",force),"a worm sends the founders home")
   assert(not finds(120,"lab",{}),"a machine of nobody they fight")
+  -- The ruins of a mod, on a force without players, are no factory. Their guns are guns.
+  local ruins={players={}}
+  local function abandoned() game.forces.ruins=ruins end
+  assert(not finds(120,"lab",ruins,abandoned),"the machine of a ruin sends the founders home")
+  assert(finds(120,"ammo-turret",ruins,abandoned),"a nest beside the turret of a ruin")
 
   -- The nest goes to the first free spot within 16 tiles of the place, and what is asked of the place holds for that spot.
   local function belts(from,to,change)
