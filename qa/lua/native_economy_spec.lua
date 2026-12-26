@@ -120,8 +120,8 @@ fields.enemy_expansion.min_expansion_cooldown=195
 options.native_map_pacing=false
 apply('medium')
 check(7,195,200)
--- The search of the engine for ways. The Director lends it ten times the steps, the work and the groups it takes requests
--- from, apart from the pacing above, and nothing else of that section.
+-- The search of the engine for ways. The Director lends it ten times the game's own steps, work and groups it takes
+-- requests from, apart from the pacing above, and nothing else of that section.
 local function budget(a,b,c,d,price)
   local now=fields.path_finder
   assert(now[steps]==a and now[work]==b and now[any]==c and now[short]==d,
@@ -163,13 +163,14 @@ for _,row in ipairs{{options,'enabled',false,true},{options,'recruitment','none'
   own()
   row[1][row[2]]=row[4]
 end
--- A map with values of its own gets ten times those, and them back.
-fields.path_finder[steps],fields.path_finder[any]=300,0
+-- A map with values of its own gets the same, but keeps what it has higher, and gets its own back.
+fields.path_finder[steps],fields.path_finder[work],fields.path_finder[any]=300,500000,0
 apply('hard')
-budget(3000,80000,0,1000)
+budget(10000,500000,100,1000)
 options.native_pathing=false
 apply('hard')
-budget(300,8000,0,100)
+budget(300,500000,0,100)
+fields.path_finder[work]=8000
 fields.path_finder[steps],fields.path_finder[any]=1000,10
 -- Another mod writes one of them: that stays, the others go back, and the Director yields until the setting is switched off
 -- and on.
@@ -187,7 +188,7 @@ budget(1000,20000,10,100)
 assert(storage.fed_native_search==nil and not pacing.engaged(options))
 options.native_pathing=true
 apply('hard')
-budget(10000,200000,100,1000)
+budget(10000,80000,100,1000)
 options.native_pathing=false
 apply('hard')
 budget(1000,20000,10,100)

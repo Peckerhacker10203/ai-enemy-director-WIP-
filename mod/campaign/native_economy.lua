@@ -20,9 +20,11 @@ local low, high = 'min_expansion_cooldown', 'max_expansion_cooldown'
 -- others wait. The game's own numbers are made for a few groups at a time. With a large factory a hundred are out:
 -- groups stood for 400 ticks before the engine began to look for their way, in sight of the defence as well. The work
 -- is only done while somebody looks for a way.
+-- So each is ten times the game's own, unless the map or another mod has it higher already.
+local budget = {max_steps_worked_per_tick=10000, max_work_done_per_tick=80000, max_clients_to_accept_any_new_request=100,
+  max_clients_to_accept_short_new_request=1000}
 local search = {'max_steps_worked_per_tick', 'max_work_done_per_tick', 'max_clients_to_accept_any_new_request',
   'max_clients_to_accept_short_new_request'}
-local SEARCH = 10
 local fields = {pollution={cost}, enemy_expansion={low, high}, path_finder=search}
 -- Only these sections carry an enabled switch of the map.
 local switchable = {pollution=true, enemy_expansion=true}
@@ -33,6 +35,7 @@ local function scaled(key, base, factor)
     if value == math.huge then return base end
     return math.max(math.min(base, 0.1), value)
   end
+  if budget[key] then return math.max(base, budget[key]) end
   if base == 0 then return 0 end
   return math.max(1, math.min(4294967295, math.floor(base * factor + 0.5)))
 end
@@ -121,7 +124,7 @@ local function return_price()
 end
 
 local function route(options)
-  local factor = options.native_pathing and active(options) and SEARCH or nil
+  local factor = options.native_pathing and active(options) or nil
   if storage.fed_native_pathing then return_price() end
   local state = storage.fed_native_search
   if not factor and not state then return end
