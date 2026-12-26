@@ -1,4 +1,5 @@
 [
-  {"name":"on","ticks":9000,"seconds":170,"runtimeGlobalSettings":{"fed-difficulty":"hard","fed-native-pathing":true}},
-  {"name":"off","ticks":9000,"seconds":170,"runtimeGlobalSettings":{"fed-difficulty":"hard","fed-native-pathing":false}}
+  {"name":"budget","inMod":true,"ticks":9000,"seconds":170,"runtimeGlobalSettings":{"fed-difficulty":"hard","fed-native-pathing":true}},
+  {"name":"save-035","inMod":true,"phases":["raised","returned"],"previousPackage":"0.35","ticks":9000,"seconds":170,
+    "runtimeGlobalSettings":{"fed-difficulty":"nightmare","fed-native-pathing":true}}
 ]
