@@ -195,7 +195,7 @@ Back up the save first. It goes on in 0.42, but it cannot go back to an older ve
 
 - **Adapted animals** become plain ones of the same kind, and what the waves that are out resist is worked out anew. An animal that resists a damage type of another mod, alone or beside one other type, vanishes on load. Those that resist the types of the game and of Space Age, or all damage, stay.
 - **Target lists of turrets** that name the adapted animals of 0.41 are cleaned up: each kind stands there once. Lists inside blueprints are not. Set them anew.
-- **With nests of another mod** on the map, the bases forget what they know once, on the first load.
+- **With a mod that adds nests**, the bases forget the turrets, gaps and line ends they know once, on the first load. The buildings they have seen stay known.
 - **Animals that a mod made stronger,** as Krastorio 2 does, cost the colonies more credits than before.
 
 **From 0.40.** Everything the bases know stays, waves under way go on, and scouts and credits stay, too.

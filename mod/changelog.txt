@@ -4,8 +4,8 @@ Date: 2026-12-27
   Major Features:
     - Mods with enemies of their own are led, too. Armoured Biters, Bob's Enemies, Frost, Explosive
       and Toxic Biters, Arachnids and Proto-biters were tested with the Director.
-    - Attacks run through. The front no longer stops in sight of your guns to wait for its
-      spitters.
+    - Attacks run through. Once a wave has set out, the front no longer stops on its way to
+      wait for its spitters.
     - Adapted animals keep their plain names. Target lists of turrets and the statistics count a
       big biter as a big biter, whatever it resists.
   Features:
@@ -45,15 +45,16 @@ Date: 2026-12-27
     - Saves of 0.41 go on, and adapted animals stay as plain ones. Only those that resist a damage
       type of another mod vanish on load.
     - Turret target lists of 0.41 are cleaned up on load, but not those inside blueprints.
-    - In a save with nests of another mod the bases forget what they know once, on the first load.
+    - With a mod that adds nests, the bases forget the turrets, gaps and line ends they know once,
+      on the first load. The buildings they have seen stay known.
 ---------------------------------------------------------------------------------------------------
 Version: 0.42.20
 Date: 2026-12-27
   Major Features:
     - Mods with enemies of their own are led, too. Armoured Biters, Bob's Enemies, Frost, Explosive
       and Toxic Biters, Arachnids and Proto-biters were tested with the Director.
-    - Attacks run through. The front no longer stops in sight of your guns to wait for its
-      spitters.
+    - Attacks run through. Once a wave has set out, the front no longer stops on its way to
+      wait for its spitters.
     - Adapted animals keep their plain names. Target lists of turrets and the statistics count a
       big biter as a big biter, whatever it resists.
   Features:
@@ -93,7 +94,8 @@ Date: 2026-12-27
     - Saves of 0.41 go on, and adapted animals stay as plain ones. Only those that resist a damage
       type of another mod vanish on load.
     - Turret target lists of 0.41 are cleaned up on load, but not those inside blueprints.
-    - In a save with nests of another mod the bases forget what they know once, on the first load.
+    - With a mod that adds nests, the bases forget the turrets, gaps and line ends they know once,
+      on the first load. The buildings they have seen stay known.
 ---------------------------------------------------------------------------------------------------
 Version: 0.41.21
 Date: 2026-12-26
