@@ -463,6 +463,7 @@ function wave_dig.watch(wave,tick)
   end
   local s=wave_registry.state()
   if not (torn or still) or wave.dug and tick-wave.dug<AGAIN or s.dug==tick then return end
+  local met=wave.met
   wave.dug,s.dug,wave.met=tick,tick,nil
   local unit=nearest_to(wave,wave.stands)
   if not unit then return end
@@ -471,7 +472,7 @@ function wave_dig.watch(wave,tick)
   end
   if (wave.phase=='staging' or wave.march) and sets_out(wave,unit,torn,tick) then return end
   if not work.claim(tick) then
-    wave.dug=nil
+    wave.dug,wave.met=nil,met
     return
   end
   local steps,way=instead(wave,step,unit,still,gained,tick)

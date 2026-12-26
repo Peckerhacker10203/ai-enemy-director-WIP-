@@ -3246,6 +3246,18 @@ do
   assert(wave.met and not wave.dug)
   wave_dig.watch(wave,930)
   assert(not wave.breakin and wave.group.command.target==gun,'it forgets in a taken slot that it stands')
+  -- So does one whose turn another kind of work takes with a large factory.
+  gun.valid=false
+  wave_registry.remove(wave)
+  wave,g,gun=under_fire(nil,strike(185))
+  wave.met,wave_registry.state().dug=900,nil
+  local work=require('campaign.work_phases')
+  local claim=work.claim
+  work.claim=function() return false end
+  wave_dig.watch(wave,915)
+  work.claim=claim
+  wave_dig.watch(wave,930)
+  assert(wave.group.command.target==gun,'it forgets with a lost turn that it stands')
   gun.valid=false
   wave.met=100
   wave_steps.advance(wave,930)
