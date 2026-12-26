@@ -338,7 +338,7 @@ function wave_dispatch.restage(wave,tick)
       other.target,other.aim,other.staging,other.restaged=wave.target,nil,point,other.restaged or 0
       send_staging(other,tick)
       other.steps,other.step=orders.walk(other,point,'by_damage'),1
-      wave_steps.advance(other,tick)
+      pull_out(other,function() wave_steps.advance(other,tick) end)
     end
   end
   if not kept then decisions.leave(wave) end

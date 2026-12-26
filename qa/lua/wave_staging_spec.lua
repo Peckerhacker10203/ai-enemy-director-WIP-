@@ -487,6 +487,14 @@ do
   arrive(g,300)
   arrive(lg,400)
   assert(late.phase=='merged' and wave.slots==5 and wave.phase=='holding','the two did not merge at the new point')
+  -- One that fights on its way takes its new walk in a new group.
+  wave,g=staged()
+  lg=vanilla(5,0,2)
+  late=gathered(lg,150)
+  lg.state=defines.group_state.attacking_distraction
+  learn(2,150)
+  waves.decide(160,rules())
+  assert(late.group~=lg and not lg.valid and late.group.command.destination.x==121,'a wave that fights on its way does not hear of the new point')
   -- One on its way to another point keeps it.
   local from={x=160,y=0}
   wave,g=staged()
