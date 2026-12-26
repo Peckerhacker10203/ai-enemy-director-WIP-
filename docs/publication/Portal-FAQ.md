@@ -313,7 +313,7 @@ The dependencies page on the mod portal shows the tested mods as **optional**, e
 
 Each mod ran on the headless server with the Director and the mods it needs itself. A base of nests attacked a small walled factory with six gun turrets on Nightmare, for three to seven minutes of the game. No error came, and a wave got inside the walls each time. Bob's Enemies and Toxic Biters also joined a running save, and Bob's Enemies, Explosive Biters, Toxic Biters and Armoured Biters were removed from one.
 
-@@PACKS_AND_LONG_GAMES@@ We do not know how hard a game becomes, and we did not look at how other mods get on with each other. If something goes wrong with a mod, please report it with your mod list. Back up your save before you change that list.
+Packs of 5 to 31 mods ran without an error for some minutes. Long games and multiplayer were not tried. We do not know how hard a game becomes, and we did not look at how other mods get on with each other. If something goes wrong with a mod, please report it with your mod list. Back up your save before you change that list.
 
 ### Blocked mods
 
@@ -330,14 +330,14 @@ We measured it on our largest test base: more than 30,000 buildings and twelve e
 
 | ms | Factorio 2.0.77 | Factorio 2.1.28 |
 | --- | ---: | ---: |
-| Script of the mod, per tick | @@C20_SCRIPT@@ | @@C21_SCRIPT@@ |
-| Longest step of its regular work | @@C20_SLOT_MAX@@ | @@C21_SLOT_MAX@@ |
-| Whole update without the mod | @@C20_BASE@@ | @@C21_BASE@@ |
-| Whole update with the mod | @@C20_MOD@@ | @@C21_MOD@@ |
+| Script of the mod, per tick | 0.45 | 0.54 |
+| Longest step of its regular work | 20 | 25 |
+| Whole update without the mod | 1.8 | 1.7 |
+| Whole update with the mod | 2.9 | 3.1 |
 
 At 60 UPS a tick has 16.7 ms. The script does its regular work in steps, one every 15 ticks. With a large factory it spreads a step over more ticks.
 
-**A very large factory costs more,** because the enemy sends more waves at it. On a large player-built factory of about @@GROWN_CHUNKS@@ chunks, on Nightmare and Factorio 2.1.28, the enemy was @@GROWN_FACTOR@@ times as strong, and the script took @@GROWN_SCRIPT@@ ms a tick on average and @@GROWN_LONGEST@@ ms in its longest tick. That was a server without a player. A long tick can show as a short stutter. If your game falls below 60 UPS, switch **Enemy grows with your factory** off or choose a lower difficulty.
+**A very large factory costs more,** because the enemy sends more waves at it. On a large player-built factory of about 1,700 chunks, on Nightmare and Factorio 2.1.28, the enemy was 19 times as strong, and the script took 1.1 ms a tick on average and 104 ms in its longest tick. That was a server without a player. A long tick can show as a short stutter. If your game falls below 60 UPS, switch **Enemy grows with your factory** off or choose a lower difficulty.
 
 The mod's own work, the groups and their pathfinding use part of the time of each tick. To measure it on your factory, compare two copies of the same save with and without the Director.
 

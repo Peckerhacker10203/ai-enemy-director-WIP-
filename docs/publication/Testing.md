@@ -45,17 +45,17 @@ Each number is the mean of 8 wars (seeds 17 to 24) on Nightmare and Factorio 2.1
 
 | Value destroyed | Base game | 0.42 | 0.42 against the base game |
 | --- | ---: | ---: | --- |
-| Starter | @@STARTER_BASE@@ | @@STARTER_042@@ | @@STARTER_GAIN_BASE@@ |
-| Classic | @@CLASSIC_BASE@@ | @@CLASSIC_042@@ | @@CLASSIC_GAIN_BASE@@ |
-| Corner | @@CORNER_BASE@@ | @@CORNER_042@@ | @@CORNER_GAIN_BASE@@ |
-| Frontier | @@FRONTIER_BASE@@ | @@FRONTIER_042@@ | @@FRONTIER_GAIN_BASE@@ |
-| Woods | @@WOODS_BASE@@ | @@WOODS_042@@ | @@WOODS_GAIN_BASE@@ |
-| Cliffs | @@CLIFFS_BASE@@ | @@CLIFFS_042@@ | @@CLIFFS_GAIN_BASE@@ |
-| Lakes | @@LAKES_BASE@@ | @@LAKES_042@@ | @@LAKES_GAIN_BASE@@ |
-| Outposts | @@OUTPOSTS_BASE@@ | @@OUTPOSTS_042@@ | @@OUTPOSTS_GAIN_BASE@@ |
-| Fortress | @@FORTRESS_BASE@@ | @@FORTRESS_042@@ | @@FORTRESS_GAIN_BASE@@ |
+| Starter | 1,776 | 2,285 | +29% (+8% to +58%) |
+| Classic | 3,648 | 18,648 | +411% (+223% to +744%) |
+| Corner | 620 | 6,757 | +989% (+777% to +1377%) |
+| Frontier | 603 | 6,265 | +939% (+772% to +1167%) |
+| Woods | 445 | 4,773 | +973% (+650% to +1540%) |
+| Cliffs | 1,490 | 12,267 | +723% (+393% to +1602%) |
+| Lakes | 1,070 | 8,282 | +674% (+310% to +1425%) |
+| Outposts | 1,802 | 14,265 | +691% (+387% to +1103%) |
+| Fortress | 472 | 9,844 | +1986% (+1221% to +3606%) |
 
-0.42 destroys more than the base game on @@MORE_THAN_BASE@@ bases. On @@SURE_BASE@@ the whole interval lies above zero.
+0.42 destroys more than the base game on all nine bases, and the whole interval lies above zero on each of them.
 
 ![Nine test bases from above, from a few machines with lone guns to a fortress behind rows of walls, with their walls and turrets marked.](gallery/bases.png)
 
@@ -67,10 +67,10 @@ The same wars on Easy, Medium and Hard, on two of the bases. The columns for the
 
 | Value destroyed | Base game | Easy | Medium | Hard | Nightmare |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Classic | @@CLASSIC_BASE@@ | @@CLASSIC_EASY@@ | @@CLASSIC_MEDIUM@@ | @@CLASSIC_HARD@@ | @@CLASSIC_042@@ |
-| Frontier | @@FRONTIER_BASE@@ | @@FRONTIER_EASY@@ | @@FRONTIER_MEDIUM@@ | @@FRONTIER_HARD@@ | @@FRONTIER_042@@ |
+| Classic | 3,648 | 3,543 | 5,658 | 7,787 | 18,648 |
+| Frontier | 603 | 1,177 | 1,398 | 2,951 | 6,265 |
 
-@@DIFFICULTIES_SAY@@
+On Classic, Medium, Hard and Nightmare destroy more than the base game, and 8 wars cannot tell Easy from the base game. On Frontier, Easy, Medium, Hard and Nightmare destroy more than the base game. 8 wars cannot tell Easy from Medium.
 
 ![Bars for the base game and for Easy, Medium, Hard and Nightmare on two test bases: the value destroyed in a war, walls not counted.](gallery/difficulties.png)
 
@@ -114,25 +114,25 @@ With it, the enemy destroyed less on Classic. In two further wars we wrote down 
 
 ### A large factory
 
-The test bases are small. So we also ran 0.42 on the save of a large player-built factory, on Nightmare and Factorio 2.1.28, for @@GROWN_MINUTES@@ minutes of the game on a server without a player. It is one save and one run, and nobody defended it but its turrets, walls and robots. The save is private and not in this repository.
+The test bases are small. So we also ran 0.42 on the save of a large player-built factory, on Nightmare and Factorio 2.1.28, for 26 minutes of the game on a server without a player. It is one save and one run, and nobody defended it but its turrets, walls and robots. The save is private and not in this repository.
 
 | | |
 | --- | ---: |
-| Chunks with buildings, about | @@GROWN_CHUNKS@@ |
-| Strength of the enemy by the rule of growth | @@GROWN_FACTOR@@ times |
-| Animals out in waves at once, at most | @@GROWN_ANIMALS@@ |
-| Script of the mod, ms a tick | @@GROWN_SCRIPT@@ |
-| Whole update of the game, ms | @@GROWN_UPDATE@@ |
-| One working tick in a hundred takes at least, ms | @@GROWN_P99@@ |
-| Longest tick of the script, ms | @@GROWN_LONGEST@@ |
+| Chunks with buildings, about | 1,700 |
+| Strength of the enemy by the rule of growth | 19 times |
+| Animals out in waves at once, at most | 1,330 |
+| Script of the mod, ms a tick | 1.1 |
+| Whole update of the game, ms | 7 |
+| One working tick in a hundred takes at least, ms | 8 |
+| Longest tick of the script, ms | 104 |
 
-At 60 UPS a tick has 16.7 ms, so the longest ones can show as a short stutter. Easy, Medium and Hard were not played on it.
+At 60 UPS a tick has 16.7 ms, so the longest ones can show as a short stutter. The longest was one tick alone, and the next one took 47 ms. Easy, Medium and Hard were not played on it.
 
 ### A recorded war
 
 ![A test factory from above: walls, turrets and buildings that fell lie as wrecks on red ground, and orange lines show the recorded ways of the animals that came in.](gallery/breakthrough.png)
 
-Of the 8 wars of 0.42 on @@BREAKTHROUGH_BASE@@, this is the one in which the mod destroyed the most inside the factory. It is no typical one. [`qa/record_ways.py`](../../qa/record_ways.py) played it once more from the same save and wrote down where every animal went; it takes the recording only when the same buildings fall in the same ticks.
+Of the 8 wars of 0.42 on Cliffs, this is the one in which the mod destroyed the most inside the factory. It is no typical one. [`qa/record_ways.py`](../../qa/record_ways.py) played it once more from the same save and wrote down where every animal went; it takes the recording only when the same buildings fall in the same ticks.
 
 <details>
 <summary>Run it yourself</summary>
@@ -165,15 +165,15 @@ We measured 0.42 on our test base Large, on Nightmare and without the model. Lar
 
 | ms | Factorio 2.0.77 | Factorio 2.1.28 |
 | --- | ---: | ---: |
-| Whole update without the mod | @@C20_BASE@@ | @@C21_BASE@@ |
-| Whole update with the mod | @@C20_MOD@@ | @@C21_MOD@@ |
-| Regular work of the script, per tick | @@C20_REGULAR@@ | @@C21_REGULAR@@ |
-| Its event handlers, per tick | @@C20_HANDLERS@@ | @@C21_HANDLERS@@ |
-| One step of the regular work, mean | @@C20_SLOT_MEAN@@ | @@C21_SLOT_MEAN@@ |
-| One step in twenty takes at least | @@C20_SLOT_P95@@ | @@C21_SLOT_P95@@ |
-| Longest step | @@C20_SLOT_MAX@@ | @@C21_SLOT_MAX@@ |
+| Whole update without the mod | 1.8 | 1.7 |
+| Whole update with the mod | 2.9 | 3.1 |
+| Regular work of the script, per tick | 0.37 | 0.42 |
+| Its event handlers, per tick | 0.09 | 0.12 |
+| One step of the regular work, mean | 0.4 | 0.4 |
+| One step in twenty takes at least | 2.1 | 2.5 |
+| Longest step | 20 | 25 |
 
-The script does its regular work in steps, one every 15 ticks. With a factory as large as this one it is split into parts in different ticks, and each part counts as a step of its own. The first row of the script spreads it over all ticks. The handlers answer the game's events, such as hits, deaths and births. The whole update holds all that the mod brings: its script, the units it leads with their paths, and what they do to the factory. At 60 UPS a tick has 16.7 ms.
+The script does its regular work in steps, one every 15 ticks. With a factory as large as this one it is split into parts, so that most ticks have one, and each part counts as a step of its own. The first row of the script spreads it over all ticks. The handlers answer the game's events, such as hits, deaths and births. The whole update holds all that the mod brings: its script, the units it leads with their paths, and what they do to the factory. At 60 UPS a tick has 16.7 ms.
 
 ![The time of the mod's script on a large test factory, and bars for the time of a whole update without and with the mod on two versions of Factorio.](gallery/performance.png)
 
@@ -195,7 +195,7 @@ Up to 0.41 the Director was checked with a small test mod of our own only. For 0
 
 **What came out.** All mods that we name passed. With Rampant, fixed the Director got no wave out, so it stays blocked. Three more mods did not run on 2.1.28, and did not without the Director either.
 
-**What this does not show.** It was one base, one seed and some minutes for each mod, with a build of 0.42 shortly before the release. The scene filled the bank and named the target. @@PACKS_AND_LONG_GAMES@@ We did not measure how hard a game becomes, nor what the mods cost in UPS.
+**What this does not show.** It was one base, one seed and some minutes for each mod. Most ran with the released package. Armoured Biters, Proto-biters, Water Spitters and Bob's Enemies on 2.0.77 ran with a build shortly before it. The scene filled the bank and named the target. Packs of 5 to 31 mods ran without an error for some minutes. Long games and multiplayer were not tried. We did not measure how hard a game becomes, nor what the mods cost in UPS.
 
 ## 1. Lua specs
 

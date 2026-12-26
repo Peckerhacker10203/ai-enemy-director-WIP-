@@ -88,17 +88,17 @@ We built nine test bases, from the first hours to a late fortress, and let the e
 
 | Destroyed per war | Base game | Mod 0.42 |
 | --- | ---: | ---: |
-| Starter | @@STARTER_BASE@@ | @@STARTER_042@@ |
-| Classic | @@CLASSIC_BASE@@ | @@CLASSIC_042@@ |
-| Corner | @@CORNER_BASE@@ | @@CORNER_042@@ |
-| Frontier | @@FRONTIER_BASE@@ | @@FRONTIER_042@@ |
-| Woods | @@WOODS_BASE@@ | @@WOODS_042@@ |
-| Cliffs | @@CLIFFS_BASE@@ | @@CLIFFS_042@@ |
-| Lakes | @@LAKES_BASE@@ | @@LAKES_042@@ |
-| Outposts | @@OUTPOSTS_BASE@@ | @@OUTPOSTS_042@@ |
-| Fortress | @@FORTRESS_BASE@@ | @@FORTRESS_042@@ |
+| Starter | 1,776 | 2,285 |
+| Classic | 3,648 | 18,648 |
+| Corner | 620 | 6,757 |
+| Frontier | 603 | 6,265 |
+| Woods | 445 | 4,773 |
+| Cliffs | 1,490 | 12,267 |
+| Lakes | 1,070 | 8,282 |
+| Outposts | 1,802 | 14,265 |
+| Fortress | 472 | 9,844 |
 
-Compare each base with itself, because they differ in what there is to lose. 0.42 destroys more than the base game on @@MORE_THAN_BASE@@. On @@SURE_BASE@@ chance alone does not explain the difference.
+Compare each base with itself, because they differ in what there is to lose. 0.42 destroys more than the base game on all nine, and on none of them can chance alone explain the difference.
 
 We built the bases ourselves, a script is no human player, and single wars on the same base differ by thousands. The wars ran on Factorio 2.1.28 only. The test says nothing about long games or your own defenses, and next to nothing about the growth with your land, because the bases are small. [All figures, also for the other difficulties](https://github.com/Davidoo1709/ai-enemy-director-WIP-/blob/main/docs/publication/Testing.md)
 
@@ -152,7 +152,7 @@ Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rai
 
 [All tested mods, their limits and what we did not try](https://mods.factorio.com/mod/factorio-enemy-director/faq)
 
-Each was played with the Director for a few minutes on a small test base, alone or with the mods it needs. Krastorio 2 was played together with Frost, Explosive and Toxic Biters. @@PACKS_AND_LONG_GAMES@@ The dependencies page names them as **optional**. None of them is needed.
+Each was played with the Director for a few minutes on a small test base, alone or with the mods it needs. Krastorio 2 was played together with Frost, Explosive and Toxic Biters. Packs of 5 to 31 mods ran without an error for some minutes. Long games and multiplayer were not tried. The dependencies page names them as **optional**. None of them is needed.
 
 **Blocked:** both editions declare 52 mods incompatible. 51 of them control the enemy, among them **Rampant, fixed**, **Enemy Race Manager** and **Enemy AI Enhancement**: two controllers would give the same group different orders. The last one, **Factorio+**, rebuilds enemies and nests and adds ruins with a force of their own. With one of the 52 active, Factorio turns the Director off and the other mod keeps running.
 

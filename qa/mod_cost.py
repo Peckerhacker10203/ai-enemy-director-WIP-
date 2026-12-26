@@ -86,7 +86,7 @@ def slots(log, ticks):
     whole = 0
     for phase, tick, time in SLOT.findall(log):
         phases[int(phase)].append(float(time))
-        # With a large factory a slot has two further parts, 5 and 10 ticks after it: each is a step of its own.
+        # With a large factory a slot has further parts in the ticks after it: each is a step of its own.
         whole += int(tick) % 15 == 0
     if abs(whole - ticks / 15) > 1:
         raise ValueError('The log does not hold every slot of the run')

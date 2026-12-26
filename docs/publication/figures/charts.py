@@ -204,7 +204,7 @@ def performance(game, data):
     sheet.block((left, level, right, level + 44), "#171615", radius=8)
     sheet.block((left, level, left + (right - left) * tick / budget, level + 44), MOD, radius=8)
     sheet.text(right, level + 92, f"{budget:.1f} ms: the whole tick at 60 UPS", NOTE, color=SOFT, anchor="rs")
-    stats = ((f"{slot['mean']:.0f} ms", "when it works, once every 15 ticks"), (f"{slot['p95']:.0f} ms", "or more in one of twenty of those"),
+    stats = ((f"{slot['mean']:.1f} ms", "a step of its regular work, on average"), (f"{slot['p95']:.1f} ms", "or more in one step of twenty"),
              (f"{slot['max']:.0f} ms", f"the longest step in {data['ticks']:,} ticks"))
     for index, (value, meaning) in enumerate(stats):
         y = TOP + 672 + 126 * index
