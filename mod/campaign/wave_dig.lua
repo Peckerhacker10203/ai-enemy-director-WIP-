@@ -24,7 +24,7 @@
 -- * It never stands wedged. A unit caught between two trees stays there under every order that leads on the same way (2.1.28: a
 --   lone spitter 4,000 ticks through four attacks, two of them in new groups), and gets free on a walk another way. So a
 --   front all of whose units the engine calls stuck, and that did nothing for 600 ticks, steps back 16 tiles and then goes
---   on. The second time at one place it goes home.
+--   on. That does not free each of them: the second time at one place, or the third in all, it goes home.
 -- * Headway decides, not hits. An order gets on while what it attacks falls to a new lowest health, the
 --   nearest of the front comes a tile nearer to it, or fewer trees and rocks stand between. No event tells
 --   of a hit on a tree, so a front that eats its way through a wood hits nothing.
@@ -49,7 +49,8 @@
 -- looks as soon as it can. wave.gain={ordered=the order it is about, tick=its last headway, looked=, health=,
 -- off=how far its nearest unit stood, area=the ground between, wood=the trees and rocks there}, each at its lowest.
 -- wave.behind={x, y, tick, helped=} is where the front was first seen left behind by its group, and whether it got a new one there.
--- wave.wedged={x, y} is where it last stepped back.
+-- wave.wedged={x, y, times} is where it last stepped back, and how often it did on its way out or home. A step with back is
+-- such a step.
 -- wave.breakin={goal=, shut={place}, failed=the ways that failed, open={[turret]=how often the way to it was
 -- open or none and it stood under its fire all the same}, 0 for no turret, barred=true}.
 local dig=require('field.dig')
@@ -355,31 +356,36 @@ local function left_behind(wave,unit,tick)
   return true
 end
 
--- The front did nothing for 600 ticks, whatever orders it got meanwhile, nobody fired at it, and the engine calls each of
--- its units stuck.
+-- The front did nothing for 600 ticks, whatever orders it got meanwhile, nobody fired at it, its support group hit nothing
+-- either, and the engine calls each of its units stuck.
 local function is_wedged(wave,tick)
-  if tick-math.max(wave.stands.tick,last_hit(wave),wave.hurt or 0)<WEDGED then return false end
-  for _,unit in ipairs(roster.among(wave,{wave.group})) do
+  local support=wave.support or {}
+  if tick-math.max(wave.stands.tick,last_hit(wave),wave.hurt or 0,support.shot or 0,support.struck or 0)<WEDGED then return false end
+  local units=roster.among(wave,{wave.group})
+  for _,unit in ipairs(units) do
     if unit.commandable.moving_state~=defines.moving_state.stuck then return false end
   end
-  return true
+  return units[1]~=nil
 end
 
--- A wedged front steps back from where its order leads, in a new group, and then goes on. Once at a place: the second time it
--- goes home, or ends where it stands when it is on its way there.
+-- A wedged front steps back from where its order leads, in a new group, and then goes on. The second time at a place, and
+-- the third in all, it goes home, or ends where it stands when it is on its way there. The way home has a count of its own.
 local function step_back(wave,step,tick)
-  local unit,last,goal=nearest_to(wave,wave.stands),wave.wedged,orders.goal(step)
+  local unit,last,goal=nearest_to(wave,wave.stands),wave.wedged or {times=0},orders.goal(step)
   local p=unit.position
-  if last and (p.x-last.x)^2+(p.y-last.y)^2<=BEHIND^2 then
-    if wave.phase=='home' then return wave_steps.home_blocked(wave,tick) end
-    return wave_groups.left_behind(wave,unit,function() wave_steps.release(wave,'stale') end)
-  end
+  local again=last.times>=2 or last.x~=nil and (p.x-last.x)^2+(p.y-last.y)^2<=BEHIND^2
+  if again and wave.phase=='home' then return wave_steps.home_blocked(wave,tick) end
   -- It has its time anew: a new group stands where the old one stood.
-  wave.wedged,wave.stands={x=p.x,y=p.y},nil
+  wave.wedged,wave.stands={x=p.x,y=p.y,times=again and 1 or last.times+1},nil
+  if again then return wave_groups.left_behind(wave,unit,function() wave_steps.release(wave,'stale') end) end
   local off=goal and math.sqrt((p.x-goal.x)^2+(p.y-goal.y)^2) or 0
   local place=off>0 and unit.surface.find_non_colliding_position(roster.largest(wave),
     {x=p.x+(p.x-goal.x)*BACK/off,y=p.y+(p.y-goal.y)*BACK/off},BACK/2,1)
-  if place then table.insert(wave.steps,wave.step,orders.leg(wave,place,'none',p)) end
+  if place then
+    local leg=orders.leg(wave,place,'none',p)
+    leg.back,leg.around=true,step.around
+    table.insert(wave.steps,wave.step,leg)
+  end
   wave_groups.left_behind(wave,unit,function() wave_steps.advance(wave,tick) end)
 end
 
@@ -452,7 +458,7 @@ function wave_dig.watch(wave,tick)
   end
   if is_wedged(wave,tick) then return step_back(wave,step,tick) end
   if wave_dig.barred(wave) then
-    if still and SENT[wave.phase] and not wave.march and not orders.by_area(step) and orders.goal(step) then barred(wave,tick) end
+    if still and SENT[wave.phase] and not step.back and not wave.march and not orders.by_area(step) and orders.goal(step) then barred(wave,tick) end
     return
   end
   local s=wave_registry.state()
