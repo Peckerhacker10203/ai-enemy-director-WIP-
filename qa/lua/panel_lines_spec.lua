@@ -433,6 +433,7 @@ do
     panel_ui.sync(player,'waiting')
     is(field.text..' '..snapshot.resistances.hard[1],'4 80',name..': an update while he types')
     type_in(field,'41')
+    is(snapshot.resistances.hard[1],80,name..': stored with the second key')
     leave()
     is(field.text..' '..snapshot.resistances.hard[1],'41 41',name)
     snapshot.resistances.hard[1]=80
