@@ -90,6 +90,15 @@ function work.trip_step(tick)
   return t>0 and t<5 and t or nil
 end
 
+-- The waves that gather and hold have their decisions in phase 2 (waves.decide), in the ticks of its trips, which have none
+-- then, and before the planner: the step 1 to DECIDES, or nil.
+work.decides=5
+function work.decide_step(tick)
+  local t=tick%15
+  if work.phase(tick)~=2 then return end
+  return t==5 and 1 or t>10 and t-9 or nil
+end
+
 -- At most limit of the ids (ascending), and the cursor for the next call.
 -- More ids than that are taken in turns, the next ones above the cursor,
 -- which is the last id taken: an id that stays has its turn within

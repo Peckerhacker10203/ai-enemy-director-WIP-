@@ -122,13 +122,14 @@ end
 local function between(event)
   local options=map_rules.get()
   if options.recruitment~="free-units" or game.simulation then return end
-  local step=work.wave_step(event.tick)
+  local step,decides=work.wave_step(event.tick),work.decide_step(event.tick)
   if step then work.count('follow_steps',waves.turn(event.tick,step)) end
-  if work.trip_step(event.tick) and not options.reference then
-    local rules=budget.rules(options)
-    rules.model_missions=true
-    missions.update(engagements.state(),event.tick,rules)
-  end
+  local trips=work.trip_step(event.tick)
+  if options.reference or not (decides or trips) then return end
+  local rules=budget.rules(options)
+  rules.model_missions=true
+  if decides then waves.decide(event.tick,budget.wave_rules(storage.fed_director,rules,event.tick),decides)
+  else missions.update(engagements.state(),event.tick,rules) end
 end
 
 on_event(defines.events.on_tick,function(event)
@@ -409,7 +410,7 @@ local function update(event)
       work.count('follow_steps',done.follow)
     else waves.call(event.tick,wave_rules) end
   end
-  if commanding and phase==2 and due(1) then waves.decide(event.tick,wave_rules) end
+  if commanding and phase==2 and due(1) then waves.decide(event.tick,wave_rules,crowded and 1 or nil) end
   if phase==0 and due(1) and (rules.model_missions or storage.fed_brood) then
     brood.update(event.tick,rules,planner.scout_nursery(event.tick,rules))
   end

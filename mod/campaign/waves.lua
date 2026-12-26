@@ -408,18 +408,21 @@ end
 -- that it leaves a fight that is none (idles); a
 -- holding one under a turret moves off. One that defends a nest leaves the fight once that
 -- is over, and its way back once it waits no longer. A called clutch follows its wave. One whose
--- group is gone waits for its check.
-function waves.decide(tick,rules)
+-- group is gone waits for its check. With a large factory each has its turn in one of the steps, by its unique_id: the
+-- first one chooses the holding ones that are asked (s.asked).
+function waves.decide(tick,rules,step)
   local s=wave_registry.state()
-  local ids,holders,asked=ordered.keys(s.records),{},{}
-  for _,id in ipairs(ids) do
-    if s.records[id].phase=='holding' then holders[#holders+1]=id end
+  local ids,asked=ordered.keys(s.records),{}
+  if (step or 1)==1 then
+    local holders={}
+    for _,id in ipairs(ids) do
+      if s.records[id].phase=='holding' then holders[#holders+1]=id end
+    end
+    s.asked,s.holder_turn=work.share(holders,rules.large_factory and HOLDERS or #holders,s.holder_turn or 0)
   end
-  local share
-  share,s.holder_turn=work.share(holders,rules.large_factory and HOLDERS or #holders,s.holder_turn or 0)
-  for _,id in ipairs(share) do asked[id]=true end
+  for _,id in ipairs(s.asked or {}) do asked[id]=true end
   for _,id in ipairs(ids) do
-    local wave=s.records[id]
+    local wave=(not step or id%work.decides==step-1) and s.records[id]
     if wave and wave.clutch and STAYING[wave.phase] and wave.group.valid then wave_meeting.follow(wave,tick)
     elseif wave and wave.phase=='gathering' and wave.group.valid and not wave.release_due then
       if idles(wave,tick) then wave_groups.pull_out(wave,function() wave_home.gather(wave,tick,rules,true) end)

@@ -567,8 +567,8 @@ do
   end
   local small,large=ticks(30),ticks(3000)
   assert(small=='poll 75 90 105 120, decide 90, brood 120, send 75, bank 120, land 75 90 105 120, trips 75 90 105 120, turns ',small)
-  assert(large=='poll 75 90 105 120, decide 95, brood 65, send 80, bank 120, land 65 80 95 110, '
-    ..'trips 70 71 72 73 85 86 87 88 100 101 102 103 115 116 117 118, '
+  assert(large=='poll 75 90 105 120, decide 95 101 102 103 104, brood 65, send 80, bank 120, land 65 80 95 110, '
+    ..'trips 70 71 72 73 85 86 87 88 100 115 116 117 118, '
     ..'turns 61 62 63 64 66 67 68 69 76 77 78 79 81 82 83 84 91 92 93 94 96 97 98 99 106 107 108 109 111 112 113 114',large)
   print('PASS a large factory spreads the work of a slot over its ticks')
 end
@@ -601,6 +601,29 @@ do
   local small,large=looks(false),looks(true)
   assert(small:find('^c+d+m+ %- %- ') and select(2,small:gsub('c',''))==4 and select(2,small:gsub('d',''))==14,small)
   assert(large=='- dmdm dmdm dmdm dmdm - dmdm dmdm c c - - - - -',large)
+  -- The decisions of the waves that gather or hold: each wave in one of the steps, those that hold as chosen in the first.
+  boot()
+  local waves,home,dispatch=require('campaign.waves'),require('campaign.wave_home'),require('campaign.wave_dispatch')
+  for id=1,20 do wave(700+id,100*id).phase=id<=12 and 'gathering' or 'holding' end
+  local asked={}
+  local function ask(w) asked[w.id]=(asked[w.id] or 0)+1 end
+  home.gather=ask
+  dispatch.refresh=ask
+  local most=0
+  for step=1,work.decides do
+    local before=table_size(asked)
+    waves.decide(game.tick,{large_factory=true},step)
+    most=math.max(most,table_size(asked)-before)
+  end
+  local n=0
+  for id=701,720 do
+    assert(asked[id]==1 or id>712 and not asked[id],'wave '..id..' is asked '..tostring(asked[id])..' times')
+    n=n+(asked[id] or 0)
+  end
+  assert(n==18 and most<=5,n..' waves were asked, '..most..' in a step')
+  waves.decide(game.tick,{})
+  for id=701,720 do n=n+asked[id] end
+  assert(n==18+18+20,'a small factory asks all of them at once')
   print('PASS a large factory gives each wave a tick of its own')
 end
 

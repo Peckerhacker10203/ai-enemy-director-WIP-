@@ -139,12 +139,15 @@ function wave_home.balks(wave,tick)
   wave_steps.advance(wave,tick)
 end
 
--- With a large factory one wave works out where it goes in a slot, in a few of them (targets.inquire), and the others wait
--- on. For an open hole it does not have to choose.
+-- With a large factory one wave works out where it goes in a tick, in a few turns (targets.inquire, wave_dispatch.tried),
+-- and starts in the next one. The others wait on. For an open hole it does not have to choose.
 local function has_chosen(wave,tick,rules)
   local s=storage.fed_combat
-  return work.claim(tick) and (not work.crowded() or breach.open_near(s,wave.base,wave.group.position,tick,rules)~=nil
-    or targets.inquire(s,wave,tick))
+  if not work.claim(tick) then return false end
+  if not work.crowded() or breach.open_near(s,wave.base,wave.group.position,tick,rules) then return true end
+  if targets.kept(wave,tick) and not wave.asks then return wave_dispatch.tried(wave,tick,rules) end
+  targets.inquire(s,wave,tick)
+  return false
 end
 
 -- Mass: the wave joins with another that waits at its base. What stays goes, or waits
