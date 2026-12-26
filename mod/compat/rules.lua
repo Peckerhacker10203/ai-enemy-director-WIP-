@@ -68,7 +68,7 @@ local function fighters()
     end
   end
   for name,p in pairs(prototypes_of{'unit'}) do
-    if (hatched[name] or units.own(name)) then
+    if hatched[name] or units.own(name) then
       local a,box=p.attack_parameters,p.collision_box
       rows[name]={p.get_max_health(),p.resistances or {},p.speed,p.vision_distance,p.collision_mask.layers,
         {box.right_bottom.x-box.left_top.x,box.right_bottom.y-box.left_top.y},
