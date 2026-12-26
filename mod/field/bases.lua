@@ -9,7 +9,7 @@ local contacts=require('field.contact_map')
 -- A notebook card stays current for report_ticks after it was seen. What is
 -- older, up to memory_ticks, still stands for what rarely moves: the direction
 -- of a wave, a turret to keep clear of, a gap in a line.
-local bases={anchor_radius=32,member_limit=16,cell_size=64,report_ticks=9600,memory_ticks=36000,
+local bases={anchor_radius=32,member_limit=16,heir_radius=8,cell_size=64,report_ticks=9600,memory_ticks=36000,
   dated_sectors=32,lure_spots=16}
 local RADIUS,MEMBERS,CELL=bases.anchor_radius,bases.member_limit,bases.cell_size
 local LINKS_KEPT=1800
@@ -234,6 +234,35 @@ function bases.assign(s,entry)
   table.insert(chosen.members,at,entry.id)
   entry.base=chosen.id
   return chosen
+end
+
+-- Where the nest of the entry stood; before 0.42 only its base remembers a place, that of its first nest.
+function bases.place(s,entry)
+  local base=bases.get(s,entry.base)
+  return entry.position or base and base.anchor
+end
+
+-- The entry of a nest that vanished without a death within heir_radius of the new one: a script put this one in its place.
+function bases.vacated(s,nest)
+  local p,surface=nest.position,nest.surface.index
+  local cx,cy=cell_of(p)
+  for dy=-1,1 do
+    for dx=-1,1 do
+      for _,id in ipairs(s.base_cells and s.base_cells[cell_key(surface,cx+dx,cy+dy)] or {}) do
+        for _,e in ipairs(bases.members(s,s.bases[id])) do
+          if not e.nest.valid and distance(bases.place(s,e),p)<=bases.heir_radius^2 then return e end
+        end
+      end
+    end
+  end
+end
+
+-- The member of the base has another number from now on.
+function bases.renumber(base,old,new)
+  for i,id in ipairs(base.members) do
+    if id==old then base.members[i]=new break end
+  end
+  table.sort(base.members)
 end
 
 -- A nest that died or that the registry forgets leaves its base. The registry uses its

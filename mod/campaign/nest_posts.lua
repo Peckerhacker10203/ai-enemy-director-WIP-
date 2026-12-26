@@ -1,8 +1,9 @@
 -- Where an animal that waits at its nest stands: a post of its own, among the inhabitants.
 --
 -- * The posts of a nest are looked for around it in the order of the seeds of a sunflower, the nearest
---   first, so that no ring forms: from 7 tiles off, and up to 18 where many stand on little ground. With the search
---   for a free spot (SEARCH) that is within the 20 tiles in which a nest finds its animals (recruitment.free_units).
+--   first, so that no ring forms: from 7 tiles off, or from the edge of a larger nest of another mod, and up to 18
+--   where many stand on little ground. With the search for a free spot (SEARCH) that is within the 20 tiles in which
+--   a nest finds its animals (recruitment.free_units).
 -- * A post is free when nobody of the same base has one within 4 tiles: the nests of a base stand side by side. A
 --   circle of 6 tiles then holds about 8 animals, where a clutch that stayed as it hatched had 19 and more. Where
 --   that ground is full, as at a dozen nests in one place, 2.5 tiles are enough.
@@ -12,9 +13,11 @@ local turret_cover=require('field.turret_cover')
 local nest_posts={apart=4,close=2.5,near=7,far=18}
 
 local APART,CLOSE,NEAR,FAR=nest_posts.apart,nest_posts.close,nest_posts.near,nest_posts.far
+-- The first post lies so far from the edge of a nest at least.
+local CLEAR=3.5
 -- The n-th seed lies GROWTH times the root of n from the centre, turned by the golden angle from the one before.
 local GROWTH,TURN=2,math.pi*(3-math.sqrt(5))
-local FIRST,LAST=math.ceil((NEAR/GROWTH)^2),math.floor((FAR/GROWTH)^2)
+local LAST=math.floor((FAR/GROWTH)^2)
 -- A tree or a rock on the post moves it so far at most.
 local SEARCH=2
 
@@ -59,10 +62,11 @@ end
 -- come once more, for the closer posts.
 function nest_posts.find(nest,name,taken,turrets,from)
   local surface,c,inner=nest.surface,nest.position,nest.prototype.radius
-  local ends=2*LAST-FIRST+1
-  for n=from or FIRST,ends do
+  local first=math.min(LAST,math.ceil((math.max(NEAR,inner+CLEAR)/GROWTH)^2))
+  local ends=2*LAST-first+1
+  for n=from or first,ends do
     local seed,apart=n,APART
-    if n>LAST then seed,apart=n-LAST+FIRST-1,CLOSE end
+    if n>LAST then seed,apart=n-LAST+first-1,CLOSE end
     local r,angle=GROWTH*math.sqrt(seed),seed*TURN
     local spot={x=c.x+r*math.cos(angle),y=c.y+r*math.sin(angle)}
     if free(taken,spot,apart) then

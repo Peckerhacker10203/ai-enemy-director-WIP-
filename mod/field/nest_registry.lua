@@ -187,6 +187,18 @@ local function cleared(s)
   return slot and s.nests[slot]
 end
 
+-- The entry of a nest that a script exchanged for another one goes on with that: its base keeps the notebook.
+local function renew(s,e,nest)
+  local name,old=e.queue,e.id
+  unlink(s,e)
+  local slot=s.index[old]
+  e.id,e.nest,e.position=nest.unit_number,nest,{x=nest.position.x,y=nest.position.y}
+  s.index[old],s.index[e.id]=nil,slot
+  bases.renumber(bases.get(s,e.base),old,e.id)
+  append(s,name,e)
+  return e
+end
+
 -- The nest's entry, registering it when it is unknown. Returns nil when the
 -- registry is full and nothing in it may be evicted. A refused sweep refuses
 -- every insert for REFUSAL_TICKS without sweeping again, so births and hits
@@ -196,6 +208,8 @@ function registry.remember(s,nest,tick)
   local id=nest.unit_number
   if s.index[id] then return s.nests[s.index[id]] end
   queues(s)
+  local vacated=bases.vacated(s,nest)
+  if vacated then return renew(s,vacated,nest) end
   local slot,old=#s.nests+1,cleared(s)
   if not old and slot>(s.room or LIMIT) then
     local far=not factory_size.near(nest.position)
@@ -216,11 +230,24 @@ function registry.remember(s,nest,tick)
     unlink(s,old)
     s.index[old.id]=nil
   end
-  local entry={id=id,nest=nest}
+  local entry={id=id,nest=nest,position={x=nest.position.x,y=nest.position.y}}
   s.nests[slot],s.index[id]=entry,slot
   bases.assign(s,entry)
   enqueue(s,entry)
   return entry
+end
+
+-- The nest that a script put in the place of the one that vanished: the nearest that nobody knows yet, or nil.
+local function heir(s,e)
+  local p=not e.nest.valid and bases.place(s,e)
+  if not p then return end
+  local best,nearest
+  for _,nest in ipairs(game.surfaces.nauvis.find_entities_filtered{type='unit-spawner',force=game.forces.enemy,position=p,radius=bases.heir_radius}) do
+    local d=(nest.position.x-p.x)^2+(nest.position.y-p.y)^2
+    if contacts.is_nest(nest) and not s.index[nest.unit_number]
+        and (not best or d<nearest or d==nearest and nest.unit_number<best.unit_number) then best,nearest=nest,d end
+  end
+  return best
 end
 
 -- Second-chance eviction kept a use flag and a hand; its entries line up as
@@ -234,7 +261,13 @@ function registry.migrate(s)
   for _,e in ipairs(s.nests or {}) do e.used,e.recon_turn,e.damage_burst,e.targets=nil,nil,nil,nil end
   queues(s)
   for _,e in ipairs(s.nests) do
-    if not contacts.is_nest(e.nest) then bases.remove(s,e.id) end
+    if e.nest.valid then e.position={x=e.nest.position.x,y=e.nest.position.y} end
+  end
+  for _,e in ipairs(s.nests) do
+    if not contacts.is_nest(e.nest) then
+      local nest=heir(s,e)
+      if nest then renew(s,e,nest) else bases.remove(s,e.id) end
+    end
   end
   s.cleared={}
   for _,e in ipairs(s.nests) do
