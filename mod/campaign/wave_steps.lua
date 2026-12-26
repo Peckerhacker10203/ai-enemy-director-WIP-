@@ -290,8 +290,8 @@ function wave_steps.inside(wave,tick,leaves)
   return wave.inside~=nil
 end
 
--- The wave leaves on its current step, as a chain when it has melee and
--- ranged members, the first time with a head start of its support group.
+-- The wave leaves on its current step, as a chain when it has melee and ranged members, the first time, and later where
+-- it is safe, with a head start of its support group.
 function wave_steps.leave(wave,tick)
   local first=not wave.sent
   wave_steps.dispatched(wave)

@@ -7,37 +7,35 @@
 --   runners included, stays in the wave's own group, the front, which keeps
 --   every order of the wave and walks at its slowest member's pace. At most
 --   one support group per wave and 64 chains; a wave above that goes whole.
--- * Arriving together. The way runs from where the wave leaves through its
---   walks to the first thing it attacks, for a breach push its way through the passage.
---   The front's faster pace would bring it there alone, so the wave leaves
---   with a head start of its support group: the front first waits in stops
---   of at most 600 ticks, 2,400 in all, worked out from both paces and the
---   way. A front in the reach of a turret it knows does not wait, and one that is hit waits no
---   longer (wave_dig). It does not run at what it only sees. The support group walks the way to its stand-off before that first
---   target, and 2 tiles before the reach of a seen turret, or the hole of a
---   push, it waits until the front has entered it. One that is not slower
---   than the front walks no farther than the front stands. Where that ground
---   is blocked it takes none inside a seen reach the front has not entered,
+-- * Arriving together. The way runs from where the wave leaves through its walks to the first thing it attacks, for a
+--   breach push its way through the passage. The front enters the reach of a turret first. So the support group waits
+--   30 tiles before the first reach of a turret the wave knows, or the hole of a push, until the front is so near to
+--   it that it enters first, however much faster it walks. From then on, and at once where no such place lies more than
+--   30 tiles ahead, nothing holds it back. One that is faster than the front walks no farther than that stands, until
+--   it has entered the reach. Where that ground is blocked it takes none inside a known reach that begins farther on,
 --   but looks up to 32 tiles back along the way.
+-- * The head start. The front's faster pace would bring it to a far target alone. So as a wave is sent for the first
+--   time the front waits in stops of at most 600 ticks, 2,400 in all, worked out from both paces and the way to 2 tiles
+--   before the first reach or hole, else to the stand-off before the target. Later it waits only on a march, while it
+--   has hit nothing and no turret it knows is within 30 tiles beyond its reach: what is sent on to a further target
+--   stands among the player's buildings. A front in the reach of a turret it knows does not wait, and one that is hit waits no
+--   longer (wave_dig). It does not run at what it only sees.
 -- * One wave. The support group is no wave of its own: its units stay the
 --   wave's tracked members, so its slots, losses, sightings of a dead
 --   defense and the outcome are the wave's (wave_roster finds the wave of
 --   either group).
--- * Following. Every 120 ticks the support group gets its order again. Once
---   the front has its first target, that is the point on the approach that
---   lies the stand-off behind the front: the shortest range of the support
---   group's living members less 2 tiles, at most back at the start of the
---   approach. While the front fights (attacking_target or
---   attacking_distraction) it attacks the area there instead (radius the
---   stand-off, by_enemy). Where the straight walk to its place would bring it nearer to
---   the reach of a seen turret than 8 tiles and its spread, or than the place itself lies, and nearer than the
---   way of the wave does, its order is a leg to
---   the farthest corner of that way it can walk straight to, and the next one follows
---   there: the engine would lead it through the line by the shortest way, and alone it
---   would draw the first shot. On its walks it is as deaf as its front (wave_orders.walk_distraction). In a focus step
---   (5.2.14) it makes the same attack
---   once the front attacks the turret inside its reach, so the front still
---   arrives first, and keeps to it while the turret stands.
+-- * The same attack. Every 120 ticks the support group gets its order again. Once nothing holds it back it makes the
+--   attack of the front itself, while that still walks there: on the turret of a focus step (5.2.14), else the first
+--   attack the front has before it. It shoots from its own range, so it needs no place behind the front.
+-- * Following. Only while the front walks on to a further target, or hunts a player, the support group follows it: to
+--   the point on the approach that lies the stand-off behind the front, the shortest range of the support group's
+--   living members less 2 tiles, at most back at the start of the approach. While the front fights on such a walk
+--   (attacking_target or attacking_distraction) it attacks the area there instead (radius the stand-off, by_enemy).
+-- * Its own walk. Where the straight walk to its place would bring it nearer to the reach of a known turret than 8
+--   tiles and its spread, or than the place itself lies, and nearer than the way of the wave does, its order is a leg to the
+--   farthest corner of that way it can walk straight to, and the next one follows there: the engine would lead it
+--   through the line by the shortest way, and alone it would draw the first shot. On its walks it is as deaf as its
+--   front (wave_orders.walk_distraction).
 -- * An order that changes nothing is not given again: the same attack, an
 --   area within the 2 tiles of slack the stand-off leaves, a walk within its
 --   own radius.
@@ -48,9 +46,10 @@
 --   turrets in its range first.
 -- * Razing. Where the front takes one building after another the support group begins at the last of them (other_end).
 -- * Completions (5.2.2): each gives the next order in the same event: the one
---   that follows the front now, or, when that is the order just done or
---   failed, a stop of 60 ticks, before a reach only until the front enters
---   it (at least 15). A failed order is given again after the stop.
+--   that is due now, or, when that is the order just done or
+--   failed, a stop of 60 ticks, before a reach only until the front opens the way
+--   (at least 15). A failed order is given again after the stop. The engine ends an attack on an area
+--   after one round of blows: that is given again at once, at most every 15 ticks.
 -- * Out of a place without room. A group that has not moved yet is made in the middle of another one, where
 --   perhaps no body fits, and then all its orders may fail. So the first order that fails forms it
 --   anew where its largest have room (make_room), as the front does (wave_groups.failed).
@@ -63,7 +62,7 @@
 -- Shapes: wave.support={id=unique_id, group=, from=where the front last
 -- left for an attack, step=the last order given (a wave_orders step with
 -- aim=the point it was worked out for; nil once it failed), issued=its
--- command's type, followed=the last follow step's tick, failed=the tick an
+-- command's type, given=the tick it was given, followed=the last follow step's tick, failed=the tick an
 -- order last failed, or nil, passed=the last corner of the way it came to, moved=true from
 -- the new group a failed order made until an order succeeds, or nil}. A step of the wave
 -- with head=true is a stop
@@ -200,10 +199,11 @@ local function entries(wave,points,hole)
 end
 
 -- Where the support group waits for the front while that is on its way to its first target: 30 tiles before the
--- first reach, or the hole of a push, until the front is so near to it that it enters first, however much faster it walks. The
--- way's points and the length along it; and the ticks until the support group sets out. Nil when nothing holds the support group back. The front is looked for up to the end of its current walk only: one that left its way
--- may stand nearest to a stretch it has not begun, and its spitters would go there alone. A support group that is the faster one
--- walks no farther than the front stands until that has entered the reach.
+-- first reach, or the hole of a push, until the front is so near to it that it enters first, however much faster it
+-- walks. The way's points and the length along it; and the ticks until the support group sets out. Nil when nothing
+-- holds the support group back. The front is looked for up to the end of its current walk only: one that left its way
+-- may stand nearest to a stretch it has not begun, and its spitters would go there alone. A support group that is the
+-- faster one walks no farther than the front stands until that has entered the reach.
 local function gate(wave,ranged)
   local points,_,hole,leg=way(wave)
   if not points then return end
@@ -218,9 +218,9 @@ local function gate(wave,ranged)
   return {points=points,length=own>pace and walked or limit-GATE},(limit-ahead-walked)/pace
 end
 
--- What the support group razes while the front razes its focus (orders.left_standing): the building it is at, else the
--- last of the plan that stands and that no seen turret covers. The front begins at the other end, and what it is at falls
--- before the spitters are there: a group whose target is gone goes at what stands beside it, a wall as a rule.
+-- What the support group razes while the front razes its focus (orders.left_standing): the building it is at, else
+-- the last of the plan that stands and that no seen turret covers. The front begins at the other end, and what it is
+-- at falls before the spitters are there: a group whose target is gone goes at what stands beside it, a wall as a rule.
 local function other_end(wave)
   local running,seen,last=wave.support.step
   for i=#wave.steps,wave.step+1,-1 do
@@ -234,8 +234,8 @@ local function other_end(wave)
   return last or wave.focus
 end
 
--- What the front attacks now, or first once it has done its walk: the support group makes the same attack. Nil on a walk to a
--- further target, on which it follows the front, and for the hunt of a player.
+-- What the front attacks now, or first once it has done its walk: the support group makes the same attack. Nil on a
+-- walk to a further target, on which it follows the front, and for the hunt of a player.
 local function attack_of(wave)
   local focus=wave.focus
   if focus then
@@ -445,9 +445,9 @@ function chain.split(s,wave,tick)
   return wave.support
 end
 
--- The front's head start stops, before the wave's current step: what the
--- support group needs longer than the front to 2 tiles before the first reach or hole that the front enters, else to its
--- stand-off before the first target, less what the front waits anyway.
+-- The front's head start stops, before the wave's current step: what the support group needs longer than the front to
+-- 2 tiles before the first reach or hole that the front enters, else to its stand-off before the first target, less
+-- what the front waits anyway.
 local function head_start(wave)
   local ranged=units_in(wave,wave.support.group)
   local points,stops,hole=way(wave)
@@ -471,8 +471,9 @@ function chain.turn(s,wave,tick)
   chain.follow(s,wave,tick)
 end
 
--- Whether a wave that was sent before, on a march, may still wait for its support group: it has hit nothing yet, and no
--- turret it knows is within 30 tiles. One that goes on to another target stands among the player's buildings.
+-- Whether a wave that was sent before, on a march, may still wait for its support group: it has hit nothing yet, and
+-- no turret it knows is within 30 tiles beyond its reach. One that goes on to another target stands among the player's
+-- buildings.
 local function waits_for(wave)
   if wave.struck then return false end
   for _,t in ipairs(order.seen(storage.fed_combat,wave)) do
@@ -481,8 +482,8 @@ local function waits_for(wave)
   return true
 end
 
--- The wave leaves for an attack on its current step, the first time it is sent or a later one: as a chain when it can,
--- and a chain with its head start, for which it waits only where it is safe (waits_for). True when it split.
+-- The wave leaves for an attack on its current step, the first time it is sent or a later one: as a chain when it
+-- can, and a chain with its head start, a later time only where it is safe (waits_for). True when it split.
 function chain.depart(s,wave,tick,first)
   local formed=chain.split(s,wave,tick)
   if not wave.support then return false end
