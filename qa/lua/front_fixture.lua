@@ -28,7 +28,7 @@ return function()
   loads('gun-turret',6)
   prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}},mod_data={['fed-turret-priors']=priors}}
   -- The values Factorio 2.0.77 and 2.1.25 report.
-  defines={compound_command={return_last=2},command={attack=1,go_to_location=2,compound=3,group=4,attack_area=5,wander=6,build_base=7,flee=8,stop=9},
+  defines={compound_command={return_last=2},moving_state={stale=0,moving=1,adaptive=2,stuck=3},command={attack=1,go_to_location=2,compound=3,group=4,attack_area=5,wander=6,build_base=7,flee=8,stop=9},
     distraction={none=0,by_enemy=1,by_anything=3,by_damage=4},entity_status={working=1}}
   storage={fed_generation=1,fed_link={roles={operation='ready',tactic='ready'},session='s',world='w',
     seq=0,pending={},host_port=10}}
