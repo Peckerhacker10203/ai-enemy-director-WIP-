@@ -118,27 +118,12 @@ local function model_enabled(options)
   return options and options.enabled and not options.reference and not game.simulation
 end
 
--- With a large factory: what waves and trips have to do in the ticks between the parts of a slot (update).
-local function between(event)
-  local options=map_rules.get()
-  if options.recruitment~="free-units" or game.simulation then return end
-  local step,decides=work.wave_step(event.tick),work.decide_step(event.tick)
-  if step then work.count('follow_steps',waves.turn(event.tick,step)) end
-  local trips=work.trip_step(event.tick)
-  if options.reference or not (decides or trips) then return end
-  local rules=budget.rules(options)
-  rules.model_missions=true
-  if decides then waves.decide(event.tick,budget.wave_rules(storage.fed_director,rules,event.tick),decides)
-  else missions.update(engagements.state(),event.tick,rules) end
-end
-
 on_event(defines.events.on_tick,function(event)
   local options=map_rules.get()
   if not (options and options.enabled) then return end
   local before=storage.fed_link.status
   if model_enabled(options) then session.tick(event.tick) end
   adaptation.work(event.tick)
-  if event.tick%5>0 and work.crowded() then work.run(between,event) end
   if before~=storage.fed_link.status or event.tick%120==0 then sync_players() end
 end)
 
@@ -501,9 +486,26 @@ local function update(event)
   end
   if booked and not options.reference then session.booked(id,count,event.tick) end
 end
+-- With a large factory: what waves and trips have to do in the ticks between the parts of a slot (update).
+local function between(event)
+  local options=map_rules.get()
+  if not options or not options.enabled or options.recruitment~="free-units" or game.simulation then return end
+  local step,decides=work.wave_step(event.tick),work.decide_step(event.tick)
+  if step then work.count('follow_steps',waves.turn(event.tick,step)) end
+  local trips=work.trip_step(event.tick)
+  if options.reference or not (decides or trips) then return end
+  local rules=budget.rules(options)
+  rules.model_missions=true
+  if decides then waves.decide(event.tick,budget.wave_rules(storage.fed_director,rules,event.tick),decides)
+  else missions.update(engagements.state(),event.tick,rules) end
+end
+
 script.on_nth_tick(15, function(event) work.run(update,event) end)
 script.on_nth_tick(5, function(event)
   if event.tick%15>0 and work.crowded() then work.run(update,event) end
+end)
+script.on_nth_tick(1, function(event)
+  if event.tick%5>0 and work.crowded() then work.run(between,event) end
 end)
 
 remote.add_interface("factorio-enemy-director", admin_commands.interface{

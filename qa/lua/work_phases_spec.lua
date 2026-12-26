@@ -66,7 +66,7 @@ local function run(to,between)
     game.tick=tick
     if tick%15==0 then nth[15]{tick=tick} end
     if tick%5==0 then nth[5]{tick=tick} end
-    if between then handlers.on_tick{tick=tick} end
+    if between then nth[1]{tick=tick} end
   end
 end
 -- Records the ticks at which the module's function is called.
