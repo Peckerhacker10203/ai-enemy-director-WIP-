@@ -57,6 +57,8 @@ local RAILS={}
 for _,kind in ipairs(contacts.rails) do RAILS[kind]=true end
 -- The search for ground.
 local LEG_SEARCH=roster.ground_search
+-- So long after its centre came through a hole a push still brings the rest of the front in.
+local TRAIL_TICKS=600
 
 local function dist(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2) end
 
@@ -367,13 +369,28 @@ function orders.gone(step,wave)
   return step.type=='attack' and not seen_turret.find(step.target_id,step)
 end
 
+-- More than a fifth of the front is still before the hole through which its push leads it in, up to 600 ticks after its
+-- centre came through. With an attack on one thing behind the line each of them would look for its own way there, and tear
+-- at the wall beside the hole.
+local function trails(wave,push,tick)
+  local hole=wave.inside
+  if not hole or tick-hole.tick>TRAIL_TICKS then return false end
+  local p,q=hole.position,push.destination
+  local units,out=wave.group.members,0
+  for _,unit in ipairs(units) do
+    if (unit.position.x-p.x)*(q.x-p.x)+(unit.position.y-p.y)*(q.y-p.y)<=0 then out=out+1 end
+  end
+  return 5*out>#units
+end
+
 -- The step that has lost what the wave is on its way to, nil while that stands: a widening at a turret it
 -- knows to be dead, however far it has come, and an attack on one it still tears its way in to. A strike at no building
--- (blind) has done its work once the wave is in the factory.
+-- (blind) has done its work once the wave is in the factory, and the most of its front with it (trails).
 function orders.fallen(wave,tick)
   local i,last=wave.step,wave.steps[#wave.steps]
   if last and last.gun then return dead(wave,last.gun) and #wave.steps or nil end
-  if wave.steps[i] and wave.steps[i].blind and order.within(storage.fed_combat,wave,tick) then return i+1 end
+  local push=wave.steps[i]
+  if push and push.blind and order.within(storage.fed_combat,wave,tick) and not trails(wave,push,tick) then return i+1 end
   while wave.steps[i] and wave.steps[i].dig do i=i+1 end
   local step=wave.steps[i]
   return i>wave.step and step~=nil and step.type=='attack' and dead(wave,step.target_id) and i or nil

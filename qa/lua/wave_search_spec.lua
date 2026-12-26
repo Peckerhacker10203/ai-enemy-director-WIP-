@@ -276,6 +276,15 @@ do
   assert(not orders.fallen(wave,tick),'it leaves its push before it is in')
   move(wave,20,0)
   wave.inside={position={x=0,y=0},tick=tick,slots=wave.slots}
+  -- Its centre is in, and more than a fifth of its front still queues before the hole: it pushes on, for 600 ticks at most.
+  local members=wave.group.members
+  local rest=math.floor(#members/5)
+  for i=1,rest+1 do members[i].position={x=-6,y=3} end
+  assert(#members>=5 and not orders.fallen(wave,tick+600),'it goes on while its front still comes through the hole')
+  assert(orders.fallen(wave,tick+601),'it pushes for ever for those who do not come')
+  members[1].position={x=6,y=3}
+  assert(orders.fallen(wave,tick+60),'a few who are late hold the whole wave')
+  move(wave,20,0)
   tick=tick+60
   game.tick=tick
   waves.poll(tick,{})
