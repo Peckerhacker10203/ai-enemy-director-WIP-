@@ -249,6 +249,11 @@ on_event(defines.events.on_entity_damaged, function(event)
   if not o or not o.enabled or o.recruitment~="free-units" or game.simulation then return end
   local victim=event.entity
   if victim.surface.name~="nauvis" or victim.type=="unit" and unnoticed(victim,event.cause) then return end
+-- A hit that takes nothing is not told of: a line of flame turrets bathes its own walls in fire, dozens of such hits in
+-- each tick, and for every one the game makes five objects that Lua clears away later, thousands of them at once.
+for i=#damage_filters,1,-1 do
+  table.insert(damage_filters,i+1,{filter='final-damage-amount',comparison='>',value=0,mode='and'})
+end
   local s=storage.fed_combat
   if not o.reference then
     engagements.battle_damage(event)

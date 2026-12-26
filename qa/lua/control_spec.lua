@@ -657,6 +657,13 @@ do
     if row.filter=='turret' then for _,kind in ipairs(require('compat.weapons').turrets) do told[kind]=true end end
   end
   for _,kind in ipairs(require('compat.weapons').targets) do assert(told[kind],'no event tells of a hit on a '..kind) end
+  -- But of none that takes nothing, as the fire of its own turrets on a wall: every row has that condition beside it.
+  local rows=filters.on_entity_damaged
+  for i=1,#rows,2 do
+    local harm=rows[i+1]
+    assert(rows[i].mode~='and' and harm and harm.filter=='final-damage-amount' and harm.mode=='and' and harm.comparison=='>' and harm.value==0,
+      'a hit without damage is told of for row '..i)
+  end
 end
 print('PASS hits of bought units in a wave pause the budget, those of native units and nest defenders do not')
 
