@@ -596,7 +596,7 @@ local function spawn_mix(nest)
     local price=units.role(d.unit) and units.price(d.unit)
     local w=price and (nightmare or not (row and row.nightmare)) and spawn_weight(d.spawn_points,evolution) or 0
     local top=nightmare and units.nightmare[d.unit]
-    if top and not listed[top] and units.price(top)>=price then
+    if top and price and not listed[top] and units.price(top)>=price then
       local moved=nightmare_nests.moved(w,spawn_weight(d.spawn_points,1),evolution)
       add(d.unit,w-moved)
       add(top,moved)
@@ -752,12 +752,13 @@ function brood.hatched_by(id)
 end
 
 -- Starts an assault clutch at the nest: up to count units of the nest's own
--- spawn, with dear all of them the dearest one, no more than the brood room holds
+-- spawn, with dear all of them the dearest one, in no more than the given slots, though always one of them,
+-- no more than the brood room holds
 -- and can hatch by the given tick, and the most of them the main bank pays
 -- at their fed-roles prices, for no more than the given credits when a limit is given. The
 -- bank pays at once; each egg keeps its price.
 -- Returns the clutch size, its due tick, its units and its cost.
-function brood.start_assault(nest,count,tick,rules,id,nursery,by,limit,dear)
+function brood.start_assault(nest,count,tick,rules,id,nursery,by,limit,dear,most_slots)
   local s=state(tick)
   s.assault_jobs=s.assault_jobs or {}
   local director=storage.fed_director
@@ -768,12 +769,12 @@ function brood.start_assault(nest,count,tick,rules,id,nursery,by,limit,dear)
   for n=count,1,-1 do
     local list=split(mix,n)
     if not list then return 0 end
-    local prices,cost={},0
+    local prices,cost,slots={},0,0
     for i,name in ipairs(list) do
       prices[i]=units.price(name)
-      cost=cost+prices[i]
+      cost,slots=cost+prices[i],slots+units.slots(name)
     end
-    if cost<=(limit or cost) and budget.spend_brood(director,cost,tick,rules) then
+    if (n==1 or not most_slots or slots<=most_slots) and cost<=(limit or cost) and budget.spend_brood(director,cost,tick,rules) then
       local due=tick+math.ceil(n*each)
       s.spent=s.spent+cost
       s.assault_jobs[nest.unit_number]={nest=nest,units=list,prices=prices,remaining=n,due=due,expires=due+1800,assault=id}
@@ -895,8 +896,8 @@ local function rehome(s,id,record,tick,looks)
 end
 
 local function prune(s,ids,tick,looks)
-  for _,id in ipairs(ids) do
   local away=strays.waiting()
+  for _,id in ipairs(ids) do
     local record=s.stock[id]
     if not record.unit.valid then forget(s,id,record)
     elseif record.unit.force==game.forces.enemy and not away[id] then

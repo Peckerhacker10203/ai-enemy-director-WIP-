@@ -230,7 +230,7 @@ walk=function(raw,trigger,shot,depth,times)
     for _,delivery in ipairs(list(item.action_delivery)) do
       effects(raw,delivery.target_effects,shot,depth,times)
       for _,effect in ipairs(list(delivery.source_effects)) do
-        if SETS_DOWN[effect.type] and effect.entity_name then sets_down(raw,effect.entity_name,shot,depth,times) end
+        if SETS_DOWN[effect.type] and effect.entity_name and not shot.landing then sets_down(raw,effect.entity_name,shot,depth,times) end
       end
       local carrier=CARRIERS[delivery.type]
       local name=carrier and delivery[NAMES[delivery.type]]

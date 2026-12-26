@@ -15,10 +15,12 @@
 -- * Size: how many points of the scale it reaches by health, 1 to 5. What it resists of small hits goes by it (resistance).
 -- * Giants: one that by itself is tougher than a biter of the Nightmare tier at 90 percent hatches from its nest, but no clutch
 --   buys it.
--- * Slots: its size in a group as the engine counts it.
+-- * Slots: its size in a group as the engine counts it, or by its health where that is more: as many as a biter of the
+--   Nightmare tier takes for each time its health, rounded up, and at most HEALTH_SLOTS. Mods leave giants at 1, and a wave
+--   of the usual size would be many times as strong.
 local species={}
 
-local REACHES=6
+local REACHES,HEALTH_SLOTS=6,10
 
 local function on_scale(points,field,value)
   if value<=points[1][field] then return points[1].price end
@@ -35,6 +37,14 @@ function species.price(points,health,per_second)
   if per_second then field,value="strength",health*per_second end
   return math.floor(on_scale(points,field,value)+.5)
 end
+
+-- The slots of an animal: its own size, and its health. scale: role_prototypes.scale.
+function species.slots(scale,own,health)
+  return math.max(own,math.min(HEALTH_SLOTS,math.ceil(health*scale.slots/scale.melee[#scale.melee].health)))
+end
+
+-- Whether no clutch buys an animal of the health.
+function species.giant(scale,health) return health>10*scale.melee[#scale.melee].health end
 
 -- The damage a second of the hits, nil without any.
 function species.per_second(hits,cooldown)
@@ -84,11 +94,6 @@ function species.most_resisted(name)
   return health<=nightmare and 100 or math.max(0,math.floor(100-10*health/nightmare))
 end
 
-local function giant(health)
-  local points=data.scale.melee
-  return health>10*points[#points].health
-end
-
 local function read(name)
   local proto=prototypes.entity[name]
   local cost=proto and proto.type=="unit" and proto.absorptions_to_join_attack
@@ -98,8 +103,9 @@ local function read(name)
   local role=(attack.type=="stream" or attack.range>=REACHES) and "ranged" or "melee"
   local points,hits=data.scale[role],row.hits or {}
   local per_second=species.per_second(hits,attack.cooldown)
-  return {role=role,size=size(points,health),slots=shows_settings and proto.ai_settings.size_in_group or row.slots or 1,
-    price=not giant(health) and species.price(points,health,per_second) or nil,
+  local own=shows_settings and proto.ai_settings.size_in_group or row.slots or 1
+  return {role=role,size=size(points,health),slots=species.slots(data.scale,own,health),
+    price=not species.giant(data.scale,health) and species.price(points,health,per_second) or nil,
     attack={hits=hits,cooldown=attack.cooldown},known=per_second~=nil}
 end
 

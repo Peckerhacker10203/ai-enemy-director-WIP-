@@ -124,7 +124,10 @@ do
   behemoth.price,storage.fed_director.credits=7,80
   _,_,eggs=brood.start_assault(nest,8,16000,rules,5,nil,99999)
   assert(count(eggs,"behemoth-biter")==8,"weaker animals took the place of behemoths: "..table.concat(eggs,","))
-  behemoth.price,storage.fed_brood.assault_jobs=5,{}
+  -- Or a giant, which no clutch holds, and nobody takes its place.
+  behemoth.price,storage.fed_brood.assault_jobs=nil,{}
+  assert(shares()=="","a giant of the game's own name in a clutch: "..shares())
+  behemoth.price=5
   nest.prototype.result_units[2]={unit="fed-biter-5",spawn_points={{evolution_factor=0.9,weight=0.1}}}
   storage.fed_director.credits=80
   _,_,eggs=brood.start_assault(nest,8,16000,rules,5,nil,99999)
@@ -161,9 +164,6 @@ do
   assert(storage.fed_director.credits==94 and storage.fed_director.brood_spent==6 and storage.fed_brood.spent==6,"the price did not come back")
 end
 
--- The order of pairs is no contract: animals get their orders by unit number, scouts
--- whose walk home failed as well as fighters whose group ended.
-do
 -- An animal that waits for its recall to a wave is no fighter whose group ended: it is not sent home, also when its nest falls.
 do
   reset()
@@ -185,6 +185,26 @@ do
     "an animal of a wave was sent home")
 end
 
+-- A clutch takes no more slots than it is given, but always one animal.
+do
+  reset()
+  storage.fed_brood=nil
+  step(0)
+  local units_of=prototypes.mod_data["fed-roles"].data.units
+  units_of["big-biter"].slots=10
+  local spawn_of=nest.prototype.result_units
+  nest.prototype.result_units={{unit="big-biter",spawn_points={{evolution_factor=0,weight=.2}}},{unit="medium-biter",spawn_points={{evolution_factor=0,weight=.8}}}}
+  local n,_,list=brood.start_assault(nest,8,0,rules,1,nil,99999,nil,nil,15)
+  assert(n==6 and count(list,"big-biter")==1,"15 slots hold "..table.concat(list,","))
+  storage.fed_brood.assault_jobs={}
+  nest.prototype.result_units={{unit="big-biter",spawn_points={{evolution_factor=0,weight=1}}}}
+  assert(brood.start_assault(nest,8,0,rules,1,nil,99999,nil,nil,4)==1,"an animal larger than the gap never comes")
+  units_of["big-biter"].slots,nest.prototype.result_units=2,spawn_of
+end
+
+-- The order of pairs is no contract: animals get their orders by unit number, scouts
+-- whose walk home failed as well as fighters whose group ended.
+do
   local ascending=pairs
   dofile("qa/lua/descending_pairs.lua")
   reset()

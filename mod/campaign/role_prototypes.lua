@@ -190,7 +190,8 @@ end
 -- The fed-roles mod-data (plan, Shared interfaces): the scouts, the biters and the spitters
 -- as the final data stage built them.
 -- A unit without size_in_group fills the engine's default 1 slot. strikes: what their attacks deal (turret_priors). An
--- animal that another mod changed costs what it is worth now; as the game made them that is the price of the role table.
+-- animal that another mod changed costs what it is worth now, a giant has no price, and one with more health takes more slots
+-- (compat.species); as the game made them that is the price of the role table and the size the game gives them.
 -- scale: generator.scale.
 local WAYS={biter="melee",spitter="ranged"}
 function generator.catalog(raw,strikes,scale)
@@ -200,10 +201,13 @@ function generator.catalog(raw,strikes,scale)
       local name=roles.name(role,tier)
       local unit=name and raw.unit[name]
       if unit then
-        local worth=WAYS[role] and species.price(scale[WAYS[role]],unit.max_health,
-          species.per_second(strikes[name],unit.attack_parameters.cooldown))
-        units[name]={role=role,tier=tier,chassis=roles.chassis(role),
-          slots=unit.ai_settings and unit.ai_settings.size_in_group or 1,price=worth or roles.price(role,tier),
+        local slots,price=unit.ai_settings and unit.ai_settings.size_in_group or 1,roles.price(role,tier)
+        if WAYS[role] then
+          slots=species.slots(scale,slots,unit.max_health)
+          price=not species.giant(scale,unit.max_health) and species.price(scale[WAYS[role]],unit.max_health,
+            species.per_second(strikes[name],unit.attack_parameters.cooldown)) or nil
+        end
+        units[name]={role=role,tier=tier,chassis=roles.chassis(role),slots=slots,price=price,
           evolution=roles.UNLOCK[tier],nightmare=tier==5,range=unit.attack_parameters.range}
       end
     end
@@ -211,9 +215,10 @@ function generator.catalog(raw,strikes,scale)
   return {units=units}
 end
 -- What the animals of the game are worth, for those of other mods (compat.species): by how they fight the five tiers of the
--- role table, {health=, strength=health times damage a second, price=}.
+-- role table, {health=, strength=health times damage a second, price=}. slots: what the biter of the Nightmare tier takes in a
+-- group on this engine, as the game made its parent.
 function generator.scale()
-  local scale={}
+  local scale={slots=mods.base:match("^2%.0%.") and 1 or 3}
   for role,way in pairs(WAYS) do
     scale[way]={}
     for tier=1,5 do

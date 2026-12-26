@@ -34,6 +34,9 @@ local ANIMALS={
   animal("leviathan",18000,bite(450),60,{ai_settings={size_in_group=4}}),
   animal("titan",50000,bite(240),45),
   animal("edge",45000,bite(240),45),
+  animal("herd",6000,bite(150),35),
+  animal("colossus",90000,bite(240),45,{ai_settings={size_in_group=14}}),
+  animal("smoker",100,{type="direct",action_delivery={type="instant",source_effects={type="create-smoke",entity_name="haze"}}},60),
   animal("frost-spitter",200,nil,1,{attack_parameters=spitting("frost-stream",15,200,36)}),
   animal("thrower",375,bite(30),35,{attack_parameters={type="projectile",range=6,cooldown=35,ammo_type={action=bite(30)}}}),
   animal("sprayer",200,nil,1,{attack_parameters=spitting("frost-stream",4,200,36)}),
@@ -89,6 +92,7 @@ local function load(engine,hatching,change)
   raw.stream["frost-stream"]={particle_spawn_interval=1,particle_spawn_timeout=6,initial_action={bite(1,"cold"),bite(1,"cold")}}
   raw.ammo={round={name="round",ammo_category="bullet",ammo_type={action=bite(5)}}}
   raw["ammo-turret"]={gun={name="gun",flags={"player-creation"},attack_parameters={cooldown=6,range=18,ammo_category="bullet"}}}
+  raw["smoke-with-trigger"]={haze={name="haze",duration=60,action_cooldown=10,action=bite(50)}}
   raw["damage-type"].cold={type="damage-type",name="cold"}
   for _,unit in ipairs(ANIMALS) do raw.unit[unit.name]=table.deepcopy(unit) end
   for name,spawner in pairs(NESTS) do
@@ -118,9 +122,13 @@ for _,engine in ipairs{"2.0","2.1"} do
     check(name,"melee",tier==4 and 5 or tier,tier,engine=="2.0" and 1 or ({1,1,2,3})[tier],"")
   end
   check("snapper","melee",2,2,1,"")
-  check("leviathan","melee",10,5,4,", harder than all of the game's")
-  check("titan","melee",nil,5,1,", a giant")
-  check("edge","melee",11,5,1,", as tough as the toughest")
+  -- By its health 18,000 / 4,500 times the slots of the Nightmare biter, which are 1 on 2.0 and 3 on 2.1, and 10 at most.
+  check("leviathan","melee",10,5,engine=="2.0" and 4 or 10,", harder than all of the game's")
+  check("titan","melee",nil,5,10,", a giant")
+  check("edge","melee",11,5,10,", as tough as the toughest")
+  check("herd","melee",7,5,engine=="2.0" and 2 or 4,", a little tougher than the Nightmare biter")
+  check("colossus","melee",nil,5,14,", which its mod made larger than its health does")
+  check("smoker","melee",2,2,1,", whose cloud at its own place is not read")
   check("frost-spitter","ranged",3,3,1,", its stream read")
   check("thrower","ranged",4,3,1,", ranged by its reach")
   check("sprayer","ranged",3,3,1,", ranged by its stream")
@@ -136,6 +144,7 @@ for _,engine in ipairs{"2.0","2.1"} do
   same(frost.attack.hits[1].type..frost.attack.hits[1].amount,"cold36",engine.." a hit of it")
   same(frost.known,true,engine.." a stream that was read")
   same(#species.of("burster").attack.hits,0,engine.." hits nobody can read")
+  same(species.of("smoker").known,false,engine.." the damage of a cloud")
   same(species.of("burster").known,false,engine.." a damage nobody can read")
   -- Nests by what they are.
   for name,is in pairs{["biter-spawner"]=true,["spitter-spawner"]=true,["snapper-nest"]=true,["mixed-nest"]=true,["spore-nest"]=false,
@@ -167,6 +176,13 @@ do
   -- The stronger behemoths keep their place, the spitters give half of theirs.
   same(#spawners["biter-spawner"].result_units,4,"units of the biter nest")
   same(#spawners["spitter-spawner"].result_units,6,"units of the spitter nest")
+  same(units.slots("behemoth-biter"),10,"slots of a behemoth of 20,000 health")
+  same(units.slots("big-biter"),2,"slots of a big biter of 500 health")
+  same(units.slots("behemoth-spitter"),3,"slots of a behemoth spitter as the game made it")
+  -- A giant under a name of the game is one all the same.
+  raw,units=load("2.1","nightmare",function(raw) raw.unit["behemoth-biter"].max_health=46000 end)
+  same(units.price("behemoth-biter"),nil,"a behemoth of 46,000 health")
+  same(#raw["unit-spawner"]["biter-spawner"].result_units,4,"units of its nest")
 end
 print("PASS changed animals of the game and the hatching setting")
 
