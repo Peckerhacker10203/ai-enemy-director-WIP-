@@ -21,7 +21,8 @@ f.map.get_pollution=function() return 1 end
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 local registered=0
 script.register_on_object_destroyed=function() registered=registered+1 return registered end
-prototypes.mod_data={['fed-turret-priors']=f.priors,['fed-roles']={data={units={
+-- Behemoths of a mod that explode.
+prototypes.mod_data={['fed-species']={data={units={['behemoth-biter']={explodes=true}}}},['fed-turret-priors']=f.priors,['fed-roles']={data={units={
   ['fed-far-spitter-1']={role='far',tier=1,chassis='spitter',slots=1},
   ['fed-far-spitter-3']={role='far',tier=3,chassis='spitter',slots=1},
   ['fed-far-spitter-4']={role='far',tier=4,chassis='spitter',slots=1},
@@ -32,7 +33,7 @@ prototypes.mod_data={['fed-turret-priors']=f.priors,['fed-roles']={data={units={
 local function damage(amount,kind)
   return {{type='direct',action_delivery={{type='instant',target_effects={{type='damage',damage={amount=amount,type=kind}}}}}}}
 end
-for _,name in ipairs{'medium-biter','big-biter','medium-spitter','big-spitter','small-spitter'} do prototypes.entity[name]=prototypes.entity[name] or prototypes.entity['small-biter'] end
+for _,name in ipairs{'medium-biter','big-biter','behemoth-biter','medium-spitter','big-spitter','small-spitter'} do prototypes.entity[name]=prototypes.entity[name] or prototypes.entity['small-biter'] end
 prototypes.entity['gun-turret']={name='gun-turret',type='ammo-turret',get_max_health=function() return 480 end,
   attack_parameters={cooldown=6,damage_modifier=1,ammo_categories={'bullet'},range=18,min_range=0,turn_range=1}}
 
@@ -137,11 +138,12 @@ f.map.create_unit_group=function(q)
   made[#made+1]=g
   return g
 end
-local function mixed(x,y,melee,spitters,artillery)
+local function mixed(x,y,melee,spitters,artillery,exploding)
   local list={}
   for _=1,melee do list[#list+1]=unit('small-biter',x,y) end
   for _=1,spitters do list[#list+1]=unit('small-spitter',x,y) end
   for _=1,artillery or 0 do list[#list+1]=unit('fed-far-spitter-1',x,y) end
+  for _=1,exploding or 0 do list[#list+1]=unit('behemoth-biter',x,y) end
   return group_of(list,x,y)
 end
 local function move(g,x,y)
@@ -211,11 +213,11 @@ local function count(t) return table_size(t) end
 -- at the card at 200,0, under a turret at 190,0 whose reach is 18: the front
 -- walks to the staging point, then attacks the turret while it stands, then
 -- the area at the card.
-local function sent(standing,melee,spitters,artillery)
+local function sent(standing,melee,spitters,artillery,exploding)
   reset()
   book({{id=50,name='assembling-machine-1',kind='assembling-machine',position={x=200,y=0},seen=0,purpose_rank=3}},
     {turret(10,190,0,standing)})
-  local g=mixed(5,0,melee or 8,spitters or 3,artillery or 1)
+  local g=mixed(5,0,melee or 8,spitters or 3,artillery or 1,exploding)
   local wave=gathered(g,0)
   arrive(g,300)
   assert(wave.phase=='dispatched' and near(wave.staging.x,160),'the wave did not go from 160,0')
@@ -920,6 +922,83 @@ do
   assert(wave.phase=='home' and not wave.support)
 end
 print('PASS the support group razes a building with the front, and goes on with it')
+
+-- Animals that explode (compat.species) are the front alone, and the other melee keep away with the support group. Once they
+-- are gone the rest is a chain of its own.
+do
+  local function names(group)
+    local n={}
+    for _,u in ipairs(group.members) do n[u.name]=(n[u.name] or 0)+1 end
+    return (n['behemoth-biter'] or 0)..' '..(n['small-biter'] or 0)..' '..(n['small-spitter'] or 0)
+  end
+  local function groups(melee,spitters,exploding)
+    local wave,g,support=sent(true,melee,spitters,0,exploding)
+    return names(g)..' | '..(support and names(support) or 'none'),wave,g,support
+  end
+  for _,case in ipairs{{8,3,1,'1 8 0 | 0 0 3'},{8,3,2,'2 0 0 | 0 8 3'},{10,0,2,'2 0 0 | 0 10 0'},{0,3,9,'9 0 0 | 0 0 3'},{0,0,12,'12 0 0 | none'}} do
+    local got=groups(case[1],case[2],case[3])
+    assert(got==case[4],case[1]..' melee, '..case[2]..' spitters and '..case[3]..' that explode: '..got)
+  end
+  -- Melee behind them follow 12 tiles off, spitters among them by their own range.
+  for _,case in ipairs{{0,12},{3,11}} do
+    local _,wave,g,support=groups(10,case[1],2)
+    wave.steps={{type='go_to',destination={x=260,y=0},radius=8,distraction='none'},{type='attack_area',destination={x=300,y=0},radius=16,distraction='by_enemy'}}
+    wave.step,wave.focus=1,nil
+    wave.support.from={x=160,y=0}
+    move(g,250)
+    g.state=G.attacking_target
+    wave.support.missed=wave.steps[1]
+    chain.follow(wave_registry.state(),wave,400)
+    assert(support.command.type==C.attack_area and support.command.radius==case[2],case[1]..' spitters: '..support.command.radius..' tiles off')
+  end
+  -- They wait until the exploding ones are in the reach of the first turret, or 12 tiles before what they attack where none is
+  -- known. A chain without such animals sets out with its front.
+  local function goes(exploding,known,from,front,pace)
+    local _,wave,g,support=groups(8,3,exploding)
+    arrive(g,310)
+    if not known then
+      base.book.defenses,wave.notes.defenses={},{}
+      wave.steps[wave.step]={type='attack_area',destination={x=200,y=0},radius=16,distraction='by_enemy'}
+      wave.focus=nil
+    end
+    wave.support.from={x=from,y=0}
+    for _,u in ipairs(g.members) do u.prototype=setmetatable({speed=pace},{__index=u.prototype}) end
+    move(g,front)
+    move(support,from)
+    g.state,wave.support.step,support.command=G.moving,nil,nil
+    chain.follow(wave_registry.state(),wave,400)
+    local c=support.command
+    return c.type==C.stop and 'stays' or c.type==C.go_to_location and 'to '..c.destination.x or 'attacks'
+  end
+  for _,row in ipairs{{0,true,160,162,'attacks'},{2,true,160,171,'stays'},{2,true,160,173,'attacks'},
+      {2,true,100,171,'to 142'},{2,true,100,173,'attacks'},{0,true,100,150,'attacks'},
+      -- Slower than the others, which do not overtake them.
+      {2,true,100,110,'to 110',.1},{2,true,100,171,'to 142',.1},{2,true,160,171,'stays',.1},{2,true,100,173,'attacks',.1},
+      {2,false,160,187,'stays'},{2,false,160,189,'attacks'},{2,false,100,187,'to 158'},{0,false,160,162,'attacks'}} do
+    local got=goes(row[1],row[2],row[3],row[4],row[6])
+    assert(got==row[5],row[1]..' that explode, '..(row[2] and 'a known gun' or 'no known gun')..', from '..row[3]..', front at '..row[4]..': '..got)
+  end
+  local _,wave,g,support=groups(8,3,2)
+  arrive(g,310)
+  for _,u in ipairs{table.unpack(g.members)} do die(u,400) end
+  waves.poll(405,{})
+  assert(names(wave.group)=='0 8 0' and wave.support and names(wave.support.group)=='0 0 3' and count(wave.members)==11,
+    'the rest is no chain once the exploding ones are gone')
+  assert(wave.group.command and wave.support.group.command and wave_registry.state().groups[wave.support.id]==wave.id
+    and wave_registry.state().groups[wave.group.unique_id]==wave.id,'a group of it has no order, or its wave is unknown')
+  -- One that goes home as they die does not split.
+  _,wave,g=groups(8,3,2)
+  arrive(g,310)
+  book({})
+  wave.steps,wave.step={{type='attack',target_id=999,name='gun-turret',position={x=190,y=0},surface='nauvis'}},1
+  for _,u in ipairs{table.unpack(g.members)} do die(u,400) end
+  waves.poll(405,{})
+  assert(wave.phase=='home' and not wave.support and #wave.group.members==11,'a wave on its way home is split')
+  _,wave,g=groups(8,3,2)
+  wave_steps.walk_home(wave,320)
+  assert(not wave.support and #wave.group.members==13,'the way home is walked apart')
+end
+print('PASS exploding animals go first, and the others keep away from them')
 
 -- The next focused turret: the support group's attack goes over to it.
 do

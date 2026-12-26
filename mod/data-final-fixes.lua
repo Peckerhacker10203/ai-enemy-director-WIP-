@@ -14,7 +14,7 @@ data:extend{
   {type="mod-data",name="fed-nauvis-counter-supply",data=require("campaign.brood_catalog").build(data.raw,loads)},
   {type="mod-data",name="fed-roles",data=roles},
   -- The animals of other mods, as far as a script cannot read them.
-  {type="mod-data",name="fed-species",data=species.build(data.raw,strikes,scale)},
+  {type="mod-data",name="fed-species",data=species.build(data.raw,strikes,scale,turret_priors.exploding(data.raw,strikes))},
   {type="mod-data",name="fed-damage-types",data=require("campaign.damage_types").build(data.raw,loads)},
   -- What turrets fire, their magazines, the kinds that fire at no unit and the fences, for the target
   -- order's estimates (5.2.14).

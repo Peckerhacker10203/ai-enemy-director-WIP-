@@ -1,4 +1,4 @@
--- A mod nobody made, with enemies of its own: two nests, five animals, a spawner that owns nobody and a turret of the enemy.
+-- A mod nobody made, with enemies of its own: two nests, six animals, a spawner that owns nobody and a turret of the enemy.
 local function copy(kind,from,name,fields)
   local p=table.deepcopy(data.raw[kind][from])
   p.name=name
@@ -16,6 +16,14 @@ copy('unit','big-spitter','qa-lobber',{max_health=250})
 -- What it does to a building nobody can read: it only bursts as it dies.
 copy('unit','medium-biter','qa-burster',{max_health=100,dying_trigger_effect={type='nested-result',action={type='area',radius=3,
   action_delivery={type='instant',target_effects={{type='damage',damage={amount=40,type='explosion'}}}}}}}).attack_parameters.ammo_type.action=bite(8)
+-- It blows itself up beside what it attacks, and harms everybody around, its own side too.
+local function blast(radius,amount,force)
+  return {type='area',radius=radius,force=force,action_delivery=bite(amount).action_delivery}
+end
+data:extend{{type='projectile',name='qa-charge',flags={'not-on-map'},acceleration=0,direction_only=true,
+  final_action={blast(2,1000,'same'),blast(8,100),blast(4,300)}}}
+copy('unit','medium-biter','qa-blaster',{max_health=1000}).attack_parameters.ammo_type={category='melee',target_type='direction',
+  action={type='direct',action_delivery={type='projectile',projectile='qa-charge',starting_speed=1,max_range=0}}}
 copy('unit','behemoth-biter','qa-giant',{max_health=60000,ai_settings=slots(4)})
 copy('unit','small-biter','qa-mute',{max_health=30}).attack_parameters.ammo_type.action={type='direct',action_delivery={type='instant',
   target_effects={{type='create-explosion',entity_name='explosion-hit'}}}}

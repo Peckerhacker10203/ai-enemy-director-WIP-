@@ -135,8 +135,9 @@ local function particles(stream,cooldown)
 end
 
 -- What the walk finds of a shot: its hits, how many times each of them hits (times), and whether it heals, slows, hurts in a way nobody
--- can read (unread), or was not read to the end (uncertain); and the types of its stray damage.
-local function new_shot(cooldown,targets) return {hits={},times={},visited={},cooldown=cooldown,prey=targets,stray={}} end
+-- can read (unread), or was not read to the end (uncertain); the types of its stray damage; how much it deals to its own side (own) and to
+-- everybody around where it lands (around).
+local function new_shot(cooldown,targets) return {hits={},times={},visited={},cooldown=cooldown,prey=targets,stray={},own=0,around=0} end
 
 -- The hits the walk found since there were so many do not tell where the turret aimed.
 local function strays(shot,since)
@@ -176,6 +177,13 @@ local function fire_times(cooldown)
     local grows=(fire.damage_multiplier_increase_per_added_fuel or 0)>(fire.damage_multiplier_decrease_per_tick or 0)*cooldown
     return math.min(cooldown,fire.initial_lifetime or 300)*(grows and fire.maximum_damage_multiplier or 1)
   end
+end
+
+-- The damage of the hits of the shot since there were so many.
+local function dealt(shot,since)
+  local sum=0
+  for i=since+1,#shot.hits do sum=sum+shot.hits[i].amount end
+  return sum
 end
 
 local walk
@@ -248,6 +256,10 @@ walk=function(raw,trigger,shot,depth,times)
       elseif delivery.type~='instant' and delivery.type~='chain' then shot.uncertain=true end
     end
     own.heals=own.heals or shot.heals
+    if item.type=='area' then
+      if OWN[item.force] then own.own=own.own+dealt(shot,0)
+      elseif shot==own then own.around=own.around+dealt(own,before) end
+    end
     shot=own
     if item.type=='area' and item.target_entities~=false then strays(shot,before) end
   end
@@ -504,12 +516,18 @@ function priors.loads(raw)
   return loads
 end
 
+-- An animal hits buildings, so it may aim at every kind of target.
+local function building_targets(raw)
+  local targets={common=true,['ground-unit']=true}
+  for name in pairs(raw['trigger-target-type'] or {}) do targets[name]=true end
+  return targets
+end
+
 -- What an attack of each animal deals as it lands, by name: {{amount, type}}, with its damage modifier.
 -- An animal spits once in a while and does not keep a fire burning as a turret does, so the puddles, clouds and stickers that it
--- leaves are not counted. It hits buildings, so it may aim at every kind of target.
+-- leaves are not counted.
 function priors.strikes(raw)
-  local targets,strikes={common=true,['ground-unit']=true},{}
-  for name in pairs(raw['trigger-target-type'] or {}) do targets[name]=true end
+  local targets,strikes=building_targets(raw),{}
   for name,unit in pairs(raw.unit or {}) do
     local a=unit.attack_parameters
     if a and a.ammo_type and a.cooldown and a.cooldown>0 then
@@ -518,6 +536,26 @@ function priors.strikes(raw)
     end
   end
   return strikes
+end
+
+-- The animals that explode, by name: those whose attack kills them with what it does to their own side around them, and those
+-- whose death deals more around them than their attack does as it lands.
+function priors.exploding(raw,strikes)
+  local targets,found=building_targets(raw),{}
+  for name,unit in pairs(raw.unit or {}) do
+    local a,bite=unit.attack_parameters,0
+    for _,row in ipairs(strikes[name] or {}) do bite=bite+row.amount end
+    local blow=a and a.ammo_type and shot_of(raw,a.ammo_type,a.cooldown,targets,1,true)
+    local death=new_shot(60,targets)
+    death.landing=true
+    effects(raw,unit.dying_trigger_effect,death,0,1)
+    for _,explosion in ipairs(list(unit.dying_explosion)) do
+      local proto=(raw.explosion or {})[explosion.name or explosion]
+      walk(raw,proto and proto.created_effect,death,0,1)
+    end
+    if blow and blow.own*(a.damage_modifier or 1)>=(unit.max_health or 10) or death.around>bite then found[name]=true end
+  end
+  return found
 end
 
 return priors

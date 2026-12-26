@@ -125,6 +125,8 @@ function wave_groups.settle(wave,tick)
       else orders.take_over(wave) end
       wave_steps.advance(wave,tick)
     end)
+    -- Those who stayed behind exploding animals are melee and ranged: they go on as a chain of their own.
+    if SENT[wave.phase] and chain.split(wave_registry.state(),wave,tick) then wave_registry.recount(wave) end
   elseif skipped then wave_steps.advance(wave,tick) end
   return true
 end

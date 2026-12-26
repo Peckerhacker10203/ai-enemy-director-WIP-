@@ -43,6 +43,14 @@ local ANIMALS={
   animal("mite",3,bite(2),60),
   animal("late",200,bite(40),80,{late_slots=5}),
   animal("burster",100,{type="direct",action_delivery={type="instant",target_effects={type="create-entity",entity_name="burst"}}},60),
+  -- What explodes: by its attack, which harms its own side around it, or by its death.
+  animal("blaster",1000,{type="direct",action_delivery={type="projectile",projectile="pellet"}},10),
+  animal("prodder",1000,{type="area",radius=2,force="same",action_delivery=bite(999).action_delivery},10),
+  animal("popper",75,bite(16),35,{dying_explosion="blast"}),
+  animal("popper-listed",75,bite(16),35,{dying_explosion={{name="blood"},{name="blast"}}}),
+  animal("avenger",75,bite(16),35,{dying_trigger_effect={type="nested-result",action={type="area",radius=3,force="enemy",action_delivery=bite(17).action_delivery}}}),
+  animal("sputterer",75,bite(16),35,{dying_trigger_effect={type="nested-result",action={type="area",radius=3,action_delivery=bite(16).action_delivery}}}),
+  animal("bleeder",75,bite(16),35,{dying_explosion="blood",dying_trigger_effect={type="damage",damage={type="physical",amount=99}}}),
   animal("swimmer",50,bite(15),35,{collision_mask={layers={is_object=true,train=true}}}),
   animal("flyer",50,bite(15),35,{collision_mask={layers={}}}),
   animal("spore-eater",100,bite(15),26,{absorptions_to_join_attack={pollution=0,spores=2}}),
@@ -92,6 +100,11 @@ local function load(engine,hatching,change)
   raw.stream["frost-stream"]={particle_spawn_interval=1,particle_spawn_timeout=6,initial_action={bite(1,"cold"),bite(1,"cold")}}
   raw.ammo={round={name="round",ammo_category="bullet",ammo_type={action=bite(5)}}}
   raw["ammo-turret"]={gun={name="gun",flags={"player-creation"},attack_parameters={cooldown=6,range=18,ammo_category="bullet"}}}
+  raw.projectile=raw.projectile or {}
+  raw.projectile.pellet={final_action={{type="area",radius=2,force="same",action_delivery=bite(1000).action_delivery},
+    {type="area",radius=9,action_delivery=bite(400,"explosion").action_delivery}}}
+  raw.explosion={blood={name="blood"},blast={name="blast",created_effect={type="direct",action_delivery={type="instant",target_effects={
+    {type="nested-result",action={type="area",radius=3,action_delivery=bite(140,"explosion").action_delivery}},{type="create-entity",entity_name="blood"}}}}}}
   raw["smoke-with-trigger"]={haze={name="haze",duration=60,action_cooldown=10,action=bite(50)}}
   raw["damage-type"].cold={type="damage-type",name="cold"}
   for _,unit in ipairs(ANIMALS) do raw.unit[unit.name]=table.deepcopy(unit) end
@@ -146,6 +159,10 @@ for _,engine in ipairs{"2.0","2.1"} do
   same(#species.of("burster").attack.hits,0,engine.." hits nobody can read")
   same(species.of("smoker").known,false,engine.." the damage of a cloud")
   same(species.of("burster").known,false,engine.." a damage nobody can read")
+  for name,explodes in pairs{blaster=true,prodder=false,popper=true,["popper-listed"]=true,avenger=true,sputterer=false,bleeder=false,
+      snapper=false,burster=false,["small-biter"]=false,["behemoth-spitter"]=false,nothing=false} do
+    same(species.explodes(name),explodes,engine.." "..name.." explodes")
+  end
   -- Nests by what they are.
   for name,is in pairs{["biter-spawner"]=true,["spitter-spawner"]=true,["snapper-nest"]=true,["mixed-nest"]=true,["spore-nest"]=false,
       helper=false,["pet-nest"]=false,empty=false,lost=false,snapper=false,nothing=false} do
