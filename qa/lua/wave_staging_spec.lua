@@ -515,7 +515,8 @@ do
       g=complete(g,tick,'fail')
       tick=tick+60
       if i<3 then
-        complete(g,tick)
+        -- Before the guns the first try comes at once.
+        if g.command.type==defines.command.stop then complete(g,tick) end
         assert(g.command.type~=defines.command.stop,'the failed order was not given again')
         tick=tick+60
       end

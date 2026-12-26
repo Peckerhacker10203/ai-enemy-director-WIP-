@@ -14,6 +14,7 @@ local wave_trail=require('campaign.wave_trail')
 local cycle=require('campaign.wave_cycle')
 local brood=require('campaign.brood')
 local roster=require('campaign.wave_roster')
+local chain=require('campaign.wave_chain')
 local wave_log=require('campaign.wave_log')
 local wave_registry=require('campaign.wave_registry')
 local wave_steps=require('campaign.wave_steps')
@@ -130,14 +131,14 @@ function wave_completion.give_up(wave,tick)
 end
 
 -- A failed order waits as a stop until command_retry allows its re-issue; after
--- the second re-issue failed the wave gives it up.
+-- the second re-issue failed the wave gives it up. In sight of the guns nobody waits for the first one: it comes at once.
 function wave_completion.recover(wave,tick)
   local outcome=retry.update(wave,tick,function()
     local step=wave.steps[wave.step]
     if not step or orders.gone(step,wave) then return false end
     wave_steps.give(wave,step,tick)
     return true
-  end)
+  end,chain.before_guns(wave))
   if outcome=='exhausted' then return wave_completion.give_up(wave,tick) end
   if outcome=='reissued' then return end
   wave.waiting=true

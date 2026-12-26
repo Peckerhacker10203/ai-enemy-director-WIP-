@@ -2065,7 +2065,6 @@ do
   assert(digging(wave.group) and wave.phase=='home','a wave on its way home stands before a wall')
   local completion=require('campaign.wave_completion')
   completion.failed(wave,400)
-  completion.recover(wave,460)
   completion.failed(wave,470)
   assert(wave.phase=='home' and wave.group.valid,'a wall it cannot tear down ends its way home')
   -- A group that walks needs a hole of three tiles.
@@ -2432,11 +2431,12 @@ do
   -- The engine looks for the way of a group from where that was made, with the body of its largest member: where a
   -- smaller one stands close to a cliff there may be none for that, and every order fails. So a wave whose order
   -- failed goes on in a group made where one of its largest members stands, the nearest to the middle of all, and gets
-  -- the order again after its wait. Once for each order, on the way home as well, and where all are of one size, for
+  -- the order again after its wait, which it has where it knows of no guns. Once for each order, on the way home as well, and where all are of one size, for
   -- their middle may lie on the cliff; not for an attack that fails since its turret fell.
   for _,row in ipairs{{{[1]=true,[6]=true},6},{{[4]=true,[5]=true},4},{{[8]=true},8},{{},4},{{[6]=true},nil,true},{{[6]=true},6,nil,true}} do
     local large,at,fallen,home=row[1],row[2],row[3],row[4]
     wave,g,support=marching(true,8,8,0)
+    base.book.defenses={}
     if home then wave_steps.release(wave,'stale') end
     local count=#g.members
     for i,u in ipairs(g.members) do
@@ -2466,6 +2466,7 @@ do
   -- orders at most, never two in one tick, and a wait after each failure.
   for _,home in ipairs{false,true} do
     wave,g=marching(true,8,8,0)
+    base.book.defenses={}
     if home then wave_steps.release(wave,'stale') end
     local before,failures,orders,tick,last,same=#made,0,0,400,nil,nil
     while waves.is_wave(wave.group) and failures<100 do

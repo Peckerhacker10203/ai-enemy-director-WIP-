@@ -71,16 +71,16 @@ function retry.pending(party)
 end
 
 -- Gives a failed order again through reissue(party) -> boolean, at least 60
--- ticks after the failure and at most twice. Returns "reissued", or
+-- ticks after the failure, with at_once the first time in that tick, and at most twice. Returns "reissued", or
 -- "exhausted" once when the order cannot be given again or failed after its
 -- second re-issue; the caller then decides the party's next step.
-function retry.update(party,tick,reissue)
+function retry.update(party,tick,reissue,at_once)
   local state=party.retry
   if not state then return end
   if not same_order(state,party) then party.retry=nil return end
   if not state.failed_at then return end
   if state.reissues>=REISSUES then party.retry=nil return 'exhausted' end
-  if tick-state.failed_at<SPACING then return end
+  if tick-state.failed_at<SPACING and not (at_once and state.reissues==0) then return end
   if not reissue(party) then party.retry=nil return 'exhausted' end
   state.failed_at,state.reissues=nil,state.reissues+1
   funnel.count('command_reissues',1,state.kind)

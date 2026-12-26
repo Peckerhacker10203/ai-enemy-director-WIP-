@@ -9,7 +9,8 @@ defines={
   distraction={none=0,by_enemy=1,by_anything=2,by_damage=3},
   compound_command={logical_and=0,logical_or=1,return_last=2},
   behavior_result={in_progress=0,fail=1,success=2,deleted=3},
-  group_state={gathering=0,moving=1,attacking_distraction=2,attacking_target=3,finished=4,pathfinding=5,wander_in_group=6}}
+  group_state={gathering=0,moving=1,attacking_distraction=2,attacking_target=3,finished=4,pathfinding=5,wander_in_group=6},
+  moving_state={stale=0,moving=1,adaptive=2,stuck=3}}
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 local registered=0
 script.register_on_object_destroyed=function(object)
@@ -180,6 +181,30 @@ do
   assert(waves.on_command_completed{unit_number=999,result=R.success,tick=310}==false,'an unknown group was handled')
 end
 print('PASS success advances, fail and deleted re-issue twice after 60 ticks, then the next step')
+
+-- Within 30 tiles beyond the reach of a turret that it knows, a wave whose order fails does not wait for the first try: it
+-- comes at once. The second waits, so that nothing runs in circles.
+do
+  for _,row in ipairs{{47,'near'},{49,'far'}} do
+    fresh()
+    local g=group(20)
+    local wave=wave_registry.register(g,1,0)
+    wave.phase,require('campaign.wave_notes').of(wave).defenses[1]='dispatched',{id=5,name='gun-turret',type='ammo-turret',position=at(row[1]),reach=18,seen=0}
+    wave.steps={{type='attack_area',destination=at(-120),radius=16,distraction='by_enemy'},walk(-180)}
+    wave_steps.advance(wave,0)
+    complete(g,'fail',100)
+    g=wave.group
+    assert(g.command.type==(row[2]=='near' and defines.command.attack_area or defines.command.stop),'the first try, '..row[2]..' from a gun')
+    if row[2]=='near' then
+      complete(g,'fail',101)
+      assert(wave.step==1 and g.command.type==defines.command.stop and g.command.ticks_to_wait==60,'the second try does not wait')
+      complete(g,'success',161)
+      complete(g,'fail',170)
+      assert(wave.step==2,'the third failure did not give the next step')
+    end
+  end
+end
+print('PASS before the guns the first try comes at once')
 
 -- Binding rule: every completion of every phase gives exactly one next order
 -- in the same call: the next step, a renewed hold, a re-issue wait, the way
