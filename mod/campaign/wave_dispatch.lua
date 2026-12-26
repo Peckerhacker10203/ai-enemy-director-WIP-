@@ -294,7 +294,8 @@ function wave_dispatch.tried(wave,tick,rules)
   local weighed=wave.weighed
   local n=(weighed.tried or 0)+1
   if weighed.fair or n>math.min(STAGING_TARGETS,#weighed.list) or not picks(wave,tick,rules) then return true end
-  weighed.tried=n
+  -- The list counts from the last turn at it: else it may grow old before the wave has started.
+  weighed.tried,weighed.tick=n,tick
   -- It still has no target.
   local before=wave.target
   if fair(wave,weighed.list[n],tick) then weighed.fair=n end
@@ -463,7 +464,7 @@ local function worked_out(wave,tick)
   local plan=strike_plan.of(wave)
   if not work.crowded() or wave.clutch or plan and plan.option or not (wave.target and wave.target.goal) or not bases.get(storage.fed_combat,wave.base)
       or wave_meeting.fellow(wave,HOLDING,MERGE_NEAR) then return true end
-  if not order.planned(wave,tick) then
+  if not order.planned(storage.fed_combat,wave,tick) then
     order.corridors(storage.fed_combat,wave,tick)
     return false
   end

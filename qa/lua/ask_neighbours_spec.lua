@@ -622,7 +622,8 @@ for want,guns in pairs{[2]={},[3]={gun(630,point(50,5))}} do
   repeat
     turns=turns+1
     lists=0
-    local done=targets.inquire(s,view,TICK+60*turns)
+    targets.inquire(s,view,TICK+60*turns)
+    local done=not view.asks
     assert(lists==1,'a turn works out '..lists..' lists')
     assert(done or turns<4)
   until done

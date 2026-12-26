@@ -377,16 +377,21 @@ end
 -- So many trips have their look in one update, every 15 ticks: each takes a millisecond of Lua where the line is long.
 -- With more of them out they take turns, and in that turn a trip looks for all it would look for in between (work.second).
 -- With a large factory none has its turn in phase 2, in which the planner drafts the next trips, and more have it in the
--- others, one in a tick (work.trip_step).
+-- others, one in a tick (work.trip_step): the first of these ticks chooses them all (s.trips), as one may end in its turn.
 local TRIPS,LARGE_TRIPS=3,4
 -- How many of the slots of a second before that of each phase are open to trips.
 local OPEN={[0]=0,1,2,2}
 
 -- The trips whose turn it is, by id.
-local function turn(ids,tick)
+local function turn(s,ids,tick)
   local most,slot,phase=TRIPS,math.floor(tick/15),work.phase(tick)
-  if work.crowded() then
-    if phase==2 then return {} end
+  local crowded,step=work.crowded(),work.trip_step(tick)
+  if crowded then
+    if phase==2 or not (step and ids[1]) then return {} end
+    if step>1 then
+      local id=s.trips and s.trips[step]
+      return s.missions[id] and {id} or {}
+    end
     most,slot=LARGE_TRIPS,math.floor(slot/4)*3+OPEN[phase]
   end
   local share=ids
@@ -395,7 +400,8 @@ local function turn(ids,tick)
     share={}
     for i=slot%round+1,#ids,round do share[#share+1]=ids[i] end
   end
-  return work.crowded() and {share[work.trip_step(tick)]} or share
+  s.trips=crowded and share or nil
+  return crowded and {share[1]} or share
 end
 
 function missions.update(s,tick,rules)
@@ -403,7 +409,7 @@ function missions.update(s,tick,rules)
   local ids=ordered.keys(s.missions)
   for _,id in ipairs(ids) do active[id]=true end
   -- Trips can compete for one goal in one tick: they move by id.
-  for _,id in ipairs(turn(ids,tick)) do
+  for _,id in ipairs(turn(s,ids,tick)) do
     local op=s.missions[id]
     local result
     local unit=op.scout

@@ -63,7 +63,6 @@ package.loaded['campaign.wave_targets']={known=function(_,id) return known[id] e
   inquire=function(_,party)
     asked=asked+1
     party.weighed={tick=game.tick,slots=party.slots,list={{goal=known[party.base].position,card=known[party.base],sector='s'}}}
-    return true
   end,
   kept=function(party,tick) return party.weighed and tick-party.weighed.tick<=300 and party.weighed.slots==party.slots and party.weighed.list end,
   refuses=function() return false end,
@@ -544,5 +543,14 @@ do
     end
     assert(table_size(looked)==10,'from slot '..first..' on '..table_size(looked)..' trips had a look in a second')
   end
+  -- One that ends in its turn takes none from the others of the slot.
+  storage.fed_work,s.missions,gone=nil,{},{}
+  work.crowd(true)
+  for id=1,4 do s.missions[id]={id=id,group={valid=false},scout={valid=false},spec={kind='scout'},cost=1,sector='s'} end
+  for tick=10,13 do
+    game.tick=tick
+    missions.update(s,tick,{})
+  end
+  assert(table.concat(gone,' ')=='1 2 3 4','the trips that had their turn: '..table.concat(gone,' '))
 end
 print('PASS trips take turns')

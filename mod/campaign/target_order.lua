@@ -806,26 +806,22 @@ local function repairs(wave)
   return table.concat(list,',')
 end
 
--- The wave's candidate corridors to its target, killable first by
--- what they cost: worked out again at once for another target or other
--- repair rates in its notes, and for a changed set of seen turrets once 120
--- ticks have passed. Second the view of the wave, if it was read for them.
-function order.corridors(s,wave,tick)
+-- Whether the corridors the wave holds are those to go by, however old they are: not for another target or other
+-- repair rates in its notes, and for a changed set of seen turrets only until 120 ticks have passed.
+function order.planned(s,wave,tick)
   local planned=wave.planned
-  local seen,repair=sightings(s,wave),repairs(wave)
-  if planned and planned.target==wave.target and planned.repair==repair
-      and (planned.seen==seen or tick-planned.tick<REPLAN) then
-    return planned.corridors
-  end
-  local list,view=plan(s,wave,tick)
-  wave.planned={tick=tick,target=wave.target,seen=seen,repair=repair,corridors=list}
-  return list,view
+  return planned~=nil and planned.target==wave.target and planned.repair==repairs(wave)
+    and (tick-planned.tick<REPLAN or planned.seen==sightings(s,wave))
 end
 
--- Whether the wave holds corridors to its target that a decision of now goes by, if nothing it knows has changed.
-function order.planned(wave,tick)
-  local planned=wave.planned
-  return planned~=nil and planned.target==wave.target and tick-planned.tick<REPLAN
+-- The wave's candidate corridors to its target, killable first by
+-- what they cost: those it holds (order.planned), else worked out anew.
+-- Second the view of the wave, if it was read for them.
+function order.corridors(s,wave,tick)
+  if order.planned(s,wave,tick) then return wave.planned.corridors end
+  local list,view=plan(s,wave,tick)
+  wave.planned={tick=tick,target=wave.target,seen=sightings(s,wave),repair=repairs(wave),corridors=list}
+  return list,view
 end
 
 -- The best approach and the best corridor through a weak point.
