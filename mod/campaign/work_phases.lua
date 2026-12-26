@@ -55,8 +55,9 @@ function work.phase(tick) return math.floor(tick/15)%4 end
 
 -- With a large factory (wave_budget, large_factory) dozens of waves and scouts and hundreds of bases want something
 -- worked out that takes several milliseconds: a way, a plan, a purchase, a draft of the missions. Then one of them has
--- its turn in a slot, and the others ask again in a later one. Whether a slot may take a turn is told by the
--- tick and the turns taken, never by a time.
+-- its turn in a tick, and the others ask again in a later one. Whether something may take a turn is told by the
+-- tick and the turns taken, never by a time. The looks at the waves and the trips, which every slot has many of, are
+-- spread over its ticks then (work.wave_step, work.trip_step).
 function work.crowd(large) state().crowded=large and true or nil end
 function work.crowded() return storage.fed_work~=nil and storage.fed_work.crowded==true end
 
@@ -75,6 +76,18 @@ function work.claim(tick,scheduled)
   end
   s.claimed=tick
   return true
+end
+
+-- With a large factory the first tick of a slot has the poll and the breaches, the sixth the work of the phase and the
+-- eleventh the trips and what the planner starts. Between them the waves have their steps, 1 to 8 (waves.turn), and the
+-- trips the rest of theirs, 2 to 4 (missions.update). Nil for a tick in which none has any.
+function work.wave_step(tick)
+  local t=tick%15
+  return (t>0 and t<5) and t or (t>5 and t<10) and t-1 or nil
+end
+function work.trip_step(tick)
+  local t=tick%15-9
+  return t>0 and t<5 and t or nil
 end
 
 -- At most limit of the ids (ascending), and the cursor for the next call.

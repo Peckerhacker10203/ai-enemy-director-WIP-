@@ -72,6 +72,10 @@ local STAYING,COMING,MERGE_NEAR=wave_meeting.staying,wave_meeting.coming,wave_me
 -- No completed order for 18,000 ticks makes a wave stale even while it fights.
 local STALE_CEILING=18000
 
+-- Then the waves have these turns one after another in the ticks between the slots (waves.turn), so that no tick bears the
+-- looks and plans of a dozen: PAIRS ticks with WATCHED/PAIRS watches each, and one for each full check.
+local PAIRS=6
+
 -- The corridors a wave weighed go: the version before may have chosen them by other rules.
 -- The one it walks stays its plan; that of 0.32 does not say which turrets it comes near.
 -- The clocks of its fight start anew.
@@ -287,6 +291,22 @@ local function turned(wave)
   return step~=nil and step.raze==true and step.serves~=nil
 end
 
+-- What every slot does with a wave that is out: over walls, under fire, and in a fight, for which it returns the follow
+-- steps it gave.
+local function watch_walls(wave,tick) if wave and wave.group.valid then wave_dig.watch(wave,tick) end end
+local function watch_fire(wave,tick) if wave and wave.group.valid then wave_march.watch(wave,tick) end end
+local function watch_fight(wave,tick)
+  if not (wave and wave.group.valid) then return 0 end
+  if roster.fights(wave.group) then
+    if not wave.engaged or tick-(wave.fought or 0)>wave_steps.lull_ticks then wave.engaged=tick end
+    wave.fought=tick
+  end
+  local why=(fights(wave,tick) or turned(wave)) and wave_watch.stuck(wave,tick)
+  if why then wave_watch.lift(wave,tick,why)
+  elseif wave.focus then return wave_watch.watch(wave,tick) end
+  return 0
+end
+
 -- Safety net, every 15-tick slot: every wave a member event marked, or whose group
 -- is gone, has its members settled, then at most 4 records
 -- round-robin by unique_id get the full check (with the scan and the
@@ -297,7 +317,8 @@ end
 -- under fire, and every focused wave's turret is watched. A marked wave stays
 -- in the round-robin, so every wave gets a full check within ceil(n/4) slots. Returns
 -- the number of distinct waves visited and the follow steps the watch gave.
--- With a large factory the watches over walls, fire and fights take turns, WATCHED waves in a slot.
+-- With a large factory the watches over walls, fire and fights take turns, WATCHED waves in a slot, and they and the full
+-- checks are only chosen here (s.turns): each has a tick of its own after it.
 function waves.poll(tick,rules)
   local s=wave_registry.state()
   local visited,n={},0
@@ -317,13 +338,14 @@ function waves.poll(tick,rules)
   for i,id in ipairs(ids) do
     if id>s.cursor then first=i break end
   end
+  local crowded,checks=work.crowded(),{}
   for i=0,math.min(rules.large_factory and CHECKED or BUDGET,#ids)-1 do
     local id=ids[(first-1+i)%#ids+1]
     s.cursor=id
     local wave=s.records[id]
     if wave then
       if not visited[id] then visited[id],n=true,n+1 end
-      check(wave,tick)
+      if crowded then checks[#checks+1]=id else check(wave,tick) end
     end
   end
   for _,id in ipairs(ids) do
@@ -342,30 +364,37 @@ function waves.poll(tick,rules)
   watched,s.watch_turn=work.share(ids,rules.large_factory and WATCHED or #ids,s.watch_turn or 0)
   local looks={}
   for _,id in ipairs(watched) do looks[id]=s.records[id] end
-  for _,id in ipairs(wave_dig.turns(looks)) do
-    local wave=s.records[id]
-    if wave and wave.group.valid then wave_dig.watch(wave,tick) end
+  local turns,followed=wave_dig.turns(looks),0
+  s.turns=crowded and {watch=turns,check=checks} or nil
+  if crowded then
+    wave_hunt.poll(ids,tick)
+    return n,followed
   end
-  for _,id in ipairs(watched) do
-    local wave=s.records[id]
-    if wave and wave.group.valid then wave_march.watch(wave,tick) end
-  end
+  -- A wave that ended in one of them has no record any more.
+  for _,id in ipairs(turns) do watch_walls(s.records[id],tick) end
+  for _,id in ipairs(watched) do watch_fire(s.records[id],tick) end
   wave_hunt.poll(ids,tick)
-  local followed=0
-  for _,id in ipairs(watched) do
-    -- A wave that ended there has no record any more.
-    local wave=s.records[id]
-    if wave and wave.group.valid then
-      if roster.fights(wave.group) then
-        if not wave.engaged or tick-(wave.fought or 0)>wave_steps.lull_ticks then wave.engaged=tick end
-        wave.fought=tick
-      end
-      local why=(fights(wave,tick) or turned(wave)) and wave_watch.stuck(wave,tick)
-      if why then wave_watch.lift(wave,tick,why)
-      elseif wave.focus then followed=followed+wave_watch.watch(wave,tick) end
+  for _,id in ipairs(watched) do followed=followed+watch_fight(s.records[id],tick) end
+  return n,followed
+end
+
+-- The waves whose turn it is in the step after the poll, 1 to PAIRS+CHECKED. Returns the follow steps their watches gave.
+function waves.turn(tick,step)
+  local s,followed=storage.fed_waves,0
+  local turns=s and s.turns
+  if not turns then return followed end
+  local each=WATCHED/PAIRS
+  for i=(step-1)*each+1,step*each do
+    local id=turns.watch[i]
+    if id then
+      watch_walls(s.records[id],tick)
+      watch_fire(s.records[id],tick)
+      followed=followed+watch_fight(s.records[id],tick)
     end
   end
-  return n,followed
+  local wave=s.records[turns.check[step-PAIRS]]
+  if wave then check(wave,tick) end
+  return followed
 end
 
 -- A wave that waits is held by a fight in which nobody hits anything: for 200 ticks no member hit or was hit.

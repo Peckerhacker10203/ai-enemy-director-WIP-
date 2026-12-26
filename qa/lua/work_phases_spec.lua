@@ -61,11 +61,12 @@ local function boot(reference)
   init()
   if not reference then storage.fed_link.roles={tactic='ready',operation='ready'} end
 end
-local function run(to)
+local function run(to,between)
   for tick=game.tick+1,to do
     game.tick=tick
     if tick%15==0 then nth[15]{tick=tick} end
     if tick%5==0 then nth[5]{tick=tick} end
+    if between then handlers.on_tick{tick=tick} end
   end
 end
 -- Records the ticks at which the module's function is called.
@@ -558,15 +559,49 @@ do
     record(calls,'bank','campaign.first_attack','update')
     record(calls,'land','field.factory_size','update')
     record(calls,'trips','field.missions','update')
-    run(120)
+    record(calls,'turns','campaign.waves','turn')
+    run(120,true)
     local rows={}
-    for _,label in ipairs{'poll','decide','brood','send','bank','land','trips'} do rows[#rows+1]=label..' '..table.concat(calls[label],' ') end
+    for _,label in ipairs{'poll','decide','brood','send','bank','land','trips','turns'} do rows[#rows+1]=label..' '..table.concat(calls[label],' ') end
     return table.concat(rows,', ')
   end
   local small,large=ticks(30),ticks(3000)
-  assert(small=='poll 75 90 105 120, decide 90, brood 120, send 75, bank 120, land 75 90 105 120, trips 75 90 105 120',small)
-  assert(large=='poll 75 90 105 120, decide 95, brood 65, send 80, bank 120, land 65 80 95 110, trips 70 85 100 115',large)
-  print('PASS a large factory spreads the work of a slot over three ticks')
+  assert(small=='poll 75 90 105 120, decide 90, brood 120, send 75, bank 120, land 75 90 105 120, trips 75 90 105 120, turns ',small)
+  assert(large=='poll 75 90 105 120, decide 95, brood 65, send 80, bank 120, land 65 80 95 110, '
+    ..'trips 70 71 72 73 85 86 87 88 100 101 102 103 115 116 117 118, '
+    ..'turns 61 62 63 64 66 67 68 69 76 77 78 79 81 82 83 84 91 92 93 94 96 97 98 99 106 107 108 109 111 112 113 114',large)
+  print('PASS a large factory spreads the work of a slot over its ticks')
+end
+
+-- The poll only chooses the waves then: two have their watches in each tick after it, one its full check in the last two,
+-- and all that were chosen have had them before the next poll. With a small factory the poll does all of it.
+do
+  local work=require('campaign.work_phases')
+  local function looks(large)
+    boot()
+    local waves,dig,march,notes=require('campaign.waves'),require('campaign.wave_dig'),require('campaign.wave_march'),require('campaign.wave_notes')
+    for id=1,14 do wave(700+id,100*id) end
+    work=require('campaign.work_phases')
+    work.crowd(large)
+    local log={}
+    local function note(module,name,label)
+      local real=module[name]
+      module[name]=function(...) log[game.tick]=(log[game.tick] or '')..label return real(...) end
+    end
+    note(dig,'watch','d') note(march,'watch','m') note(notes,'observe','c')
+    local rows={}
+    waves.poll(game.tick,{large_factory=large or nil})
+    for step=1,14 do
+      game.tick=game.tick+1
+      if work.wave_step(game.tick) then waves.turn(game.tick,work.wave_step(game.tick)) end
+    end
+    for tick=0,14 do rows[#rows+1]=log[tick] or '-' end
+    return table.concat(rows,' ')
+  end
+  local small,large=looks(false),looks(true)
+  assert(small:find('^c+d+m+ %- %- ') and select(2,small:gsub('c',''))==4 and select(2,small:gsub('d',''))==14,small)
+  assert(large=='- dmdm dmdm dmdm dmdm - dmdm dmdm c c - - - - -',large)
+  print('PASS a large factory gives each wave a tick of its own')
 end
 
 -- With a large factory a trip has its look of each second whichever phase its turn comes in, and else in phase 2.

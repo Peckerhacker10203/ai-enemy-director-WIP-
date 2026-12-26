@@ -376,7 +376,8 @@ end
 
 -- So many trips have their look in one update, every 15 ticks: each takes a millisecond of Lua where the line is long.
 -- With more of them out they take turns, and in that turn a trip looks for all it would look for in between (work.second).
--- With a large factory none has its turn in phase 2, in which the planner drafts the next trips, and more have it in the others.
+-- With a large factory none has its turn in phase 2, in which the planner drafts the next trips, and more have it in the
+-- others, one in a tick (work.trip_step).
 local TRIPS,LARGE_TRIPS=3,4
 -- How many of the slots of a second before that of each phase are open to trips.
 local OPEN={[0]=0,1,2,2}
@@ -388,10 +389,13 @@ local function turn(ids,tick)
     if phase==2 then return {} end
     most,slot=LARGE_TRIPS,math.floor(slot/4)*3+OPEN[phase]
   end
-  if #ids<=most then return ids end
-  local round,share=math.ceil(#ids/most),{}
-  for i=slot%round+1,#ids,round do share[#share+1]=ids[i] end
-  return share
+  local share=ids
+  if #ids>most then
+    local round=math.ceil(#ids/most)
+    share={}
+    for i=slot%round+1,#ids,round do share[#share+1]=ids[i] end
+  end
+  return work.crowded() and {share[work.trip_step(tick)]} or share
 end
 
 function missions.update(s,tick,rules)

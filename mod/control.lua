@@ -118,12 +118,26 @@ local function model_enabled(options)
   return options and options.enabled and not options.reference and not game.simulation
 end
 
+-- With a large factory: what waves and trips have to do in the ticks between the parts of a slot (update).
+local function between(event)
+  local options=map_rules.get()
+  if options.recruitment~="free-units" or game.simulation then return end
+  local step=work.wave_step(event.tick)
+  if step then work.count('follow_steps',waves.turn(event.tick,step)) end
+  if work.trip_step(event.tick) and not options.reference then
+    local rules=budget.rules(options)
+    rules.model_missions=true
+    missions.update(engagements.state(),event.tick,rules)
+  end
+end
+
 on_event(defines.events.on_tick,function(event)
   local options=map_rules.get()
   if not (options and options.enabled) then return end
   local before=storage.fed_link.status
   if model_enabled(options) then session.tick(event.tick) end
   adaptation.work(event.tick)
+  if event.tick%5>0 and work.crowded() then work.run(between,event) end
   if before~=storage.fed_link.status or event.tick%120==0 then sync_players() end
 end)
 
@@ -353,7 +367,8 @@ local FRONT_LOOKS = 32
 
 -- One 15-tick slot: the polls of every slot, and the 60-tick work of its
 -- phase (campaign.work_phases). With a large factory that work follows the polls of the waves after 5 ticks, and the
--- trips after 10, so that no tick bears more than one of them.
+-- trips after 10, so that no tick bears more than one of them, and the ticks between have the turns of single waves and
+-- trips (between).
 local function update(event)
   local part=event.tick%15/5
   local crowded=work.crowded()
