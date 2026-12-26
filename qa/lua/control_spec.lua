@@ -28,7 +28,7 @@ local surface = {name='nauvis',index=1,count_tiles_filtered=function() return 0 
   get_tile=function() return {name='grass-1',collides_with=function() return false end} end,
   is_chunk_generated=function() return true end,find_non_colliding_position=function(_,p) return {x=p.x,y=p.y} end}
 prototypes={entity={['small-biter']={collision_mask={layers={player=true}}},['laserfence-beam']={collision_mask={layers={player=true}}}},
-  mod_data={['fed-turret-priors']={data={fences={'laserfence-beam'}}}},
+  get_entity_filtered=function() return {} end,mod_data={['fed-turret-priors']={data={fences={'laserfence-beam'}}}},
   item={['gun-turret']={place_result={name='gun-turret'}}},
   get_recipe_filtered=function() return {['gun-turret']={products={{type='item',name='gun-turret'}}}} end}
 prototypes.entity['gun-turret']={type='ammo-turret'}

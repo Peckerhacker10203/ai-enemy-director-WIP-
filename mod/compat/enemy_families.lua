@@ -47,6 +47,25 @@ function families.nests(raw)
   return nests
 end
 
+-- What other mods add, for the support report: their nests by name, and for each animal of those what it is to the Director.
+function families.foreign()
+  local list={nests={},animals={}}
+  for name,proto in pairs(prototypes.get_entity_filtered{{filter="type",type="unit-spawner"}}) do
+    if not OWN[name] and families.is_nest(name) then
+      list.nests[#list.nests+1]=name
+      for _,entry in ipairs(proto.result_units) do
+        local row=units.foreign(entry.unit)
+        if row then
+          list.animals[entry.unit]=row.role..", size "..row.size..", slots "..row.slots..", "
+            ..(row.price and "price "..row.price or "a giant")..(row.known and "" or ", damage unknown")
+        end
+      end
+    end
+  end
+  table.sort(list.nests)
+  return list.nests[1] and list or nil
+end
+
 -- For the manual turret action: what descends from a unit. The Nightmare tier descends from the behemoths.
 function families.targets()
   local present={}

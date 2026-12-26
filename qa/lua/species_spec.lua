@@ -44,7 +44,7 @@ local ANIMALS={
   animal("flyer",50,bite(15),35,{collision_mask={layers={}}}),
   animal("spore-eater",100,bite(15),26,{absorptions_to_join_attack={pollution=0,spores=2}}),
   animal("pet",100,bite(15),26,{absorptions_to_join_attack=false})}
-local NESTS={["snapper-nest"]=nest({"snapper","leviathan"},10),["mixed-nest"]=nest({"pet","snapper"},1),
+local NESTS={["snapper-nest"]=nest({"snapper","leviathan","burster"},10),["mixed-nest"]=nest({"pet","snapper"},1),
   ["spore-nest"]=nest({"spore-eater"},2),["helper"]=nest({"snapper"},0),["pet-nest"]=nest({"pet"},7),
   ["empty"]=nest({},7),["lost"]=nest({"gone"},7)}
 
@@ -66,7 +66,12 @@ local function runtime(raw,engine)
     for i,row in ipairs(s.result_units) do units[i]={unit=row.unit or row[1],spawn_points={{evolution_factor=0,weight=.3}}} end
     entity[name]={name=name,type="unit-spawner",max_count_of_owned_units=s.max_count_of_owned_units,result_units=units}
   end
-  prototypes={entity=entity,mod_data=raw["mod-data"]}
+  prototypes={entity=entity,mod_data=raw["mod-data"],get_entity_filtered=function(filters)
+    assert(#filters==1 and filters[1].type=="unit-spawner")
+    local found={}
+    for name,p in pairs(entity) do if p.type=="unit-spawner" then found[name]=p end end
+    return found
+  end}
 end
 
 local function load(engine,hatching,change)
@@ -137,6 +142,13 @@ for _,engine in ipairs{"2.0","2.1"} do
       helper=false,["pet-nest"]=false,empty=false,lost=false,snapper=false,nothing=false} do
     same(families.is_nest(name),is,engine.." "..name.." is a nest")
   end
+  -- The support report lists what other mods add, and nothing without any.
+  local foreign=families.foreign()
+  same(table.concat(foreign.nests," "),"mixed-nest snapper-nest",engine.." foreign nests")
+  same(foreign.animals.snapper,"melee, size 2, slots 1, price 2",engine.." a foreign animal")
+  same(foreign.animals.burster,"melee, size 2, slots 1, price 2, damage unknown",engine.." an animal nobody can read")
+  same(foreign.animals.titan,nil,engine.." an animal of no nest")
+  same(foreign.animals.pet,nil,engine.." an animal that joins no attack")
 end
 print("PASS nests by property, and animals by what they are worth")
 

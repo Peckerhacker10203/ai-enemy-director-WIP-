@@ -4,6 +4,7 @@ local compatibility=require('compat.rules')
 local weapons=require('compat.weapons')
 local defences=require('compat.defences')
 local priorities=require('compat.turret_priorities')
+local families=require('compat.enemy_families')
 local technology=require('campaign.brood_technology')
 local adaptation=require('campaign.adaptation')
 local resistance=require('campaign.resistance')
@@ -533,6 +534,7 @@ remote.add_interface("factorio-enemy-director", admin_commands.interface{
     if profile then
       result.compatibility={signature=profile.signature,profiles=profile.profiles}
     end
+    result.foreign_enemies=families.foreign()
     result.recent_decisions=storage.fed_recent_decisions
     result.raid_reviews=storage.fed_combat and storage.fed_combat.raid_reviews
     result.recruitment_flow=storage.fed_combat and storage.fed_combat.recruitment_flow

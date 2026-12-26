@@ -73,6 +73,7 @@ function diagnostics.export(player)
     report.adaptation=status.adaptation
     report.campaign_orders=storage.fed_campaign_orders
     report.compatibility=status.compatibility
+    report.foreign_enemies=status.foreign_enemies
     report.recent_decisions=status.recent_decisions
     report.planner_reviews=status.raid_reviews
     report.recruitment_flow=status.recruitment_flow
