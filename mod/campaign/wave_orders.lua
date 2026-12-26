@@ -472,7 +472,8 @@ end
 
 -- The steps that take the place of an attack on an area in which the wave tears at walls: for
 -- a strike the attacks on what stands at its goal, for any other the attack on the turret it
--- was given for. None once the wave is there and sees nothing of the kind; before that, and for any
+-- was given for. None once one of the wave is there, or of its support group, and nobody sees anything of the kind: a
+-- front that tears at walls all over the place may keep its centre far from there for good. Before that, and for any
 -- other step, the step itself.
 function orders.instead(s,wave,step)
   local area=last_of(step)
@@ -483,7 +484,10 @@ function orders.instead(s,wave,step)
       if contacts.on_spot(t.position,area.destination) then steps=attacks_on(wave,{{card=t}},step.plan) end
     end
   end
-  if steps[1] or dist(wave.group.position,area.destination)<=ATTACK_RADIUS then return steps end
+  if steps[1] then return steps end
+  for _,unit in ipairs(roster.units(wave)) do
+    if dist(unit.position,area.destination)<=ATTACK_RADIUS then return {} end
+  end
   return {step}
 end
 

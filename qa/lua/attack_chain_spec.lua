@@ -2281,6 +2281,13 @@ do
   hit(g.members[1],77,'wall',910)
   fights(wave,915,915)
   assert(wave.group.command.destination.x==260 and #wave.steps==1,'a strike at nothing goes on at the walls')
+  -- So it is when only its support group is there, and the front tears at walls far off.
+  wave,g,support=striking(160)
+  table.insert(wave.steps,orders.strike_at(wave,{x=260,y=0}))
+  move(support,190)
+  hit(g.members[1],77,'wall',910)
+  fights(wave,915,915)
+  assert(wave.group.command.destination.x==260 and #wave.steps==1,'a front far off tears at walls for a goal where nothing stands')
   -- An attack on the area of a turret becomes one on the turret.
   wave,g=striking(180)
   local gun=gun_at(200,4)
