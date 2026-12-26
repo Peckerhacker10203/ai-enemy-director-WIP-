@@ -50,14 +50,12 @@ function priorities.tidy()
   for _,surface in pairs(game.surfaces) do
     for _,turret in ipairs(surface.find_entities_filtered{type=kinds}) do
       local entries=turret.priority_targets
-      local present,twice={},{}
+      local present={}
       for slot=1,#entries>1 and not by_circuit(turret) and last_slot(turret,#entries) or 0 do
         local target=turret.get_priority_target(slot)
-        if target and present[target.name] then twice[#twice+1]=slot
+        if target and present[target.name] then turret.set_priority_target(slot,nil)
         elseif target then present[target.name]=true end
       end
-      -- From the end on: the engine shortens a list that loses its last entry.
-      for i=#twice,1,-1 do turret.set_priority_target(twice[i],nil) end
     end
   end
 end

@@ -80,7 +80,7 @@ local function units_of(wave)
   return counted(names),count
 end
 
--- The adapted units of the wave by what they resist, as "physical 90", "laser+physical 80" or "all 75".
+-- The marked units of the wave by what they resist, as "physical 90", "laser+physical 80" or "all 75".
 local function adapted_of(wave)
   local list
   for _,unit in pairs(wave.members) do

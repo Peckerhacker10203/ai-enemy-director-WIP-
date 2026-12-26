@@ -45,9 +45,11 @@ function resistances_tab.update(content,view)
       elements.put(head.word,'enabled',on)
     end
     local field=rows[field_name(setting)]
-    if field~=view.typing then elements.put(field,'text',tostring(options.resistances[setting.difficulty][setting.types])) end
+    local percent=options.resistances[setting.difficulty][setting.types]
+    if field~=view.typing then elements.put(field,'text',tostring(percent)) end
     elements.put(field,'enabled',on and view.admin)
-    elements.put(field,'tooltip',elements.hint(view.admin,{'fed-panel.resistance-default',resistances.least,resistances.most,setting.default}))
+    elements.put(field,'tooltip',elements.hint(view.admin,
+      {'fed-panel.resistance-default',resistances.least,resistances.most,setting.default}))
   end
 end
 

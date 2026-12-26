@@ -322,8 +322,8 @@ end
 
 -- A mod may have gone, and its type of damage with it: the engine knows neither.
 function adaptation.migrate()
-  local known_marks=storage.fed_adaptation and storage.fed_adaptation.marks
-  if not known_marks then take_over(state(),game.tick) end
+  local s=storage.fed_adaptation
+  if not (s and s.marks) then take_over(state(),game.tick) end
   resistance.migrate()
   local known=storage.fed_combat and storage.fed_combat.bases
   for _,id in ipairs(ordered.keys(known)) do

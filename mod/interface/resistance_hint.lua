@@ -1,5 +1,5 @@
 -- What the animal under a player's mouse resists, as a line above it that he alone sees: the game shows no
--- resistances of an animal, and none that a script gives it (campaign.resistance). The line belongs to the animal
+-- resistances of an animal, nor what a mark gives it (campaign.resistance). The line belongs to the animal
 -- and goes with it.
 --
 -- storage.fed_resistance_hints = {[player]=the line he sees}
@@ -14,7 +14,8 @@ local function words(mark)
   local list={''}
   for i,row in ipairs(resistance.list(mark)) do
     list[#list+1]=i>1 and ', ' or nil
-    list[#list+1]={'fed-adapted.part',{'?',{'fed-damage-type.'..row.kind},prototypes.damage[row.kind].localised_name,row.kind},row.percent}
+    local kind={'?',{'fed-damage-type.'..row.kind},prototypes.damage[row.kind].localised_name,row.kind}
+    list[#list+1]={'fed-adapted.part',kind,row.percent}
   end
   return {'fed-adapted.resists',list}
 end
@@ -34,8 +35,8 @@ function hint.selected(event)
   local mark=animal and animal.type=='unit' and resistance.of(animal)
   if not mark then return end
   storage.fed_resistance_hints=storage.fed_resistance_hints or {}
-  storage.fed_resistance_hints[index]=rendering.draw_text{text=words(mark),color=COLOR,surface=animal.surface,players={index},
-    target={entity=animal,offset={0,-2.5}},alignment='center',vertical_alignment='bottom',scale=1.2}
+  storage.fed_resistance_hints[index]=rendering.draw_text{text=words(mark),color=COLOR,surface=animal.surface,
+    players={index},target={entity=animal,offset={0,-2.5}},alignment='center',vertical_alignment='bottom',scale=1.2}
 end
 
 return hint

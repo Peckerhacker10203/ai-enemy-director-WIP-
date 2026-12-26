@@ -71,8 +71,16 @@ assert(count(dear,"big-biter")==2 and #dear==2 and cost==6,"the dear clutch: "..
 storage.fed_brood.assault_jobs={[85]={nest=nest,units=list,prices={3,3,2,3},remaining=4,due=due,expires=due+1800,assault=1}}
 step(570)
 assert(#births==0)
+-- Each hatches as the plain animal and resists what its base knows of the defence.
+local plan=adaptation.plan
+adaptation.plan=function() return {against="laser",step=90,kinds={{kind="laser",share=1,step=90}}} end
 step(2000)
+adaptation.plan=plan
 assert(#births==4,"four eggs hatch")
+for i,unit in ipairs(births) do
+  local mark=require("campaign.resistance").of(unit)
+  assert(unit.name==list[5-i] and mark and mark.against=="laser" and mark.step==90,"what a hatched "..unit.name.." resists")
+end
 assert(brood.origin(births[1])==85,"the unit hatched from the clutch")
 local roster=require("campaign.brood_units")
 assert(roster.standby(births[1],births[1].commandable.command))
