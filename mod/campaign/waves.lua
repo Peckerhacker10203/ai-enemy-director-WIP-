@@ -410,7 +410,7 @@ end
 -- Decisions due every 60 ticks, under the current difficulty and evolution: a wave that
 -- waits at its base or in front of the defence goes once it waits no longer, out of the fight it is in, and before
 -- that it leaves a fight that is none (idles); a
--- holding one under a turret moves off. One that defends a nest leaves the fight once that
+-- holding one under a turret moves off, out of its fight as well. One that defends a nest leaves the fight once that
 -- is over, and its way back once it waits no longer. A called clutch follows its wave. One whose
 -- group is gone waits for its check.
 function waves.decide(tick,rules)
@@ -435,7 +435,8 @@ function waves.decide(tick,rules)
     elseif wave and wave.phase=='holding' and asked[id] and wave.group.valid then
       wave_dispatch.refresh(wave,rules)
       if wave.hold_deadline then
-        if wave_dispatch.waits(wave,tick,rules) then wave_dispatch.stay(wave,tick,rules) else wave_dispatch.go(wave,tick,rules) end
+        if wave_dispatch.waits(wave,tick,rules) then wave_dispatch.stay(wave,tick,rules)
+        else wave_groups.pull_out(wave,function() wave_dispatch.go(wave,tick,rules) end) end
       end
     end
   end
@@ -562,6 +563,7 @@ cycle.bind{register=wave_registry.register,start=wave_dispatch.start,waiting=wav
 order.bind{slots_of=wave_registry.slots_of,coming=coming}
 decisions.bind{awaits=wave_meeting.awaits}
 wave_meeting.bind{pull_out=wave_groups.pull_out}
+wave_dispatch.bind{pull_out=wave_groups.pull_out}
 wave_home.bind{pull_out=wave_groups.pull_out}
 
 return waves
