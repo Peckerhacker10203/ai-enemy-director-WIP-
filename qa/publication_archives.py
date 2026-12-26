@@ -16,13 +16,32 @@ NOTICES = {"Liquid-d1-LFM-Open-License-1.0.txt","llama.cpp-MIT.txt","Third-party
 # there it is a part of Quality.
 OFFICIAL = {"2.0": ("space-age", "quality", "elevated-rails"), "2.1": ("space-age", "quality", "elevated-rails", "recycler")}
 # The large mods both editions name as optional, so that the portal shows them and the game loads the Director after
-# them: their code was read, and each has a release for both editions. Nothing of them is needed.
+# them: their code was read. Nothing of them is needed.
 ADAPTED = (
     "Krastorio2", "bobassembly", "bobelectronics", "bobgreenhouse", "bobinserters", "boblogistics", "bobmining", "bobmodules",
     "bobores", "bobplates", "bobpower", "bobrevamp", "bobtech", "bobwarfare", "angelsrefining", "angelspetrochem",
     "angelssmelting", "angelsbioprocessing", "angelsaddons-storage", "RampantArsenalFork")
-# The mods both editions declare incompatible, in manifest order: other enemy AIs, and last two that
-# replace the nests of the game, where the Director finds no base. Mods that only add enemy types are not on the list.
+# The mods an edition names as optional as well, because the Director was played together with each of them, one by one, without
+# an error.
+TESTED = {
+    "2.0": (
+        "AutoGhostBuilder", "chest-auto-sort", "energy-combinator", "inserter-throughput", "LogiNetChannels",
+        "not-enough-parameters", "SchallPickupTower", "ArmouredBiters", "bobenemies"),
+    "2.1": (
+        "aai-loaders", "aai-signal-transmission", "alien-biomes", "alien-module", "Arachnids", "Arachnids_enemy",
+        "AutoDeconstruct", "Automatic_Train_Painter", "BatteryElectricTrain", "belt-visualizer", "blueprint-sandboxes",
+        "bobclasses", "bobenemies", "bobequipment", "bobvehicleequipment", "bullet-trails", "cargo-bays-and-unloaders",
+        "cargo-ships", "cargo-ships-floating-electric-pole", "cargo-ships-oil-rig", "ChangeInserterDropLane", "Cold_biters",
+        "Cold_biters_K2_compatibility", "combat-mechanics-overhaul", "cybersyn", "DiscoScience", "elevated-pipes",
+        "enable-all-feature-flags", "Explosive_biters", "Explosive_biters_K2_compatibility", "Flare Stack", "Flow Control",
+        "FluidMustFlow", "FluidWagonColorMask", "FNEI", "grappling-gun", "helmod", "informatron", "inventory-repair",
+        "loaders-modernized", "logistics-insights", "Milestones", "Mined-Inserters-Dont-Leave-Items",
+        "original-music-hd-reloaded", "priority-power", "Productivity", "pyalienlife", "pyalternativeenergy",
+        "pycoalprocessing", "pyfusionenergy", "pyhightech", "pyindustry", "pymodpack", "pypetroleumhandling", "pyrawores",
+        "RateCalculator", "RecipeBook", "show-max-underground-distance", "SimpleBotStart", "StatsGui", "Todo-List",
+        "Toxic_biters", "Toxic_biters_K2_compatibility", "VehicleSnap", "Waterfill_v17", "YARM")}
+# The mods both editions declare incompatible, in manifest order: other enemy AIs, and last one that rebuilds the enemies and
+# the nests of the game and adds ruins with a force of their own. Mods that only add enemies are not on the list.
 INCOMPATIBLE = (
     "RampantFixed", "RampantFixedNoDeathLandfillUpdated", "RampantFixedNoDeathLandfill", "Rampant", "enemyracemanager",
     "Pollution_is_the_Solution", "Pollution_is_the_Solution_21Compat", "intelligent-enemy", "ZombieHorde", "more-enemies",
@@ -33,7 +52,7 @@ INCOMPATIBLE = (
     "Hive_Mind", "biter_hunt_group", "sl-biters-rebuild-their-bases", "Hive_Mind_MitchPlay", "Skymageddon", "they-are-biters",
     "heavy-waves", "extra_biter_control", "sl-biters-attack-radar", "territorial-biters", "Enhanced_Biters", "WildNight",
     "Nightmare_Creatures", "Big-Monsters", "hive-commander-evolved", "advanced-biters",
-    "bobenemies", "factorioplus")
+    "factorioplus")
 
 
 def digest(path):
@@ -61,7 +80,7 @@ def game_archive(game, baseline=None, series="2.0"):
     assert manifest["version"].split(".")[-1] == series.replace(".", "")
     dependencies = manifest["dependencies"]
     assert dependencies[0].startswith(f"base >= {series}."), dependencies[0]
-    assert dependencies[1:] == ([f"? {name}" for name in OFFICIAL[series] + ADAPTED] +
+    assert dependencies[1:] == ([f"? {name}" for name in OFFICIAL[series] + ADAPTED + TESTED[series]] +
                                 [f"! {name}" for name in INCOMPATIBLE]), "Incorrect mod lists"
     if series == "2.0":
         unsupported = [dep for dep in manifest["dependencies"] if dep.lstrip().startswith("+")]

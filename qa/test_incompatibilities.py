@@ -1,5 +1,5 @@
-"""Check that both editions name the expansion and the mods they are adapted to as optional, and the enemy-AI mods and those that replace the nests
-as incompatible, and say so."""
+"""Check that both editions name the expansion and the mods they were tested with as optional, and the enemy-AI mods and Factorio+ as
+incompatible, and say so."""
 
 from importlib.util import module_from_spec, spec_from_file_location
 import json
@@ -13,9 +13,10 @@ spec = spec_from_file_location("publication_archives", ROOT / "qa/publication_ar
 archives = module_from_spec(spec)
 spec.loader.exec_module(archives)
 
-STATEMENT = ("Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rails. Adapted to mods for "
-             "industry, logistics, terrain and weapons: checked with synthetic tests, not played together with them. "
-             "Mods with enemies or enemy AI of their own are not supported.")
+STATEMENT = ("Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rails. Mods with enemies of their "
+             "own are led, too: Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids and Proto-biters "
+             "were tested. More than 70 other mods for industry, logistics, weapons and comfort were tested together with it, "
+             "one by one. Mods with an enemy AI of their own stay blocked.")
 # They only change what hostiles target or where expansion parties build.
 NOT_BLOCKED = ("Biters_Ignore_Infrastructure", "WePlayPeaceInOurTime", "WePlayStayOffMyLawn")
 EDITIONS = (("mod/info.json", "2.0"), ("packaging/Factorio-2.0.json", "2.0"), ("packaging/Factorio-2.1.json", "2.1"))
@@ -26,22 +27,26 @@ def manifest(path):
 
 
 class IncompatibilityTests(unittest.TestCase):
-    def test_the_list_names_51_distinct_enemy_ai_mods_and_2_that_replace_the_nests(self):
-        self.assertEqual(len(archives.INCOMPATIBLE), 53)
-        self.assertEqual(len(set(archives.INCOMPATIBLE)), 53)
-        self.assertEqual(archives.INCOMPATIBLE[-3:], ("advanced-biters", "bobenemies", "factorioplus"))
+    def test_the_list_names_51_distinct_enemy_ai_mods_and_factorio_plus(self):
+        self.assertEqual(len(archives.INCOMPATIBLE), 52)
+        self.assertEqual(len(set(archives.INCOMPATIBLE)), 52)
+        self.assertEqual(archives.INCOMPATIBLE[-2:], ("advanced-biters", "factorioplus"))
         self.assertFalse(set(NOT_BLOCKED) & set(archives.INCOMPATIBLE))
 
-    def test_no_mod_is_both_adapted_to_and_incompatible(self):
-        self.assertEqual(len(set(archives.ADAPTED)), 20)
-        self.assertFalse(set(archives.ADAPTED) & set(archives.INCOMPATIBLE))
+    def test_no_mod_is_named_twice(self):
+        self.assertEqual(len(archives.ADAPTED), 20)
+        for series, count in (("2.0", 9), ("2.1", 66)):
+            with self.subTest(series):
+                self.assertEqual(len(archives.TESTED[series]), count)
+                named = archives.OFFICIAL[series] + archives.ADAPTED + archives.TESTED[series] + archives.INCOMPATIBLE
+                self.assertEqual(len(set(named)), len(named))
 
     def test_each_edition_declares_exactly_the_lists(self):
         for path, series in EDITIONS:
             with self.subTest(path):
                 dependencies = manifest(path)["dependencies"]
                 self.assertEqual(dependencies, [f"base >= {ENGINES[series].version}"] +
-                                 [f"? {name}" for name in archives.OFFICIAL[series] + archives.ADAPTED] +
+                                 [f"? {name}" for name in archives.OFFICIAL[series] + archives.ADAPTED + archives.TESTED[series]] +
                                  [f"! {name}" for name in archives.INCOMPATIBLE])
                 self.assertEqual([dep for dep in dependencies if any(name in dep for name in NOT_BLOCKED)], [])
 
