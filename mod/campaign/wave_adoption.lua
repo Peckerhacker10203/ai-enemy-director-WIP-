@@ -3,12 +3,17 @@
 -- reconnaissance units never join a wave: a recon unit found in a vanilla
 -- group goes back to its party in the same tick. The wave belongs to the
 -- base whose anchor is nearest its gathering position within 64 tiles.
+-- A group from a nest the Director does not know, with no base near, stays the
+-- engine's: nobody would tell it where to go. So does what the Director does
+-- not lead (compat.species), as a flyer of another mod: the others go on in a
+-- group of their own.
 -- The group's native command destination is never read: where the engine
 -- meant to go is not witnessed. The wave layer depends on adoption, never the
 -- reverse: it hands in the two wave services adoption needs (register,
 -- is_wave).
 local groups=require('field.recruitment')
 local registry=require('field.nest_registry')
+local contacts=require('field.contact_map')
 local engagements=require('field.engagements')
 local map_rules=require('campaign.map_rules')
 local units=require('campaign.brood_units')
@@ -108,20 +113,32 @@ local function nearest_base(s,surface,p)
   return best
 end
 
+-- The group for the members the Director leads: the given one when that is all of them, nil when it is none.
+local function led(group,members)
+  local list={}
+  for _,unit in ipairs(members) do
+    if units.role(unit.name) then list[#list+1]=unit end
+  end
+  if #list==#members or #list==0 then return list[1] and group end
+  local own=group.surface.create_unit_group{position=list[1].position,force=group.force}
+  for _,unit in ipairs(list) do own.add_member(unit) end
+  return own
+end
+
 -- Adopts the gathered group as a wave through register(group, base_id, tick)
 -- and returns the wave, or returns nil. Recon units leave the group first, by
 -- unit number; the group's spawner joins the nest registry.
 function adoption.adopt(group,tick,rules,register,is_wave)
   if not adoption.eligible(group,map_rules.get()) then return end
-  local members=group.members
-  table.sort(members,function(a,b) return a.unit_number<b.unit_number end)
-  for _,unit in ipairs(members) do adoption.guard(unit,tick,is_wave) end
-  if #group.members==0 then return end
   local s=engagements.state()
   local nest=spawner_of(group)
-  if nest then registry.remember(s,nest,tick) end
+  local known=contacts.is_nest(nest)
+  if known then registry.remember(s,nest,tick) end
   local base=nearest_base(s,group.surface.index,group.position)
-  return register(group,base and base.id,tick)
+  if nest and not (known or base) then return end
+  for _,unit in ipairs(ordered.units(group.members)) do adoption.guard(unit,tick,is_wave) end
+  group=led(group,ordered.units(group.members))
+  return group and register(group,base and base.id,tick)
 end
 
 return adoption
