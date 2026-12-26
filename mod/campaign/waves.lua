@@ -60,6 +60,7 @@ local wave_hunt=require('campaign.wave_hunt')
 local wave_watch=require('campaign.wave_watch')
 local wave_strays=require('campaign.wave_strays')
 local groups=require('field.recruitment')
+local units=require('campaign.brood_units')
 local engagements=require('field.engagements')
 local waves={poll_budget=4}
 
@@ -247,12 +248,14 @@ function waves.unit_removed(event)
 end
 
 -- While the Director commands, a recon unit the engine adds to a group goes
--- back to its party; any other unit joining a wave is tracked.
+-- back to its party, and one that the Director does not lead, as a flyer of another mod, leaves the wave;
+-- any other unit joining a wave is tracked.
 function waves.unit_added(event)
   if not event.unit.valid then return end
   if not off_reason(map_rules.get()) and adoption.guard(event.unit,event.tick,waves.is_wave) then return end
   local wave=wave_of(event.group)
   if not wave or wave.members[event.unit.unit_number] then return end
+  if not units.role(event.unit.name) then return adoption.free(event.unit,event.tick) end
   wave.members[event.unit.unit_number]=event.unit
   wave.slots=wave.slots+wave_registry.slots(event.unit)
 end

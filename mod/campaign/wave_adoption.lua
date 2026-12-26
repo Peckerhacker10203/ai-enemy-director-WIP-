@@ -53,7 +53,7 @@ end
 -- A unit with no party to go back to leaves the group as a free unit: a scout
 -- is released to its nest, any other unit stands for 60 ticks and is then
 -- idle for vanilla.
-local function free(unit,tick)
+function adoption.free(unit,tick)
   if units.is_scout(unit.name) then return brood.release(unit,tick) end
   unit.commandable.set_command{type=defines.command.stop,ticks_to_wait=adoption.free_ticks,
     distraction=defines.distraction.by_enemy}
@@ -74,14 +74,14 @@ function adoption.guard(unit,tick,is_wave)
     local home=party.group
     if not (home and home.valid) then
       groups.unpledge(party,unit.unit_number)
-      free(unit,tick)
+      adoption.free(unit,tick)
     elseif home~=parent then
       unit.commandable.set_command{type=defines.command.group,group=home,use_group_distraction=true}
     end
     return true
   end
   if units.is_scout(unit.name) then
-    free(unit,tick)
+    adoption.free(unit,tick)
     return true
   end
   return false

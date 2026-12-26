@@ -17,7 +17,7 @@ script.register_on_object_destroyed=function(object)
   return registered,object.unique_id,1
 end
 prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}},mod_data={['fed-roles']={data={units={
-  ['small-biter']={slots=1},['fed-biter-5']={slots=3},['small-mite']={slots=0.5}}}}}}
+  ['small-biter']={slots=1},['fed-biter-5']={slots=3},['fed-mite']={slots=0.5}}}}}}
 local surface={name='nauvis',index=1,peaceful_mode=false}
 surface.find_non_colliding_position=function(_,p) return {x=p.x+3,y=p.y} end
 surface.is_chunk_generated=function() return true end
@@ -122,9 +122,14 @@ do
   local wave=wave_registry.register(group(7,{bob,tank}),1,0)
   assert(wave.slots==4 and wave.members[bob.unit_number] and wave.members[tank.unit_number])
   assert(wave.registration==registered and wave_registry.state().registrations[registered]==7)
-  local extra=unit('small-mite')
+  local extra=unit('fed-mite')
   waves.unit_added{group=wave.group,unit=extra}
   assert(wave.slots==4.5 and wave.members[extra.unit_number]==extra,'an added member was not tracked')
+  -- What the Director does not lead goes again as the engine adds it.
+  local flyer,order=unit('strange-flyer'),nil
+  flyer.commandable.set_command=function(c) order=c end
+  waves.unit_added{group=wave.group,unit=flyer,tick=5}
+  assert(order.type==defines.command.stop and not wave.members[flyer.unit_number] and wave.slots==4.5,'a flyer joined a wave')
 end
 print('PASS unknown units count one slot and role units their table slots')
 
@@ -582,7 +587,7 @@ print('PASS a living wave whose group is deleted goes on in a new one, once in 6
 -- A wave below 1 slot dissolves in place; its units are never killed.
 do
   local s=fresh()
-  local small=unit('small-mite')
+  local small=unit('fed-mite')
   local g=group(60,{small,unit()})
   local wave=wave_registry.register(g,1,0)
   wave_steps.advance(wave,0)
@@ -623,7 +628,7 @@ do
   assert(poll(600)==1,'it came back again too soon')
   assert(poll(615)==2 and not s.strays,'it did not come back a second time')
   send(units[2],{type=defines.command.wander,radius=10},616)
-  send(units[3],{type=defines.command.attack},616)
+  send(units[3],{type=defines.command.stop,ticks_to_wait=60},616)
   assert(poll(630)==2,'an animal of the engine or with an order was taken back')
   for i=4,12 do send(units[i],wander,640) end
   assert(poll(645)==10 and poll(660)==11,'the look is not bounded')
