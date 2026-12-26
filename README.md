@@ -11,7 +11,13 @@ Factorio 2.0 and 2.1 · Nauvis, with or without Space Age, Quality and Elevated 
 
 > **The mod is still in development.** It is complete without an AI model: its own rules play the enemy. One small local model, Liquid d1-2B, can be added on a Windows host. In 16 test wars with 0.40 it was asked at most five times a war, and we could not show that it makes the enemy more dangerous. It is there to be tested further.
 
-## What is new in 0.42
+## What is new in 0.43
+
+- **Factorio+ is supported** on Factorio 2.1. The Director leads its nests and animals, and everything else in Factorio+ stays as it is.
+- **Ruins are left alone.** Only what belongs to players is a target and counts for the growth of the enemy. The ruins that a mod puts on the map are not, but a wave still tears down their walls where they stand in its way, and it keeps clear of their turrets once they have fired.
+- **Animals that explode go first.** The blasters of Factorio+ and the animals of Explosive Biters go at a wall or a turret ahead of the others, which keep away from the blast. The base game has no such animals.
+
+**New in 0.42:**
 
 - **Mods with enemies of their own are led, too.** Their nests found bases and send scouts, and their animals join the waves and learn resistances. Tested with Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids, Proto-biters and Water Spitters. Bob's Enemies is no longer blocked.
 - **More than 70 other mods were tested,** each together with the Director, one by one. The mod portal shows those that ran as optional. [Which ones](docs/publication/Portal-FAQ.md#does-the-director-work-with-other-mods)
@@ -61,7 +67,7 @@ We built nine test bases, from the first hours to a late fortress, and let the e
 ![Bars for the base game and 0.42 on each of nine test bases: the value destroyed in a war, walls not counted.](docs/publication/gallery/comparison.png)
 *The mod against the base game on each base, on Nightmare.*
 
-On Nightmare, 0.42 destroys more than the base game on all nine bases, and on none of them can chance alone explain the difference.
+On Nightmare, 0.42 destroys more than the base game on all nine bases, and on none of them can chance alone explain the difference. These wars were played with 0.42.
 
 ![Bars for the base game and for Easy, Medium, Hard and Nightmare on two test bases: the value destroyed in a war, walls not counted.](docs/publication/gallery/difficulties.png)
 *The difficulties of the mod against the base game, on two of the bases.*
@@ -145,13 +151,13 @@ Without the host program the rules answer everything. With it, Liquid d1-2B runs
 
 | Your Factorio | Mod release |
 | --- | --- |
-| 2.0.77 | [AI Enemy Director 0.42.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.42.20) |
-| 2.1.28 and later 2.1 patches | [AI Enemy Director 0.42.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.42.21) |
+| 2.0.77 | [AI Enemy Director 0.43.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.43.20) |
+| 2.1.28 and later 2.1 patches | [AI Enemy Director 0.43.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.43.21) |
 
 - **Every player** needs the game mod, on Windows or Linux. Guests get it by syncing with the server.
 - **The map** needs hostile nests on Nauvis and peaceful mode off. It works with base Factorio and with Space Age, Quality and Elevated Rails. Other planets are left alone.
 - **The model is optional.** It needs **Windows x64**, the **.NET 10 Desktop Runtime x64** and about 1.5 GB of graphics memory beside the game. Setup downloads 1.1 GB for the model and 26 to 770 MB for the program that runs it, depending on your hardware. Only the host of a multiplayer game needs it.
-- **Other mods.** The Director goes by what a building, a turret, a nest or an animal is and does, and not by its name. Mods with enemies of their own are led, too: Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids and Proto-biters were tested. More than 70 other mods for industry, logistics, weapons and comfort were tested together with it, one by one and for a few minutes each. 52 mods are declared incompatible: 51 that control the enemy, among them **Rampant, fixed**, **Enemy Race Manager** and **Enemy AI Enhancement**, and **Factorio+**. [Which mods we tested, and what we did not try](docs/publication/Portal-FAQ.md#does-the-director-work-with-other-mods)
+- **Other mods.** The Director goes by what a building, a turret, a nest or an animal is and does, and not by its name. Mods with enemies of their own are led, too: Factorio+, Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids and Proto-biters were tested. More than 70 other mods for industry, logistics, weapons and comfort were tested together with it, one by one and for a few minutes each. 51 mods that control the enemy are declared incompatible, among them **Rampant, fixed**, **Enemy Race Manager** and **Enemy AI Enhancement**. Factorio+ works on Factorio 2.1 and is blocked on 2.0. [Which mods we tested, and what we did not try](docs/publication/Portal-FAQ.md#does-the-director-work-with-other-mods)
 
 ## Quick start
 
@@ -163,7 +169,7 @@ Without the host program the rules answer everything. With it, Liquid d1-2B runs
 2. Extract the whole matching `-host_` ZIP from the release and run `Start.cmd`. It installs the game mod, downloads the model and starts Factorio through Steam.
 3. Load the map, open the window with the mod's symbol at the top left and wait for **The model is ready** on the tab **Model and help**.
 
-**Updating?** Back up your save. It goes on in 0.42, but it cannot go back to an older version. Coming from 0.30 or later, the bases keep what they know, and waves under way go on. If you use the host, take the new host ZIP: mod and host belong together. [Details, also for 0.20](docs/publication/Portal-FAQ.md#how-do-i-update-and-what-happens-to-my-save)
+**Updating?** Back up your save. It goes on in 0.43, but it cannot go back to an older version. Coming from 0.30 or later, the bases keep what they know, and waves under way go on. If you use the host, take the new host ZIP: mod and host belong together. [Details, also for 0.20](docs/publication/Portal-FAQ.md#how-do-i-update-and-what-happens-to-my-save)
 
 [Mod Portal](https://mods.factorio.com/mod/factorio-enemy-director) · [Windows host guide](packaging/Windows-Host-Guide.txt) · [FAQ](docs/publication/Portal-FAQ.md)
 
