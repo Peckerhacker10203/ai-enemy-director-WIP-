@@ -22,7 +22,7 @@ package.preload['mod-gui']=function() return {} end
 settings={global={},startup={}}
 data={extend=function(_,rows) for _,row in ipairs(rows) do settings.global[row.name]={value=row.default_value} end end}
 dofile('mod/settings.lua')
-prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}},mod_data={},get_recipe_filtered=function() return {} end}
+prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}},mod_data={},get_entity_filtered=function() return {} end,get_recipe_filtered=function() return {} end}
 helpers={table_to_json=function() return '' end,json_to_table=function() end,send_udp=function() end,recv_udp=function() end,
   -- The clock moves only where a case moves it.
   create_profiler=function(stopped)
