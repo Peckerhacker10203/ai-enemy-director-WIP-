@@ -171,7 +171,8 @@ on_event(defines.events.on_player_removed, function(event)
   panel.forget(event.player_index)
 end)
 on_event(defines.events.on_gui_checked_state_changed, function(event) panel.checked(event, mode(map_rules.get())) end)
-on_event(defines.events.on_gui_selection_state_changed, function(event) panel.selected(event, mode(map_rules.get())) end)
+on_event(defines.events.on_gui_text_changed, function(event) panel.typed(event) end)
+on_event(defines.events.on_gui_confirmed, function(event) panel.confirmed(event, mode(map_rules.get())) end)
 on_event(defines.events.on_gui_selected_tab_changed, function(event) panel.selected_tab(event, mode(map_rules.get())) end)
 
 local live_settings = {

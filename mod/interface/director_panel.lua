@@ -13,10 +13,12 @@ local ui = {}
 local open_name = 'enemy_director_open'
 local panel_name = 'enemy_director_panel'
 -- The shape of the window. One of another shape, kept open in a save, is built anew.
-local version = 3
+local version = 4
 -- The content of a tab is 512 units high, so that no tab needs a scroll bar. Where the screen
 -- has no room for that it is what the frame, the title and the tabs (112 units) leave of it.
 local content_height, frame_height, least_height = 512, 112, 120
+-- A number that nobody types on is stored after so many ticks.
+local still_ticks = 300
 
 local tabs = {
   {name = 'overview', content = require('interface.overview_tab')},
@@ -44,6 +46,7 @@ end
 
 function ui.forget(index)
   if storage.fed_panel_tabs then storage.fed_panel_tabs[index] = nil end
+  if storage.fed_panel_typing then storage.fed_panel_typing[index] = nil end
 end
 
 local function build_titlebar(panel)
@@ -96,13 +99,33 @@ local function run_mode(options, status)
   return status == 'reference' and 'waiting' or status or 'waiting'
 end
 
+-- The field with a number the player has typed and not stored yet, and when he typed last:
+-- storage.fed_panel_typing[player] = {field=, tick=}.
+local function typing(index)
+  local entry = storage.fed_panel_typing and storage.fed_panel_typing[index]
+  return entry and entry.field, entry and entry.tick
+end
+
+local function change(player, tags, value)
+  if player.admin and value ~= settings.global[tags.fed_setting].value then world.change(tags.fed_setting, value) end
+end
+
+-- The number typed is stored, the nearest one that the field takes. An empty field changes nothing.
+local function store_typed(player)
+  local field = typing(player.index)
+  if not field then return end
+  storage.fed_panel_typing[player.index] = nil
+  local value = field.valid and tonumber(field.text)
+  if value then change(player, field.tags, math.max(field.tags.fed_least, math.min(field.tags.fed_most, value))) end
+end
+
 -- Only the tab the player sees is updated; the others are when they are chosen.
 local function update(player, panel, status)
   local options = world.get()
   local pane = panel.body.pane
   local tab = tabs[pane.selected_tab_index]
   tab.content.update(pane[tab.name].content, {options = options, admin = player.admin, status = run_mode(options, status),
-    shared = game.is_multiplayer(), game_port = storage.fed_link.game_port})
+    shared = game.is_multiplayer(), game_port = storage.fed_link.game_port, typing = typing(player.index)})
 end
 
 local function toolbar(player)
@@ -125,6 +148,8 @@ function ui.sync(player, status)
   local panel = player.gui.screen[panel_name]
   if not panel or not world.get() then return end
   if not fits(panel) then return ui.open(player, status) end
+  local _, typed = typing(player.index)
+  if typed and game.tick - typed >= still_ticks then store_typed(player) end
   fit(player, panel)
   update(player, panel, status)
 end
@@ -147,10 +172,6 @@ function ui.open(player, status)
   player.opened = panel
 end
 
-local function change(player, tags, value)
-  if player.admin and value ~= settings.global[tags.fed_setting].value then world.change(tags.fed_setting, value) end
-end
-
 local actions = {}
 function actions.open(player, panel, status)
   if panel then panel.destroy() else ui.open(player, status) end
@@ -166,10 +187,14 @@ function actions.check(player)
   if player.admin and options.enabled and not options.reference and not game.simulation then bridge.probe() end
 end
 
--- The player and the element of an event on an element of their own.
+-- The player and the element of an event on an element of their own. The game tells of no field that is left, so
+-- what was typed is stored as the player does something elsewhere.
 local function source(event)
   local player, element = game.get_player(event.player_index), event.element
-  if player and element and element.valid and element.player_index == player.index then return player, element end
+  if player and element and element.valid and element.player_index == player.index then
+    if element ~= typing(player.index) then store_typed(player) end
+    return player, element
+  end
 end
 
 function ui.click(event, status)
@@ -193,11 +218,18 @@ function ui.checked(event, status)
   update(player, player.gui.screen[panel_name], status)
 end
 
--- A drop-down holds the value of each of its items in its tags.
-function ui.selected(event, status)
+-- A field for a number holds the least and the most it takes in its tags.
+function ui.typed(event)
   local player, element = source(event)
-  if not player or not element.tags.fed_values then return end
-  change(player, element.tags, element.tags.fed_values[element.selected_index])
+  if not player or not element.tags.fed_most then return end
+  storage.fed_panel_typing = storage.fed_panel_typing or {}
+  storage.fed_panel_typing[player.index] = {field = element, tick = event.tick}
+end
+
+function ui.confirmed(event, status)
+  local player, element = source(event)
+  if not player or not element.tags.fed_most then return end
+  store_typed(player)
   update(player, player.gui.screen[panel_name], status)
 end
 

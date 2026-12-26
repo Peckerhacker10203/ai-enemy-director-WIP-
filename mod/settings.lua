@@ -89,7 +89,7 @@ for i,option in ipairs(resistances.list) do
     type='int-setting',name=option.name,setting_type='runtime-global',order=('b-d-a-%02d'):format(i),
     localised_name={'mod-setting-name.fed-resistance',words[1],words[2]},
     localised_description={'mod-setting-description.fed-resistance',words[1],words[2]},
-    default_value=option.default,allowed_values=resistances.steps
+    default_value=option.default,minimum_value=resistances.least,maximum_value=resistances.most
   }
 end
 data:extend(resistance_settings)

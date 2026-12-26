@@ -383,8 +383,11 @@ print('PASS every setting has its control, and the difficulty tells its effect f
 
 -- The resistances: the tick, a field for each setting with its value and its default, and the row of the difficulty in use.
 do
-  local STEPS={'0%','25%','50%','70%','75%','80%','90%'}
   local DEFAULTS={easy={25,25,25},medium={50,50,25},hard={80,70,50},nightmare={90,80,75}}
+  local function type_in(field,text)
+    field.text=text
+    panel_ui.typed{player_index=1,element=field,tick=game.tick}
+  end
   local content=tab('resistances','waiting')
   local rows,box=content.rows,content['fed-adaptation'].box
   is(render(box.caption),locale['mod-setting-name.fed-adaptation'])
@@ -394,23 +397,49 @@ do
     is(render(rows[level].word.caption),locale['string-mod-setting.fed-difficulty-'..level])
     for types,default in ipairs(defaults) do
       local field=rows[level..'_'..types]
-      is(table.concat(field.items,' '),table.concat(STEPS,' '))
-      is(field.items[field.selected_index],default..'%',level..types)
-      is(render(field.tooltip),'Default: '..default..'%')
-      for index,percent in ipairs{0,25,50,70,75,80,90} do
-        field.selected_index=index
-        panel_ui.selected({player_index=1,element=field},'waiting')
-        is(snapshot.resistances[level][types],percent,level..types)
+      is(field.text,tostring(default),level..types)
+      is(render(field.tooltip),'0 to 95. Default: '..default)
+      for typed,percent in pairs{['0']=0,['7']=7,['63']=63,['95']=95,['96']=95,['1000']=95,['']=default} do
+        snapshot.resistances[level][types]=default
+        type_in(field,typed)
+        is(snapshot.resistances[level][types],default,'stored before Enter')
+        panel_ui.confirmed({player_index=1,element=field},'waiting')
+        is(snapshot.resistances[level][types]..' '..field.text,percent..' '..percent,level..types..' with '..typed)
       end
       -- A change in the game's own menu shows in the open window, and the default stays what it was.
       for _,percent in ipairs{0,default} do
         snapshot.resistances[level][types]=percent
         tab('resistances','waiting')
-        is(field.items[field.selected_index],percent..'%','a change from outside')
-        is(render(field.tooltip),'Default: '..default..'%')
+        is(field.text,tostring(percent),'a change from outside')
+        is(render(field.tooltip),'0 to 95. Default: '..default)
       end
     end
   end
+  -- Leaving the field stores as well: a click elsewhere, another field, another tab, the window closed, or nothing
+  -- typed any more. Until then an update of the window leaves the field alone.
+  local field,other=rows.hard_1,rows.hard_2
+  local ways={
+    click=function() panel_ui.click({player_index=1,element=rows.hard.word},'waiting') end,
+    field=function() type_in(other,'70') panel_ui.confirmed({player_index=1,element=other},'waiting') end,
+    tab=function() tab('settings','waiting') content=tab('resistances','waiting') end,
+    pause=function() game.tick=game.tick+300 panel_ui.sync(player,'waiting') end}
+  for name,leave in pairs(ways) do
+    type_in(field,'4')
+    panel_ui.sync(player,'waiting')
+    is(field.text..' '..snapshot.resistances.hard[1],'4 80',name..': an update while he types')
+    type_in(field,'41')
+    leave()
+    is(field.text..' '..snapshot.resistances.hard[1],'41 41',name)
+    snapshot.resistances.hard[1]=80
+    tab('resistances','waiting')
+  end
+  type_in(field,'42')
+  panel_ui.closed{player_index=1,element=window()}
+  is(snapshot.resistances.hard[1],42,'the window closed')
+  panel_ui.open(player,'waiting')
+  snapshot.resistances.hard[1]=80
+  content=tab('resistances','waiting')
+  rows,box=content.rows,content['fed-adaptation'].box
   for level in pairs(DEFAULTS) do
     snapshot.difficulty=level
     tab('resistances','waiting')
@@ -433,11 +462,11 @@ do
   local before=changes
   local field=rows.hard_1
   assert(not field.enabled and not box.enabled and rows.hard.word.enabled,'another player can change the table, or it looks switched off')
-  is(render(field.tooltip),'Default: 80%\nOnly admins can change this.')
-  field.selected_index=1
-  panel_ui.selected({player_index=1,element=field},'waiting')
+  is(render(field.tooltip),'0 to 95. Default: 80\nOnly admins can change this.')
+  type_in(field,'5')
+  panel_ui.confirmed({player_index=1,element=field},'waiting')
   is(changes,before,'another player changed a resistance')
-  is(field.items[field.selected_index],'80%','the field of another player keeps a wrong value')
+  is(field.text,'80','the field of another player keeps a wrong value')
   player.admin=true
   tab('resistances','waiting')
 end

@@ -204,21 +204,29 @@ local function controls(player)
   end
   for _,setting in ipairs(resistance_settings.list) do
     local field=tab.rows[setting.difficulty..'_'..setting.types]
-    local function shown() return field.get_item(field.selected_index) end
-    assert(shown()==setting.default..'%','the field of '..setting.name..' shows '..shown())
+    assert(field.text==tostring(setting.default),'the field of '..setting.name..' shows '..field.text)
     -- The words of the setting in the game's own menu.
     local menu=prototypes.mod_setting[setting.name]
     log({'',setting.name,' = ',menu.localised_name,' = ',menu.localised_description})
   end
   local field=tab.rows.hard_1
-  field.selected_index=1
-  raise('on_gui_selection_state_changed',player,field)
+  local function type_in(text)
+    field.text=text
+    raise('on_gui_text_changed',player,field)
+  end
+  type_in('0')
+  raise('on_gui_confirmed',player,field)
   assert(settings.global['fed-resistance-hard-1'].value==0 and map_rules.get().resistances.hard[1]==0,'the field set nothing')
   show(player,'waiting')
+  type_in('400')
+  show(player,'waiting')
+  assert(field.text=='400' and settings.global['fed-resistance-hard-1'].value==0,'an update stored or changed what he types')
+  raise('on_gui_click',player,tab.rows.hard.word)
+  assert(field.text=='95' and settings.global['fed-resistance-hard-1'].value==95,'a click elsewhere stored '..settings.global['fed-resistance-hard-1'].value)
   -- A change from outside shows in the open window.
   settings.global['fed-resistance-hard-1']={value=80}
-  assert(field.get_item(field.selected_index)=='80%','the open window missed a change of the setting')
-  assert(not pcall(function() settings.global['fed-resistance-hard-1']={value=60} end),'a value without a prototype was taken')
+  assert(field.text=='80','the open window missed a change of the setting')
+  assert(not pcall(function() settings.global['fed-resistance-hard-1']={value=96} end),'the menu takes more than the window')
   tab=content(player,'help')
   box=tab.test['fed-reference-mode'].box
   box.state=true
@@ -251,9 +259,10 @@ local function other_player(player)
   show(player,'waiting')
   local rows=content(player,'resistances').rows
   assert(not rows.easy_1.enabled and rows.easy.word.enabled,'another player can change the table, or it looks switched off')
-  rows.easy_1.selected_index=1
-  raise('on_gui_selection_state_changed',player,rows.easy_1)
-  assert(settings.global['fed-resistance-easy-1'].value==25 and rows.easy_1.get_item(rows.easy_1.selected_index)=='25%','another player changed a resistance')
+  rows.easy_1.text='5'
+  raise('on_gui_text_changed',player,rows.easy_1)
+  raise('on_gui_confirmed',player,rows.easy_1)
+  assert(settings.global['fed-resistance-easy-1'].value==25 and rows.easy_1.text=='25','another player changed a resistance')
   show(player,'waiting')
   local help=content(player,'help')
   assert(not help.check.enabled and help.export.enabled)

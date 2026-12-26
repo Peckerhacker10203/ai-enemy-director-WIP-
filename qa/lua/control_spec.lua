@@ -182,13 +182,15 @@ toggle.state=false
 handlers.on_gui_checked_state_changed{player_index=1,element=toggle}
 do
   local rows=tab('resistances').rows
-  rows.easy_1.selected_index=1
-  handlers.on_gui_selection_state_changed{player_index=1,element=rows.easy_1}
-  assert(iface.status().resistances.easy[1]==0,'the drop-down set nothing')
+  rows.easy_1.text='40'
+  handlers.on_gui_text_changed{player_index=1,element=rows.easy_1,text='40',tick=game.tick}
+  assert(iface.status().resistances.easy[1]==25,'a number was stored while it is typed')
+  handlers.on_gui_confirmed{player_index=1,element=rows.easy_1,tick=game.tick}
+  assert(iface.status().resistances.easy[1]==40,'the field set nothing')
   -- A change in the game's own menu shows in the open window.
   settings.global['fed-resistance-easy-1'].value=25
   handlers.on_runtime_mod_setting_changed{setting='fed-resistance-easy-1',player_index=1}
-  assert(rows.easy_1.items[rows.easy_1.selected_index]=='25%','the window missed the change in the menu')
+  assert(rows.easy_1.text=='25','the window missed the change in the menu')
 end
 do
   local help=tab('help')
