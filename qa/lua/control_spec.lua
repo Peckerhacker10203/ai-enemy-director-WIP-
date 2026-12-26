@@ -264,6 +264,9 @@ do
     assert(s==storage.fed_combat)
     seen[event.entity.type]=true
   end
+  -- One that a mod took away before the Director heard of its death asks nobody anything.
+  handlers.on_entity_died{tick=game.tick,entity=setmetatable({valid=false},{__index=function(_,key) error('a dead entity was asked for '..key) end})}
+  assert(next(seen)==nil)
   local passes={}
   for _,row in ipairs(filters.on_entity_died) do passes[row.type or row.name]=row.filter=='type' end
   for _,kind in ipairs{'turret','ammo-turret','electric-turret','fluid-turret','wall','gate'} do

@@ -119,6 +119,12 @@ do
   local _,_,eggs=brood.start_assault(nest,8,16000,rules,5,nil,99999)
   assert(count(eggs,"fed-biter-5")==4 and count(eggs,"behemoth-biter")==4,"half of the behemoths at evolution 1: "..table.concat(eggs,","))
   storage.fed_brood.assault_jobs={}
+  -- A mod made the behemoths worth more than the Nightmare tier: they keep their place.
+  local behemoth=prototypes.mod_data["fed-roles"].data.units["behemoth-biter"]
+  behemoth.price,storage.fed_director.credits=7,80
+  _,_,eggs=brood.start_assault(nest,8,16000,rules,5,nil,99999)
+  assert(count(eggs,"behemoth-biter")==8,"weaker animals took the place of behemoths: "..table.concat(eggs,","))
+  behemoth.price,storage.fed_brood.assault_jobs=5,{}
   nest.prototype.result_units[2]={unit="fed-biter-5",spawn_points={{evolution_factor=0.9,weight=0.1}}}
   storage.fed_director.credits=80
   _,_,eggs=brood.start_assault(nest,8,16000,rules,5,nil,99999)

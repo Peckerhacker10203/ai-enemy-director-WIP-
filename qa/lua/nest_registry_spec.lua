@@ -101,7 +101,12 @@ do
       assert(not s.index[number] and s.nests[s.index[new.unit_number]].id==new.unit_number,'row '..i..': the entry')
     end
   end
-  assert(#s.nests<=11,'an entry was made twice')
+  -- The nest beside it that the base knows already does not take over.
+  local old,mate=spawn(90),spawn(90,5)
+  local base=bases.of(s,old)
+  old.valid=false
+  registry.migrate(s)
+  assert(#base.members==1 and base.members[1]==mate.unit_number and s.nests[s.index[mate.unit_number]].nest==mate,'a nest took over twice')
 end
 
 -- An alarm a nest raises and a hit it observes are witnessed at that tick.

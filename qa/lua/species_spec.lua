@@ -36,6 +36,9 @@ local ANIMALS={
   animal("edge",45000,bite(240),45),
   animal("frost-spitter",200,nil,1,{attack_parameters=spitting("frost-stream",15,200,36)}),
   animal("thrower",375,bite(30),35,{attack_parameters={type="projectile",range=6,cooldown=35,ammo_type={action=bite(30)}}}),
+  animal("sprayer",200,nil,1,{attack_parameters=spitting("frost-stream",4,200,36)}),
+  animal("mite",3,bite(2),60),
+  animal("late",200,bite(40),80,{late_slots=5}),
   animal("burster",100,{type="direct",action_delivery={type="instant",target_effects={type="create-entity",entity_name="burst"}}},60),
   animal("swimmer",50,bite(15),35,{collision_mask={layers={is_object=true,train=true}}}),
   animal("flyer",50,bite(15),35,{collision_mask={layers={}}}),
@@ -53,7 +56,7 @@ local function runtime(raw,engine)
     local a=u.attack_parameters
     entity[name]=setmetatable({name=name,type="unit",absorptions_to_join_attack=u.absorptions_to_join_attack or nil,
       collision_mask=layers_of(u),attack_parameters={type=a.type,range=a.range,cooldown=a.cooldown,damage_modifier=a.damage_modifier or 1},
-      ai_settings=engine=="2.1" and {size_in_group=u.ai_settings.size_in_group or 1} or nil,resistances=nil,healing_per_tick=.1,
+      ai_settings=engine=="2.1" and {size_in_group=u.late_slots or u.ai_settings.size_in_group or 1} or nil,resistances=nil,healing_per_tick=.1,
       get_max_health=function() return u.max_health end},{__index=function(_,key)
         assert(engine=="2.1" or key~="ai_settings","2.0 shows no settings of a unit's prototype")
       end})
@@ -115,6 +118,9 @@ for _,engine in ipairs{"2.0","2.1"} do
   check("edge","melee",11,5,1,", as tough as the toughest")
   check("frost-spitter","ranged",3,3,1,", its stream read")
   check("thrower","ranged",4,3,1,", ranged by its reach")
+  check("sprayer","ranged",3,3,1,", ranged by its stream")
+  check("mite","melee",1,1,1,", weaker than all of the game's")
+  check("late","melee",2,2,engine=="2.1" and 5 or 1,", which another mod changed after us")
   check("burster","melee",2,2,1,", its damage unknown")
   check("swimmer","melee",2,1,1,", which water does not stop")
   for _,name in ipairs{"flyer","spore-eater","pet","gone"} do check(name,nil,nil,nil,1,", none of ours") end
@@ -182,4 +188,15 @@ do
   same(table.concat(names," "),"snapper frost-spitter","what a clutch of the nest may hold")
 end
 print("PASS a clutch of a foreign nest")
+
+-- The estimate counts what a foreign shooter deals: 72 of cold every 200 ticks.
+do
+  load("2.1")
+  package.loaded["campaign.target_order"],package.loaded["campaign.turret_fire"]=nil,nil
+  defines={command={},distraction={},group_state={}}
+  local felling=require("campaign.target_order").felling{{name="frost-spitter",prototype=prototypes.entity["frost-spitter"]}}
+  local ticks=felling{get_max_health=function() return 720 end,tile_width=1,tile_height=1}
+  assert(math.abs(ticks-2000)<1e-6,"a shooter of 72 takes "..tostring(ticks).." ticks for 720 of health")
+end
+print("PASS what a foreign shooter deals")
 return true
