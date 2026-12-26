@@ -1,7 +1,6 @@
--- The enemy adapts to the damage that kills it. The data stage made units that resist a set of damage
--- types in steps: each type alone, each pair, and all of them (adapted_prototypes). This module says
--- which set and step a wave gets, and puts these units in the place of their parents: every animal of
--- a wave resists the same. Map setting fed-adaptation.
+-- The enemy adapts to the damage that kills it: the animals of a wave resist a set of damage types in steps, each
+-- type alone, two together, or all of them (campaign.resistance). This module says which set and step a wave gets,
+-- and marks its animals: every one resists the same. Map setting fed-adaptation.
 --
 -- * Learning: what a type of damage killed goes into the lessons of the base (death_memory), in
 --   beaten waves, as survivors tell it. Of a wave nobody came back from, the base knows how many it
@@ -22,35 +21,33 @@
 --   the full, a mixed line holds. A kind joins the others at the step JOINS, or at that highest step where
 --   it is lower. Until then the wave goes as if it were not there, or two lasers would undo what was
 --   learned against guns.
--- * Three kinds and more: the units that resist all damage, at the step that three of the kinds have
---   reached, so a fourth one does not pull it down. They resist it from the start, though the base never met it.
---   They also stand in for a single kind or a pair that has no units of its own.
+-- * Three kinds and more: all damage is resisted, at the step that three of the kinds have reached, so a fourth
+--   one does not pull it down. It is resisted from the start, though the base never met it.
 -- * Who is alive is never weakened: an animal that by what it resists already stops as much of the damage
 --   there keeps it, also when the player sets a lower step.
 -- * Fairness: more than FAIR percent only while every hostile force can build a turret that deals
---   another type (brood_technology). Small animals have no higher step at all.
--- * Who: all of a wave. A bought clutch hatches so already.
---   The rest is exchanged as the wave sets out, with its place, health, group and place in the stock;
---   not where a player could watch it, nor so late that the wave is far away. In each tick one wave
---   is planned and as many animals are exchanged as it takes for all to be done in DONE_TICKS, within
---   PER_TICK. The waves take turns.
+--   another type (brood_technology). Small animals have no higher step at all (resistance).
+-- * Who: all of a wave. A bought clutch hatches so already, the rest is marked as the wave sets out. In each tick
+--   one wave is planned.
 --
--- storage.fed_adaptation = {leaving={{tick=, wave=, sector=}}, queue={{tick=, rows={{unit=, name=}}}},
--- asked={the ids of bases that want to hear their neighbours}, exchanged={[set]={[step]=n}},
--- hatched={[set]={[step]=n}}}, a set by its name, as "physical", "laser+physical" or "all"
+-- storage.fed_adaptation = {leaving={{tick=, wave=, sector=}}, asked={the ids of bases that want to hear their
+-- neighbours}, exchanged={[set]={[step]=n}}, hatched={[set]={[step]=n}}}: how many animals of waves that set out,
+-- and of clutches, came to resist a set, by its name as "physical", "laser+physical" or "all". The marks are beside
+-- them (resistance).
 -- base.heard = {tick=, lessons={[type]=waves}}: what its neighbours told it last.
 -- book.climbed = {[type]={step=percent, tick=}}: the step the base has reached, and since when it climbs on.
 -- counted = {[type]=true}: the kinds that count, in the row of book.deaths of a sector, and in the book for all
 -- places where nobody died yet.
 local map_rules=require('campaign.map_rules')
 local budget=require('campaign.wave_budget')
-local units=require('campaign.brood_units')
 local technology=require('campaign.brood_technology')
 local deaths=require('campaign.death_memory')
 local turret_cover=require('field.turret_cover')
 local turret_fire=require('campaign.turret_fire')
+local resistance=require('campaign.resistance')
 local roster=require('campaign.wave_roster')
 local wave_log=require('campaign.wave_log')
+local priorities=require('compat.turret_priorities')
 local bases=require('field.bases')
 local ordered=require('field.ordered')
 local adaptation={}
@@ -69,21 +66,11 @@ local COUNTS,LEAVES,JOINS,FAIR=0.15,0.10,50,50
 local PRIOR=0.25
 -- The turrets so near to its target count for the end of a wave.
 local SUSPECT_TILES=96
--- At least and at most so many exchanges in a tick, and when all of a wave should be done.
-local PER_TICK,DONE_TICKS={least=5,most=15},300
-local LATE_TICKS,VIEW_TILES=600,64
 -- One base hears its neighbours every so many ticks, and again after so long. A wave that leaves waits
 -- so long for the first time its base hears them.
 local HEAR_EVERY,HEARD_TICKS,HEAR_WAIT=6,1800,120
 
-local function state()
-  local s=storage.fed_adaptation
-  if not s then
-    s={leaving={},queue={},asked={},exchanged={},hatched={}}
-    storage.fed_adaptation=s
-  end
-  return s
-end
+local state=resistance.state
 
 local function distance(a,b) return (a.x-b.x)^2+(a.y-b.y)^2 end
 
@@ -224,8 +211,11 @@ local function defence(s,base,sector,rules,tick)
   return found
 end
 
--- The highest step a player lets so many kinds have.
+-- The highest percent a player lets so many kinds have.
 local function cap(highest,kinds) return highest[math.min(3,math.max(1,kinds))] end
+
+-- The percent of the step under the highest one a player lets it have. The top step goes as far as he lets it.
+local function capped(step,most) return step==PERCENT[#PERCENT] and most or math.min(step,most) end
 
 -- Those of the kinds that the wave answers: the ones that joined, or all while none has.
 local function joined(kinds,highest)
@@ -240,7 +230,7 @@ end
 local function stopped(set,step,kinds)
   local sum=0
   for _,row in ipairs(kinds) do
-    if units.holds(set,row.kind) then sum=sum+row.share*step end
+    if resistance.holds(set,row.kind) then sum=sum+row.share*step end
   end
   return sum
 end
@@ -257,41 +247,32 @@ function adaptation.plan(s,base,sector,tick)
   if not kinds then return end
   local answered,held=joined(kinds,highest),{}
   for _,row in ipairs(answered) do
-    if units.holds('all',row.kind) then held[#held+1]=row end
+    if resistance.holds('all',row.kind) then held[#held+1]=row end
   end
-  -- What no turret and no ammunition deals counts as a kind, but no unit resists it.
-  local step=held[1] and math.min(held[math.min(3,#held)].step,cap(highest,#answered)) or 0
+  -- What no turret and no ammunition deals counts as a kind, but nobody resists it.
+  local step=held[1] and capped(held[math.min(3,#held)].step,cap(highest,#answered)) or 0
   if step==0 then return {step=0,kinds=kinds} end
-  local set=held[3] and 'all' or units.set_of{held[1].kind,held[2] and held[2].kind}
-  if not units.is_set(set) then set='all' end
+  local set=held[3] and 'all' or resistance.set_of{held[1].kind,held[2] and held[2].kind}
   return {against=set,step=step,kinds=kinds}
 end
 
--- The unit that takes the place of the named one in a wave with the answer: itself where it stops as much.
-local function resisting(name,answer)
-  local function stops(unit)
-    local row=units.row(unit)
-    return row and row.against and stopped(row.against,row.step,answer.kinds) or 0
-  end
-  local fresh=units.against(units.parent(name),answer.against,answer.step)
-  return stops(fresh)>stops(name) and fresh or name
+-- The animal resists what the answer says, unless it stops as much of the damage there already. count is the part of
+-- the state that counts it. Returns whether it changed.
+local function answers(unit,answer,count)
+  if answer.step==0 then return false end
+  local name,set=unit.name,answer.against
+  local step,mark=resistance.step(name,answer.step),resistance.of(unit)
+  local before=mark and stopped(mark.against,mark.step,answer.kinds) or 0
+  if stopped(set,step,answer.kinds)<=before or not resistance.helps(name,set,step) then return false end
+  resistance.mark(unit,set,step)
+  local steps=count[set] or {}
+  count[set]=steps
+  steps[step]=(steps[step] or 0)+1
+  return true
 end
 
-local function count(list,name)
-  local row=units.row(name)
-  if not (row and row.against) then return end
-  local steps=list[row.against] or {}
-  list[row.against]=steps
-  steps[row.step]=(steps[row.step] or 0)+1
-end
-
--- The units that hatch from the eggs left in the base's clutch.
-function adaptation.hatchlings(s,base,job,tick)
-  local names,answer={},adaptation.plan(s,base,nil,tick)
-  for i=1,job.remaining do names[i]=answer and resisting(job.units[i],answer) or job.units[i] end
-  return names
-end
-function adaptation.hatched(name) count(state().hatched,name) end
+-- An animal hatched from the clutch of a base with the answer.
+function adaptation.hatched(unit,answer) answers(unit,answer,state().hatched) end
 
 -- The wave sets out for the sector, or for no place it knows, and is planned in one of the next ticks.
 function adaptation.leaves(wave,sector,tick)
@@ -301,70 +282,49 @@ function adaptation.leaves(wave,sector,tick)
   table.insert(state().leaving,{tick=tick,wave=wave,sector=sector})
 end
 
--- Plans the first wave that left and need not wait for what its base hears: those of it that do not
--- resist what its answer says queue for their exchange. One the base has no lesson for goes as it is.
+-- Plans the first wave that left and need not wait for what its base hears, and marks its animals. One the base has
+-- no lesson for goes as it is.
 local function plan_next(q,radius,tick)
   local s=storage.fed_combat
   for i,row in ipairs(q.leaving) do
-    local base=bases.get(s,row.wave.base)
+    local wave,base=row.wave,bases.get(s,row.wave.base)
     if not (base and radius) or base.heard or tick-row.tick>=HEAR_WAIT then
       table.remove(q.leaving,i)
-      local answer=row.wave.group.valid and adaptation.plan(s,base,row.sector,tick)
+      local answer=wave.group.valid and adaptation.plan(s,base,row.sector,tick)
       if not answer then return end
-      local rows={}
-      for _,unit in ipairs(roster.units(row.wave)) do
-        local name=resisting(unit.name,answer)
-        if name~=unit.name then rows[#rows+1]={unit=unit,name=name} end
-      end
-      if rows[1] then table.insert(q.queue,{tick=row.tick,rows=rows}) end
+      local changed=false
+      for _,unit in ipairs(roster.units(wave)) do changed=answers(unit,answer,q.exchanged) or changed end
+      if changed then wave_log.adapted(wave) end
       return
     end
   end
 end
 
-local function in_view(unit)
-  for _,player in pairs(game.connected_players) do
-    local character=player.character
-    if character and character.surface==unit.surface and distance(character.position,unit.position)<=VIEW_TILES^2 then return true end
-  end
-  return false
-end
-
--- Puts a unit of the name in the place of a wave's member.
-local function exchange(unit,name)
-  local wave=roster.of(unit)
-  if not wave or in_view(unit) then return end
-  local old=unit.name
-  local group,number=unit.commandable.parent_group,unit.unit_number
-  local fresh=unit.surface.create_entity{name=name,position=unit.position,force=unit.force,raise_built=true}
-  if not (fresh and fresh.valid) then return end
-  fresh.orientation=unit.orientation
-  fresh.health=fresh.max_health*unit.get_health_ratio()
-  -- The wave tracks the new one before the engine tells of it, and the old one no more: its slots stay.
-  wave.members[fresh.unit_number],wave.members[number]=fresh,nil
-  units.stand_in(fresh,unit)
-  group.add_member(fresh)
-  unit.destroy{raise_destroy=true}
-  count(state().exchanged,name)
-  wave_log.adapted(wave,old,name)
-end
-
--- As many exchanges as it takes in this tick for each wave to be done DONE_TICKS after it left.
-local function due(queue,tick)
-  local waiting,left=0,DONE_TICKS
-  for _,batch in ipairs(queue) do waiting,left=waiting+#batch.rows,math.min(left,DONE_TICKS-(tick-batch.tick)) end
-  return math.max(PER_TICK.least,math.min(PER_TICK.most,math.ceil(waiting/math.max(1,left))))
-end
-
--- Nobody waits for an exchange any more. One that is not done costs nothing.
+-- No wave waits for its plan any more, and no base for its neighbours.
 function adaptation.stop()
   local q=storage.fed_adaptation
-  if q then q.leaving,q.queue,q.asked={},{},{} end
+  if q then q.leaving,q.asked={},{} end
 end
 
--- A mod may have gone, and its type of damage and the units against it with it: the engine knows neither.
+-- Up to 0.41 an adapted animal was a kind of its own. The migration of the names made it the plain one, so the waves
+-- that are out are planned anew, and the lists of the turrets that named several kinds of an animal hold it once.
+local function take_over(s,tick)
+  s.queue=nil
+  s.leaving,s.asked,s.marks,s.numbers,s.swept={},{},{},{},0
+  local waves=storage.fed_waves and storage.fed_waves.records
+  for _,id in ipairs(ordered.keys(waves)) do
+    local wave=waves[id]
+    local target=wave.aim or wave.target
+    if wave.phase~='adopted' then adaptation.leaves(wave,target and target.sector,tick) end
+  end
+  priorities.tidy()
+end
+
+-- A mod may have gone, and its type of damage with it: the engine knows neither.
 function adaptation.migrate()
-  adaptation.stop()
+  local known_marks=storage.fed_adaptation and storage.fed_adaptation.marks
+  if not known_marks then take_over(state(),game.tick) end
+  resistance.migrate()
   local known=storage.fed_combat and storage.fed_combat.bases
   for _,id in ipairs(ordered.keys(known)) do
     local base=known[id]
@@ -373,34 +333,24 @@ function adaptation.migrate()
   end
 end
 
--- Every tick: one base hears its neighbours, one wave that left is planned, and the next animals are
--- exchanged, one of each wave in turn. With the setting off nobody is any more.
+-- Every tick: one base hears its neighbours, and one wave that left is planned. With the setting off nobody is any more.
 function adaptation.work(tick)
   local q=storage.fed_adaptation
-  if not q or not (q.leaving[1] or q.queue[1] or q.asked[1]) then return end
+  if not q then return end
+  resistance.sweep()
+  if not (q.leaving[1] or q.asked[1]) then return end
   local options=map_rules.get()
   if not (options and options.adaptation) then return adaptation.stop() end
   local radius=budget.rules(options).relay_radius
   hear(q.asked,radius,tick)
   plan_next(q,radius,tick)
-  local queue=q.queue
-  for _=1,due(queue,tick) do
-    local batch=table.remove(queue,1)
-    if not batch then return end
-    if tick-batch.tick<=LATE_TICKS then
-      local row=table.remove(batch.rows)
-      if batch.rows[1] then queue[#queue+1]=batch end
-      if row.unit.valid then exchange(row.unit,row.name) end
-    end
-  end
 end
 
--- How many units were exchanged and hatched against each set of types and step, and how many wait: of a wave
--- that is not planned yet all.
+-- How many animals came to resist each set of types at each step as their wave set out and as they hatched, and how
+-- many wait for the plan of their wave.
 function adaptation.status()
-  local s=storage.fed_adaptation or {leaving={},queue={},exchanged={},hatched={}}
+  local s=state()
   local waiting=0
-  for _,batch in ipairs(s.queue) do waiting=waiting+#batch.rows end
   for _,row in ipairs(s.leaving) do waiting=waiting+table_size(row.wave.members) end
   return {exchanged=s.exchanged,hatched=s.hatched,waiting=waiting}
 end

@@ -43,7 +43,7 @@ local function count(list,name)
 end
 step(0)
 assert(brood.role("unknown-spitter")==nil and brood.role("big-spitter")=="ranged")
-assert(brood.role("fed-biter-5")=="melee" and brood.role("fed-adapted-big-spitter-laser-50")=="ranged")
+assert(brood.role("fed-biter-5")=="melee" and brood.role("fed-spitter-5")=="ranged")
 assert(brood.role("fed-reserve-spitter")==nil,"the 0.20 brood is retired")
 
 -- An assault clutch hatches the nest's own spawn.

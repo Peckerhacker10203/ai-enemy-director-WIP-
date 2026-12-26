@@ -159,7 +159,7 @@ print('PASS a heavy loss brings a longer rest on Easy and Medium')
 
 local enemy, pollute={get_evolution_factor=function() return 0 end},100
 storage={}
-game={forces={enemy=enemy},map_settings={unit_group={max_unit_group_size=200}}}
+game={forces={enemy=enemy},surfaces={},map_settings={unit_group={max_unit_group_size=200}}}
 local registry={nests={},index={}}
 local guards={}
 local calls=0

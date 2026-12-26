@@ -187,11 +187,9 @@ function generator.units(raw)
 end
 
 -- The fed-roles mod-data (plan, Shared interfaces): the scouts, the biters and the spitters
--- as the final data stage built them, and the adapted ones (adapted_prototypes), which are their
--- parent in everything but what they resist: {parent=, against=the name of the set of damage types,
--- step=percent}. all: the damage types of the set of that name.
+-- as the final data stage built them.
 -- A unit without size_in_group fills the engine's default 1 slot.
-function generator.catalog(raw,adapted,kinds)
+function generator.catalog(raw)
   local units={}
   for _,role in ipairs(roles.ROLES) do
     for tier=1,5 do
@@ -204,11 +202,6 @@ function generator.catalog(raw,adapted,kinds)
       end
     end
   end
-  for name,variant in pairs(adapted) do
-    local row={parent=variant.parent,against=variant.against,step=variant.step}
-    for key,value in pairs(units[variant.parent]) do row[key]=value end
-    units[name]=row
-  end
-  return {units=units,all=kinds}
+  return {units=units}
 end
 return generator

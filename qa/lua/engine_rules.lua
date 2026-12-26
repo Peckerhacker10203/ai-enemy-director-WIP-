@@ -65,11 +65,12 @@ function rules.command(c)
   for _,part in ipairs(c.commands or {}) do rules.command(part) end
 end
 
--- A search round a point or in an area. Without either the engine searches the whole surface.
+-- A search round a point or in an area. Without either the engine searches the whole surface, which only the take-over of
+-- an old save does, once, for its turrets (turret_priorities.tidy).
 local SEARCH=set('area position radius name type ghost_name ghost_type direction force quality limit invert collision_mask')
 function rules.search(q)
   only(q,SEARCH,'a search')
-  assert(q.area or q.position,'a search of the whole surface')
+  assert(q.area or q.position or type(q.type)=='table' and set(table.concat(q.type,' '))['ammo-turret'],'a search of the whole surface')
   assert(not (q.area and (q.position or q.radius)),'a search in an area and round a point')
   if q.position then place(q.position,'the middle of a search') end
   if q.radius then assert(finite(q.radius) and q.radius>=0,'the radius of a search') end

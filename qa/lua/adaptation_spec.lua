@@ -1,5 +1,5 @@
 -- The enemy adapts to the damage that kills it (campaign/adaptation): what a base learns, which step it answers
--- with, who is exchanged, and that nothing else changes.
+-- with, who is marked, and that nothing else changes.
 package.path='mod/?.lua;'..package.path
 local f=dofile('qa/lua/front_fixture.lua')()
 settings={global={},startup={}}
@@ -8,13 +8,12 @@ dofile('mod/settings.lua')
 data=nil
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 prototypes.mod_data={['fed-turret-priors']=f.priors}
--- Five types have units alone and in pairs, the sixth alone, and the seventh is only among those that the units against
--- all damage resist.
-dofile('qa/lua/roles_fixture.lua').install(prototypes,{'physical','laser','fire','explosion','electric','plasma','odd'},6)
+dofile('qa/lua/roles_fixture.lua').install(prototypes,{'physical','laser','fire','explosion','electric','plasma','odd'})
 prototypes.entity['gun-turret']={name='gun-turret',type='ammo-turret'}
 prototypes.entity['laser-turret']={name='laser-turret',type='electric-turret'}
 f.priors.data.turrets['laser-turret']={hits={{amount=20,type='laser'}},cooldown=40,category='laser'}
 prototypes.damage={physical={},laser={},fire={}}
+game.surfaces=game.surfaces or {}
 storage.enemy_director={enabled=true,recruitment='free-units',surface_scope='nauvis',initialized_tick=0}
 storage.fed_host_options={}
 f.enemy.name='enemy'
@@ -27,7 +26,7 @@ local deaths=require('campaign.death_memory')
 local budget=require('campaign.wave_budget')
 local map_rules=require('campaign.map_rules')
 local registry=require('campaign.wave_registry')
-local units=require('campaign.brood_units')
+local resistance=require('campaign.resistance')
 local wave_log=require('campaign.wave_log')
 local notes=require('campaign.wave_notes')
 
@@ -168,7 +167,17 @@ do
   lose({fire=8},FAR)
   alone={fire=true}
   is(plan(FAR):match('^[^:]+'),'fire 50','fire is all there is')
-  is(adaptation.hatchlings(s,base,{remaining=1,units={'small-biter'}},0)[1],'fed-adapted-small-biter-fire-50','a small one')
+  -- Any percent will do. Below it the steps stay what they are, and the top one goes as far as the player lets it.
+  for percent,want in pairs{[10]='10 10 10 10 10 10 10',[63]='25 50 50 63 63 63 63',[95]='25 50 50 70 80 95 95'} do
+    fresh()
+    highest(all_of{percent,percent,percent})
+    local got={}
+    for i=1,7 do
+      lose{physical=i==1 and 2 or 1}
+      got[i]=adaptation.plan(s,base,HERE,0).step
+    end
+    is(table.concat(got,' '),want,'the steps up to '..percent)
+  end
   highest()
 end
 print('PASS a player sets how far the resistances go')
@@ -286,24 +295,11 @@ do
 end
 print('PASS a lost wave teaches its base by the turrets it knows')
 
--- A wave sets out. Its members are exchanged some in each tick, with their place, health, group and stock record.
-local gone={}
+-- A wave sets out, and its members are marked.
 local function animal(name,x)
   local u=f.entity('unit',name,x or 0,0,f.enemy)
-  u.max_health,u.health,u.orientation=100,100,.25
-  u.get_health_ratio=function() return u.health/u.max_health end
+  u.max_health,u.health=100,100
   u.commandable={}
-  u.destroy=function(o)
-    local members=u.commandable.parent_group.members
-    for i,e in ipairs(members) do if e==u then table.remove(members,i) break end end
-    gone[#gone+1]={unit=u,raised=o and o.raise_destroy}
-    u.valid=false
-  end
-  return u
-end
-f.map.create_entity=function(q)
-  local u=animal(q.name,q.position.x)
-  u.raised=q.raise_built
   return u
 end
 local function wave_of(names,o)
@@ -319,70 +315,61 @@ local function wave_of(names,o)
   registry.state().records[501]=wave
   return wave
 end
+-- The animals of the wave by name and by what they resist.
 local function counted(wave)
   local list,names={},{}
-  for _,u in ipairs(wave.group.members) do list[u.name]=(list[u.name] or 0)+1 end
-  for name,n in pairs(list) do names[#names+1]=name:gsub('^fed%-adapted%-','')..' '..n end
+  for _,u in ipairs(wave.group.members) do
+    local mark=resistance.of(u)
+    local text=u.name..(mark and ' '..mark.against..' '..mark.step or '')
+    list[text]=(list[text] or 0)+1
+  end
+  for text,n in pairs(list) do names[#names+1]=text..': '..n end
   table.sort(names)
   return table.concat(names,', ')
 end
 local function rep(name,n) local list={} for i=1,n do list[i]=name end return list end
-game.connected_players={}
 do
   fresh()
   lose{physical=8}
   local wave=wave_of(rep('big-biter',12))
-  local first=wave.group.members[1]
-  first.health=40
-  storage.fed_brood={stock={[first.unit_number]={unit=first,origin=7}}}
+  wave.group.members[1].health=40
   adaptation.leaves(wave,HERE,10)
-  is(counted(wave),'big-biter 12','before the first tick')
+  is(counted(wave),'big-biter: 12','before the first tick')
   is(adaptation.status().waiting,12,'who waits before the plan')
   adaptation.work(12)
-  is(counted(wave),'big-biter 7, big-biter-physical-90 5','one tick')
-  is(adaptation.status().waiting,7,'who waits')
-  for tick=13,15 do adaptation.work(tick) end
-  is(counted(wave),'big-biter-physical-90 12','all of them')
-  is(table_size(wave.members),12,'the tracked members')
-  is(wave.slots,12,'the slots')
-  for _,u in ipairs(wave.group.members) do assert(wave.members[u.unit_number]==u and u.raised and u.orientation==.25,'a member the wave does not know') end
-  assert(#gone==12 and gone[12].raised and not first.valid,'the old ones stand')
-  local number,record=next(storage.fed_brood.stock)
-  assert(record.unit.valid and record.unit.unit_number==number and record.origin==7 and record.unit.health==40 and not next(storage.fed_brood.stock,number),
-    'the stock lost its animal, or its health')
+  is(counted(wave),'big-biter physical 90: 12','after it')
+  is(resistance.of(wave.group.members[1]).health,40,'what the hurt one has')
   is(adaptation.status().exchanged.physical[90],12,'the count')
   is(adaptation.status().waiting,0,'who waits')
-  -- The log tells them by what they resist and counts the names as their parents.
+  -- The log tells them by what they resist and by their names.
   wave_log.sent(wave,nil,nil,nil,nil,20)
   local row=wave_log.rows().waves[1]
   assert(row.adapted['physical 90']==12 and row.units['big-biter']==12,'the row of the log')
   -- The wave sets out again after it came home: whoever fits stays.
   adaptation.leaves(wave,HERE,30)
   adaptation.work(31)
-  is(adaptation.status().waiting,0,'an exchange for the same')
+  is(adaptation.status().exchanged.physical[90],12,'a mark for the same')
   -- Who is alive is not weakened, where the highest step is lower now or 0.
   for _,steps in ipairs{{80,70,50},{0,0,0}} do
     highest{nightmare=steps}
     adaptation.leaves(wave,HERE,35)
     adaptation.work(36)
-    is(adaptation.status().waiting,0,'who waits to be weakened')
-    is(counted(wave),'big-biter-physical-90 12','a lower step')
+    is(counted(wave),'big-biter physical 90: 12','a lower step')
   end
   highest()
   -- After another lesson the log counts each only as what it is now.
   for _=1,8 do deaths.learn(s,1,{laser=wave_size()},0) end
   deaths.record(s,1,HERE,'laser',90*wave_size(),40)
   adaptation.leaves(wave,HERE,40)
-  for tick=41,44 do adaptation.work(tick) end
-  is(counted(wave),'big-biter-laser-90 12','the new lesson')
+  adaptation.work(41)
+  is(counted(wave),'big-biter laser 90: 12','the new lesson')
   row=wave_log.rows().waves[1]
-  assert(row.adapted['laser 90']==12 and not row.adapted['physical 90'],'the log counts who was exchanged twice')
-  storage.fed_brood=nil
+  assert(row.adapted['laser 90']==12 and not row.adapted['physical 90'],'the log counts who was marked twice')
 end
-print('PASS a wave that leaves is exchanged bit by bit and stays what it was')
+print('PASS a wave that leaves is marked, and nobody alive is weakened')
 
 -- Every animal of the wave resists the same, a small one no more than half; a type the defence gave up is let go. Who
--- stops as much already or has no such unit goes as it is.
+-- stops as much already, a scout and an animal of another mod go as they are.
 do
   fresh()
   lose{physical=6,laser=3,fire=1}
@@ -390,56 +377,39 @@ do
   for i=11,20 do names[i]='big-spitter' end
   local wave=wave_of(names)
   adaptation.leaves(wave,HERE,0)
-  for tick=6,10 do adaptation.work(tick) end
-  is(counted(wave),'big-biter-laser-and-physical-80 10, big-spitter-laser-and-physical-80 10','guns and lasers')
+  adaptation.work(6)
+  is(counted(wave),'big-biter laser+physical 80: 10, big-spitter laser+physical 80: 10','guns and lasers')
   fresh()
   lose{fire=8}
-  wave=wave_of{'fed-adapted-big-biter-physical-90','fed-adapted-big-biter-all-50','fed-adapted-big-biter-fire-and-laser-90','small-biter','wriggler','fed-scout-biter-1'}
+  wave=wave_of{'big-biter','big-biter','big-biter','small-biter','wriggler','fed-scout-biter-1'}
+  for i,row in ipairs{{'physical',90},{'all',50},{'fire+laser',90}} do resistance.mark(wave.group.members[i],row[1],row[2]) end
   adaptation.leaves(wave,HERE,0)
   adaptation.work(6)
-  is(counted(wave),'big-biter-fire-90 2, big-biter-fire-and-laser-90 1, fed-scout-biter-1 1, small-biter-fire-50 1, wriggler 1','the new defence')
+  is(counted(wave),'big-biter fire 90: 2, big-biter fire+laser 90: 1, fed-scout-biter-1: 1, small-biter fire 50: 1, wriggler: 1','the new defence')
 end
 print('PASS all animals of a wave get the same')
 
--- Nobody is exchanged in sight of a player, after ten seconds, in no wave any more, or with the setting off.
-do
-  local function after(o)
-    fresh()
-    lose{physical=8}
-    if o.off then map_rules.change('fed-adaptation',false) end
-    local wave=wave_of(rep('big-biter',3))
-    adaptation.leaves(wave,HERE,0)
-    is(adaptation.status().waiting,o.off and 0 or 3,'who waits')
-    if o.ended then registry.state().records={} end
-    game.connected_players=o.player and {{character={position={x=o.player,y=0},surface=f.map}},{}} or {}
-    for tick=o.tick or 6,(o.tick or 6)+3 do adaptation.work(tick) end
-    map_rules.change('fed-adaptation',true)
-    game.connected_players={}
-    is(adaptation.status().waiting,0,'the queue')
-    return counted(wave)
-  end
-  local NONE,ALL='big-biter 3','big-biter-physical-90 3'
-  is(after{},ALL,'the case')
-  is(after{player=50},NONE,'a player beside them')
-  is(after{player=90},ALL,'a player far away')
-  is(after{tick=601},NONE,'too late')
-  is(after{ended=true},NONE,'a wave that ended')
-  is(after{off=true},NONE,'the setting off')
-end
+-- With the setting off nobody is marked any more. What is alive keeps what it has.
 do
   fresh()
   lose{physical=8}
-  local wave=wave_of(rep('big-biter',12))
+  local wave=wave_of(rep('big-biter',3))
   adaptation.leaves(wave,HERE,0)
-  adaptation.work(6)
-  adaptation.leaves(wave,HERE,6)
   map_rules.change('fed-adaptation',false)
-  for tick=7,9 do adaptation.work(tick) end
-  map_rules.change('fed-adaptation',true)
-  is(counted(wave),'big-biter 7, big-biter-physical-90 5','turned off while they wait')
+  adaptation.work(6)
+  is(counted(wave),'big-biter: 3','turned off while they wait')
   is(adaptation.status().waiting,0,'who waits once it is off')
+  adaptation.leaves(wave,HERE,6)
+  is(adaptation.status().waiting,0,'who waits with the setting off')
+  map_rules.change('fed-adaptation',true)
+  adaptation.leaves(wave,HERE,7)
+  adaptation.work(12)
+  map_rules.change('fed-adaptation',false)
+  adaptation.work(13)
+  is(counted(wave),'big-biter physical 90: 3','who was marked before')
+  map_rules.change('fed-adaptation',true)
 end
-print('PASS no exchange in sight, late, out of a wave or with the setting off')
+print('PASS nobody is marked with the setting off')
 
 -- The wave of a base that never heard its neighbours waits with its plan until it has, but not for long.
 do
@@ -452,84 +422,86 @@ do
   local wave=wave_of(rep('big-biter',5))
   adaptation.leaves(wave,HERE,1)
   for tick=1,5 do adaptation.work(tick) end
-  is(counted(wave),'big-biter 5','before its base heard')
+  is(counted(wave),'big-biter: 5','before its base heard')
   adaptation.work(6)
-  is(counted(wave),'big-biter-physical-90 5','what the neighbour lost')
+  is(counted(wave),'big-biter physical 90: 5','what the neighbour lost')
   bases.links=links
 end
 print('PASS a wave is planned by what its base heard')
 
--- Many waves leave together: all are adapted before ten seconds have gone, one wave is planned and at most fifteen
--- animals are exchanged in a tick, and the waves take turns.
+-- Many waves leave together: one is planned in each tick, in turn.
 do
-  local function burst(waves,each)
-    fresh()
-    lose{physical=8}
-    base.heard={tick=0,lessons={}}
-    local list={}
-    for i=1,waves do
-      local wave=wave_of(rep('big-biter',each))
-      wave.id,wave.group.unique_id=1000+i,1000+i
-      registry.state().records[1000+i]=wave
-      adaptation.leaves(wave,HERE,0)
-      list[i]=wave
-    end
-    registry.state().records[501]=nil
-    local before,most,done=#gone,0,nil
-    for tick=1,700 do
-      adaptation.work(tick)
-      most,before=math.max(most,#gone-before),#gone
-      if not done and adaptation.status().waiting==0 then done=tick end
-    end
-    local least=each
-    for _,wave in ipairs(list) do
-      local n=0
-      for _,u in ipairs(wave.group.members) do if u.name:find('physical-90',1,true) then n=n+1 end end
-      least=math.min(least,n)
-    end
-    return least,most,done
+  fresh()
+  lose{physical=8}
+  base.heard={tick=0,lessons={}}
+  local list={}
+  for i=1,3 do
+    list[i]=wave_of(rep('big-biter',4))
+    list[i].id,list[i].group.unique_id=1000+i,1000+i
+    registry.state().records[1000+i]=list[i]
+    adaptation.leaves(list[i],HERE,0)
   end
-  local least,most,done=burst(40,60)
-  assert(least==60 and most<=15 and done<=330,'40 waves of 60: '..least..' of the worst one, '..most..' in a tick, done at '..done)
-  least,most,done=burst(2,60)
-  assert(least==60 and most==5 and done<=30,'two waves of 60: '..least..', '..most..' in a tick, done at '..done)
-  least,most=burst(20,800)
-  assert(least>300 and most==15,'more than the queue can hold: the worst wave has '..least..' of 800, '..most..' in a tick')
+  for tick=1,3 do
+    adaptation.work(tick)
+    for i,wave in ipairs(list) do is(counted(wave),i<=tick and 'big-biter physical 90: 4' or 'big-biter: 4','wave '..i..' after '..tick) end
+  end
 end
-print('PASS many waves that leave together are all adapted')
+print('PASS waves that leave together are planned one after another')
 
--- A save goes on without what its mods had: nobody waits for a unit that may be gone, and a type of damage that is
--- gone taught nothing.
+-- A save goes on without what its mods had: a type of damage that is gone taught nothing, and the waves that left wait on.
 do
   fresh()
   lose{physical=4,plasma=4}
   base.heard={tick=0,lessons={plasma=3}}
   local wave=wave_of(rep('big-biter',12))
   adaptation.leaves(wave,HERE,0)
-  adaptation.leaves(wave,HERE,0)
-  adaptation.work(6)
   adaptation.migrate()
-  is(adaptation.status().waiting,0,'who waits')
+  is(adaptation.status().waiting,12,'who waits')
   is(plan(FAR),'physical 50: physical 100 50','what is left of the lessons')
-  storage.fed_adaptation=nil
-  adaptation.migrate()
-  assert(not storage.fed_adaptation,'a save without the units got a queue')
 end
 print('PASS a save loads without a mod it had')
+
+-- A save of 0.41: its adapted animals were kinds of their own and are plain ones now. The waves that are out are planned
+-- anew for the place they go to, once, and what the turrets aim at is put in order (enemy_families_spec).
+do
+  local priorities=require('compat.turret_priorities')
+  local tidy,tidied=priorities.tidy,0
+  priorities.tidy=function() tidied=tidied+1 end
+  fresh()
+  lose({physical=4},HERE)
+  lose({laser=4},FAR)
+  storage.fed_adaptation={leaving={{tick=1,wave={members={}}}},queue={{tick=1,rows={}}},asked={1},exchanged={physical={[90]=3}},hatched={}}
+  local wave=wave_of(rep('big-biter',3),{phase='staging',target={sector=HERE},aim={sector=FAR}})
+  local other=wave_of(rep('big-biter',3))
+  other.id,other.group.unique_id=502,502
+  registry.state().records={[501]=wave,[502]=other}
+  game.tick=5000
+  adaptation.migrate()
+  is(adaptation.status().waiting,3,'who waits')
+  is(tostring(storage.fed_adaptation.queue),'nil','the queue of 0.41')
+  for tick=5000,5200 do adaptation.work(tick) end
+  is(counted(wave)..', '..counted(other),'big-biter laser 90: 3, big-biter: 3','the wave that is out, and one that will set out')
+  is(adaptation.status().exchanged.physical[90],3,'the count of the save')
+  adaptation.migrate()
+  is(tidied..' '..adaptation.status().waiting..' '..counted(wave),'1 0 big-biter laser 90: 3','a second time')
+  priorities.tidy=tidy
+  game.tick=0
+end
+print('PASS the waves of a save of 0.41 are planned anew')
 
 -- A clutch hatches adapted by what its base knows, for nothing.
 do
   fresh()
-  local job={remaining=4,units=rep('big-biter',6)}
-  is(table.concat(adaptation.hatchlings(s,base,job,0),','),'big-biter,big-biter,big-biter,big-biter','a base without lessons')
+  is((adaptation.plan(s,base,nil,0)),nil,'a base without lessons')
   lose{laser=8}
-  local names=adaptation.hatchlings(s,base,job,0)
-  is(table.concat(names,','),table.concat(rep('fed-adapted-big-biter-laser-90',4),','),'a base that knows lasers')
-  for _,name in ipairs(names) do adaptation.hatched(name) end
-  adaptation.hatched('big-biter')
-  is(adaptation.status().hatched.laser[90],4,'the count')
-  is(#job.units,6,'the eggs')
-  is(table.concat(adaptation.hatchlings(s,nil,job,0),','),table.concat(rep('big-biter',4),','),'a nest without a base')
+  local answer=adaptation.plan(s,base,nil,0)
+  for _,name in ipairs{'big-biter','big-biter','small-spitter','wriggler'} do
+    local u=animal(name)
+    adaptation.hatched(u,answer)
+    local mark=resistance.of(u)
+    is(mark and mark.against..' '..mark.step,({['big-biter']='laser 90',['small-spitter']='laser 50'})[name],name)
+  end
+  is(adaptation.status().hatched.laser[90]..' '..adaptation.status().hatched.laser[50],'2 1','the count')
 end
 print('PASS a clutch hatches adapted')
 
@@ -587,7 +559,7 @@ local function war(shares,waves,minutes)
     local text=answer and (answer.against or 'nothing')..' '..answer.step or 'none'
     if text~=got[#got] then got[#got+1]=text end
     -- A clutch that hatches asks for no place, and changes nothing for the others.
-    adaptation.hatchlings(s,base,{remaining=1,units={'big-biter'}},clock)
+    adaptation.plan(s,base,nil,clock)
     local fell={}
     for kind,part in pairs(shares) do
       fell[kind]=part/100*wave_size()
@@ -648,16 +620,12 @@ war({physical=34,laser=33,fire=33},12)
 is(war({physical=20,laser=20,fire=20,electric=40},20),'all 75','a fourth weapon')
 print('PASS a fourth weapon does not undo what was learned')
 
--- A mod's type that a turret deals is resisted alone, though it is not among the first five. Its pairs, and a type of
--- ammunition alone, are answered by the units against all damage, under the highest step for the number of kinds.
+-- A mod's type is resisted as the game's, alone and with another one, also one that no turret deals.
 begin()
-is(war({plasma=100},10),'none, nothing 0, plasma 25, plasma 50, plasma 70, plasma 75, plasma 80, plasma 90','a sixth type')
-is(war({plasma=70,physical=30},14),'plasma 90, all 50, all 70, all 75, all 80','with guns beside it')
-begin('hard')
-war({plasma=100},14)
-is(war({plasma=70,physical=30},14),'plasma 80, all 50, all 70','the same on Hard')
+is(war({plasma=100},10),'none, nothing 0, plasma 25, plasma 50, plasma 70, plasma 75, plasma 80, plasma 90','a mod\'s type')
+is(war({plasma=70,physical=30},14),'plasma 90, physical+plasma 50, physical+plasma 70, physical+plasma 75, physical+plasma 80','with guns beside it')
 begin()
-is(war({odd=100},10):match('[^,]+$'),' all 90','a type that no turret deals')
+is(war({odd=100},10):match('[^,]+$'),' odd 90','a type that no turret deals')
 -- What neither turrets nor ammunition deal is a kind of defence, but nobody resists it.
 begin()
 is(war({poison=100},10),'none, nothing 0','poison')
@@ -669,7 +637,7 @@ print('PASS the types of mods are resisted without what the base never met')
 do
   local seed=7
   local function draw(n) seed=(seed*16807)%2147483647 return seed%n+1 end
-  local PERCENTS,KINDS={0,25,50,70,75,80,90},{'physical','laser','fire','electric','plasma','poison'}
+  local PERCENTS,KINDS={0,25,40,63,75,85,95},{'physical','laser','fire','electric','plasma','poison'}
   local answers=0
   for _=1,300 do
     local difficulty=({'easy','medium','hard','nightmare'})[draw(4)]
@@ -689,7 +657,7 @@ do
         local counted,learned,held=#answer.kinds,true,0
         for _,row in ipairs(answer.kinds) do
           learned=learned and row.step>=50
-          if units.holds(answer.against,row.kind) and row.step>=answer.step then held=held+1 end
+          if resistance.holds(answer.against,row.kind) and row.step>=math.min(90,answer.step) then held=held+1 end
         end
         local most=0
         for n=1,math.min(3,counted) do most=math.max(most,steps[n]) end

@@ -49,6 +49,7 @@ return function()
     -- on 2.1.25 (data/base/prototypes/entity/enemies.lua).
     -- A unit has an attack range; what it deals a spec says.
     if kind=='unit' then u.prototype.attack_parameters={range=1,cooldown=0} end
+    if kind:find('%-turret$') then u.priority_targets={} end
     if kind=='unit-spawner' then u.prototype.spawning_radius,u.prototype.spawning_spacing,u.prototype.radius=2,1,3.11 end
     u.get_health_ratio=function() return u.health/u.max_health end
     u=live('LuaEntity',u)
@@ -82,6 +83,7 @@ return function()
     local forces={}
     for _,force in ipairs(type(q.force)=='table' and not q.force.get_friend and q.force or {q.force}) do forces[force]=true end
     local function inside(p)
+      if not (q.area or q.position) then return true end
       if q.area then return p.x>=q.area[1][1] and p.x<=q.area[2][1] and p.y>=q.area[1][2] and p.y<=q.area[2][2] end
       return (p.x-q.position.x)^2+(p.y-q.position.y)^2<=q.radius^2
     end

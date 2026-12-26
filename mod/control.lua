@@ -6,6 +6,7 @@ local defences=require('compat.defences')
 local priorities=require('compat.turret_priorities')
 local technology=require('campaign.brood_technology')
 local adaptation=require('campaign.adaptation')
+local resistance=require('campaign.resistance')
 local resistance_settings=require('campaign.resistance_settings')
 local panel = require("interface.director_panel")
 local player_notice = require("interface.player_notice")
@@ -244,6 +245,9 @@ local function unnoticed(unit,cause)
   return not (ai and ai.parent_group)
 end
 on_event(defines.events.on_entity_damaged, function(event)
+  if not event.entity.valid then return end
+  -- What an adapted animal resists goes off first, so that all that follows sees the damage and the health that are left.
+  resistance.hit(event)
   if event.final_damage_amount<=0 then return end
   local o=map_rules.get()
   if not o or not o.enabled or o.recruitment~="free-units" or game.simulation then return end
@@ -310,6 +314,7 @@ on_event(defines.events.on_entity_died,function(event)
     if event.entity.type=="unit" then
       engagements.death(event.entity)
       brood.died(event.entity.unit_number)
+      resistance.forget(event.entity.unit_number)
     end
   end
 end,death_filters)

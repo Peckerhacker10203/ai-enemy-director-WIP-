@@ -973,7 +973,7 @@ local function fail(s,j)
 end
 
 -- An assault clutch names its units and their prices; what its base learned of the defence
--- decides which of them resist it as they hatch. A scout clutch hatches the scout
+-- decides what they resist as they hatch. A scout clutch hatches the scout
 -- of the current evolution.
 local function hatch(s,jobs,id,tick,rules,looks)
   local j=jobs[id]
@@ -986,16 +986,16 @@ local function hatch(s,jobs,id,tick,rules,looks)
   if not area then return end
   local scout=not j.units and units.scout_name(j.nest.force.get_evolution_factor(surface),rules.difficulty=="nightmare")
   local base=bases.of(storage.fed_combat,j.nest)
-  local fighters=not scout and adaptation.hatchlings(storage.fed_combat,base,j,tick)
+  local answer=not scout and adaptation.plan(storage.fed_combat,base,nil,tick)
   for _=1,j.remaining do
-    local name=scout or fighters[j.remaining]
+    local name=scout or j.units[j.remaining]
     local pos=hatch_position(s,surface,name,j.nest,area)
     if not pos then break end
     -- Other mods hear of hatched units as of any script-built entity; the
     -- Director's own registration handler ignores units.
     local u=surface.create_entity{name=name,position=pos,force=j.nest.force,raise_built=true}
     if not u or not u.valid then break end
-    if fighters then adaptation.hatched(name) end
+    if answer then adaptation.hatched(u,answer) end
     local record={unit=u,origin=id,home=j.nest,base=base and base.id,clutch=j.assault~=nil or nil}
     s.stock[u.unit_number]=record
     if s.herds then join_herd(s,u.unit_number,record) end

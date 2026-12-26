@@ -60,7 +60,7 @@
 -- one), which the runtime uses for the hostile force's ammo damage modifier.
 --
 -- The data stage asks the same walk what else players may fire at the units (loads), for the
--- units that resist it (adapted_prototypes) and for what a defence can be built of (brood_catalog).
+-- types that animals adapt to (damage_types) and for what a defence can be built of (brood_catalog).
 local families=require('compat.enemy_families')
 local priors={depth=6}
 

@@ -239,7 +239,7 @@ end
 -- The slot size of the catalog is that of the unit on both engines.
 local function slot_sizes(q)
   q.m.size_in_group={}
-  for _,name in ipairs{'small-biter','behemoth-biter','fed-biter-5','fed-adapted-behemoth-biter-laser-50'} do
+  for _,name in ipairs{'small-biter','behemoth-biter','fed-biter-5'} do
     local p=assert(q.s.find_non_colliding_position(name,at(q.o,-40,40),16,0.5))
     local u=build(q.s,name,p,'enemy')
     local size,slots=u.ai_settings.size_in_group,wave_registry.slots(u)

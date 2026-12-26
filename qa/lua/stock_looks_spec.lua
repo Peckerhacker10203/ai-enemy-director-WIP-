@@ -120,8 +120,7 @@ do
 end
 print('PASS the animals of fallen nests stay with their bases')
 
--- The herds, the stock by nests, hold just the animals of the stock whatever becomes of them: one is exchanged for an
--- adapted one, one dies, a nest falls whose base has another one, and a whole base falls.
+-- The herds, the stock by nests, hold just the animals of the stock whatever becomes of them: one dies, a nest falls whose base has another one, and a whole base falls.
 do
   local _,ids,records=colony(3,3)
   local function herds()
@@ -140,11 +139,6 @@ do
     storage.fed_brood.local_count[rows[1].origin]=3
   end
   assert(brood.clutch(ids[1])==3 and herds()==9)
-  local old=records[1][1].unit
-  local fresh=f.entity('unit','small-biter',old.position.x,0,f.enemy)
-  fresh.commandable,fresh.ai_settings=old.commandable,old.ai_settings
-  units.stand_in(fresh,old)
-  assert(records[1][1].unit==fresh and herds()==9)
   records[1][2].unit.valid=false
   brood.update(60)
   assert(herds()==8)
