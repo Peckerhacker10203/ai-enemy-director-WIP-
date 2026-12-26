@@ -55,6 +55,8 @@ local function take(tick)
   local snapshot={}
   for id,row in pairs(q.groups) do
     q.ids[#q.ids+1]=id
+    -- One that rests between two orders at the save, as a scout on Easy does for its first 180 ticks, has completed its last.
+    if row.command=='none' then row.completed=tick end
     snapshot[#snapshot+1]={id=id,script=row.script,state=row.state,command=row.command,members=#row.members,names=row.names}
   end
   table.sort(q.ids)
@@ -70,7 +72,7 @@ local function fail(q,message,detail)
 end
 
 -- The one known limit (ruling REM-1, left in the mod for this release): a
--- script-driven support group stands where its last order ended, its members
+-- script-driven support group, or a scout's, stands where its last order ended, its members
 -- alive and of the force enemy, because the engine never ends a finished script
 -- group. Every other group that stands, or whose member stays in it, is a
 -- finding.

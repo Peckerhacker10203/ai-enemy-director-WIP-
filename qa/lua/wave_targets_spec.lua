@@ -623,8 +623,11 @@ do
       g=wave.group
       if i<3 then
         assert(wave.march and wave.phase=='dispatched','the march ended before its leg was given twice again')
-        g.command=nil
-        waves.on_command_completed{unit_number=g.unique_id,result=defines.behavior_result.success,tick=at+60}
+        -- Before the guns the first try comes at once.
+        if g.command.type==defines.command.stop then
+          g.command=nil
+          waves.on_command_completed{unit_number=g.unique_id,result=defines.behavior_result.success,tick=at+60}
+        end
       end
     end
     assert(not wave.march,seen..': the march goes on')

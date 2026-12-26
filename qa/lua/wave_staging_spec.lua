@@ -416,6 +416,16 @@ do
   learn(4,92)
   complete(g,1700)
   assert(wave.phase=='dispatched' and wave.dispatch_slots==3,'the wave staged a third time for its target')
+  -- In a fight a group takes no order before that is over: it moves off, and goes at its deadline, in a new one.
+  for _,row in ipairs{{160,'staging'},{3600,'dispatched'},{160,'holding'}} do
+    wave,g=staged()
+    if row[2]=='staging' then learn(2,150) end
+    g.state=defines.group_state.attacking_distraction
+    waves.decide(row[1],rules())
+    assert(wave.phase==row[2] and (wave.group~=g)==(row[2]~='holding') and g.valid==(row[2]=='holding'),
+      'the order of a wave that fights as it holds: '..row[2]..' in '..wave.phase)
+    assert(wave.group==g or wave.group.command.type~=defines.command.stop,row[2]..': its new group has no order')
+  end
   -- What its own members see counts as well, as it arrives there.
   wave,g=staged()
   local front=f.entity('ammo-turret','gun-turret',180,0,f.player)
@@ -505,7 +515,8 @@ do
       g=complete(g,tick,'fail')
       tick=tick+60
       if i<3 then
-        complete(g,tick)
+        -- Before the guns the first try comes at once.
+        if g.command.type==defines.command.stop then complete(g,tick) end
         assert(g.command.type~=defines.command.stop,'the failed order was not given again')
         tick=tick+60
       end

@@ -2065,7 +2065,6 @@ do
   assert(digging(wave.group) and wave.phase=='home','a wave on its way home stands before a wall')
   local completion=require('campaign.wave_completion')
   completion.failed(wave,400)
-  completion.recover(wave,460)
   completion.failed(wave,470)
   assert(wave.phase=='home' and wave.group.valid,'a wall it cannot tear down ends its way home')
   -- A group that walks needs a hole of three tiles.
@@ -2190,6 +2189,50 @@ do
   assert(wave.group==g,'a front that waits gets a new group')
   print('PASS a front that its group left behind walks on in a new one')
 
+  -- Every unit of the front is wedged between trees, with its centre beside it, and the wave is barred: no order leads it on.
+  -- After 600 ticks it steps back 16 tiles and gets its order again, and the second time there it goes home.
+  local function wedged(case)
+    raise_walls()
+    local wave,g=marching(false)
+    wave_registry.state().dug,base.book.defenses,wave.hurt=nil,{},nil
+    move(g,175)
+    move(wave.support.group,165)
+    wave.steps,wave.step={orders.strike_at(wave,{x=260,y=0})},1
+    wave_steps.advance(wave,900)
+    wave.breakin={goal={x=260,y=0},shut={},failed=0,open={},barred=true}
+    for tick=915,case.till or 1530,15 do
+      wave.group.state=G.attacking_target
+      for i,u in ipairs(g.valid and g.members or {}) do
+        u.commandable.moving_state=(i==1 and case.one or defines.moving_state.stuck)
+      end
+      if case.hit then wave.hurt=tick end
+      if tick==1200 and case.bites then hit(g.members[1],77,'assembling-machine',tick) end
+      wave_dig.watch(wave,tick)
+      assert(wave.group==g or tick>=1515,'it did not get its 600 ticks: '..tick)
+    end
+    return wave,g
+  end
+  wave,g=wedged{}
+  fresh=wave.group
+  assert(fresh~=g and fresh.position.x==175 and fresh.started==1 and #wave.steps==2 and wave.step==1,'a wedged front stands on')
+  assert(fresh.command.type==C.go_to_location and fresh.command.distraction==D.none and near(wave.steps[1].to.x,159)
+    and at(wave.steps[2],260),'it does not step back from its goal: '..wave.steps[1].to.x)
+  complete(fresh,1600)
+  assert(at(wave.group.command,260) and wave.phase=='dispatched','after its step back it does not go on')
+  -- It gets there again.
+  for tick=1605,2205,15 do
+    for _,u in ipairs(fresh.valid and fresh.members or {}) do u.commandable.moving_state=defines.moving_state.stuck end
+    wave_dig.watch(wave,tick)
+    assert(wave.phase=='dispatched' or tick>=2130,'the second time it did not get its 600 ticks: '..tick)
+  end
+  assert(wave.phase=='home','a front that is wedged again at the same place goes on for ever')
+  -- Not one that a unit of can still move, that is under fire or that bit meanwhile.
+  for name,case in pairs{one={one=defines.moving_state.moving},hit={hit=true},bites={bites=true}} do
+    wave,g=wedged(case)
+    assert(wave.group==g and #wave.steps==1,name..': it steps back')
+  end
+  print('PASS a wedged front steps back and goes on, or goes home')
+
   -- The spitters of a front that is no chain do not count for its biters, only for themselves.
   for _,melee in ipairs{4,0} do
     raise_walls(180)
@@ -2281,6 +2324,13 @@ do
   hit(g.members[1],77,'wall',910)
   fights(wave,915,915)
   assert(wave.group.command.destination.x==260 and #wave.steps==1,'a strike at nothing goes on at the walls')
+  -- So it is when only its support group is there, and the front tears at walls far off.
+  wave,g,support=striking(160)
+  table.insert(wave.steps,orders.strike_at(wave,{x=260,y=0}))
+  move(support,190)
+  hit(g.members[1],77,'wall',910)
+  fights(wave,915,915)
+  assert(wave.group.command.destination.x==260 and #wave.steps==1,'a front far off tears at walls for a goal where nothing stands')
   -- An attack on the area of a turret becomes one on the turret.
   wave,g=striking(180)
   local gun=gun_at(200,4)
@@ -2381,11 +2431,12 @@ do
   -- The engine looks for the way of a group from where that was made, with the body of its largest member: where a
   -- smaller one stands close to a cliff there may be none for that, and every order fails. So a wave whose order
   -- failed goes on in a group made where one of its largest members stands, the nearest to the middle of all, and gets
-  -- the order again after its wait. Once for each order, on the way home as well, and where all are of one size, for
+  -- the order again after its wait, which it has where it knows of no guns. Once for each order, on the way home as well, and where all are of one size, for
   -- their middle may lie on the cliff; not for an attack that fails since its turret fell.
   for _,row in ipairs{{{[1]=true,[6]=true},6},{{[4]=true,[5]=true},4},{{[8]=true},8},{{},4},{{[6]=true},nil,true},{{[6]=true},6,nil,true}} do
     local large,at,fallen,home=row[1],row[2],row[3],row[4]
     wave,g,support=marching(true,8,8,0)
+    base.book.defenses={}
     if home then wave_steps.release(wave,'stale') end
     local count=#g.members
     for i,u in ipairs(g.members) do
@@ -2415,6 +2466,7 @@ do
   -- orders at most, never two in one tick, and a wait after each failure.
   for _,home in ipairs{false,true} do
     wave,g=marching(true,8,8,0)
+    base.book.defenses={}
     if home then wave_steps.release(wave,'stale') end
     local before,failures,orders,tick,last,same=#made,0,0,400,nil,nil
     while waves.is_wave(wave.group) and failures<100 do

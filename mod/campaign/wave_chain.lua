@@ -491,16 +491,17 @@ function chain.turn(s,wave,tick)
   chain.follow(s,wave,tick)
 end
 
--- Whether a wave that was sent before, on a march, may still wait for its support group: it has hit nothing yet, and
--- no turret it knows is within 30 tiles beyond its reach. One that goes on to another target stands among the player's
--- buildings.
-local function waits_for(wave)
-  if wave.struck then return false end
+-- The wave stands within 30 tiles beyond the reach of a turret it knows.
+function chain.before_guns(wave)
   for _,t in ipairs(order.seen(storage.fed_combat,wave)) do
-    if turret_cover.off(t,wave.group.position)<GATE then return false end
+    if turret_cover.off(t,wave.group.position)<GATE then return true end
   end
-  return true
+  return false
 end
+
+-- Whether a wave that was sent before, on a march, may still wait for its support group: it has hit nothing yet, and
+-- stands before no turret. One that goes on to another target stands among the player's buildings.
+local function waits_for(wave) return not (wave.struck or chain.before_guns(wave)) end
 
 -- The wave leaves for an attack on its current step, the first time it is sent or a later one: as a chain when it
 -- can, and a chain with its head start, a later time only where it is safe (waits_for). True when it split.

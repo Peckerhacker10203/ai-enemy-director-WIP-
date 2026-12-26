@@ -45,6 +45,10 @@ local HOLD_TICKS,RESTAGES=wave_dispatch.hold_ticks,wave_dispatch.restages
 local STAYING,COMING,MERGE_NEAR=wave_meeting.staying,wave_meeting.coming,wave_meeting.merge_near
 local HOLDING={holding=true}
 
+local pull_out
+-- The service of the groups: pull_out(wave, command) gives an order to a wave that may be in a fight.
+function wave_dispatch.bind(given) pull_out=given.pull_out end
+
 -- The end of a hold that counts from the tick: one window.
 function wave_dispatch.hold_deadline(rules,from) return from+HOLD_TICKS[rules.difficulty] end
 
@@ -414,9 +418,11 @@ end
 function wave_dispatch.stay(wave,tick,rules,renew)
   local seen=order.seen(storage.fed_combat,wave)
   if turret_cover.in_reach(seen,wave.staging) or turret_cover.in_reach(seen,wave.group.position) then
-    if (wave.restaged or 0)<RESTAGES and wave_dispatch.restage(wave,tick) then return end
-    decisions.leave(wave)
-    return wave_dispatch.go(wave,tick,rules)
+    return pull_out(wave,function()
+      if (wave.restaged or 0)<RESTAGES and wave_dispatch.restage(wave,tick) then return end
+      decisions.leave(wave)
+      wave_dispatch.go(wave,tick,rules)
+    end)
   end
   if not renew then return end
   strolls(wave)
