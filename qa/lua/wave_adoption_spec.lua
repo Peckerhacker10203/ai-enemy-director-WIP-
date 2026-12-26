@@ -237,6 +237,28 @@ do
 end
 print('PASS the wave registers its spawner and takes the nearest base within 64 tiles')
 
+-- A group from a nest the Director does not know stays the engine's while no base is near, and goes with the base that is.
+do
+  local strange=f.entity('unit-spawner','strange-nest',7000,0,f.enemy)
+  local g=vanilla({unit(home)},{spawner=strange,position={x=7000,y=0}})
+  assert(not gathered(g,44) and g.valid and #g.members==1 and not s.index[strange.unit_number],'the Director took a group of a nest it does not know')
+  local near=nest(7040,0)
+  registry.remember(s,near,44)
+  local wave=gathered(vanilla({unit(home)},{spawner=strange,position={x=7000,y=0}}),45)
+  assert(wave and wave.base==bases.of(s,near).id and not s.index[strange.unit_number],'a group beside a base of ours stayed the engine\'s')
+end
+-- What the Director does not lead goes on in the engine's group, the others in one of their own.
+do
+  local flyer,biter=unit(home,'strange-flyer'),unit(home)
+  local g=vanilla{flyer,biter}
+  assert(not gathered(g,46) and g.valid and flyer.commandable.parent_group==g,'the engine lost its flyer')
+  local wave=wave_registry.state().records[biter.commandable.parent_group.unique_id]
+  assert(wave and wave.group~=g and wave.slots==1 and wave.members[biter.unit_number],'the biter goes with no wave')
+  g=vanilla{unit(home,'strange-flyer')}
+  assert(not gathered(g,47) and g.valid and #g.members==1,'a group of flyers was taken')
+end
+print('PASS strange nests and flyers are left to the engine')
+
 -- Eviction on a full registry removes the least recently witnessed entry and
 -- skips members of a base with a live wave, an active mission or a card
 -- younger than report_ticks.

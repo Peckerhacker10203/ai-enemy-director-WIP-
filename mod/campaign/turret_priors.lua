@@ -92,9 +92,9 @@ local function prey(raw)
   local usual=constants and constants.default_trigger_target_mask_by_type
   usual=usual and usual.unit or {'common','ground-unit'}
   local mask={}
-  for name,nest in pairs(raw['unit-spawner'] or {}) do
-    for _,row in ipairs(families.is_nest(name) and nest.result_units or {}) do
-      local unit=(raw.unit or {})[row.unit or row[1]]
+  for _,nest in pairs(families.nests(raw)) do
+    for _,name in ipairs(nest.units) do
+      local unit=(raw.unit or {})[name]
       for _,flag in ipairs(unit and unit.trigger_target_mask or usual) do mask[flag]=true end
     end
   end
@@ -194,6 +194,7 @@ local function effects(raw,items,shot,depth,times)
   for _,effect in ipairs(list(items)) do
     local before=#shot.hits
     if effect.type=='damage' and effect.damage then hit(shot,effect.damage,times)
+    elseif shot.landing and STAYS[effect.type] then shot.unread=true
     elseif effect.type=='create-sticker' then burn(raw,'sticker',effect.sticker,shot,sticker_times(shot.cooldown))
     elseif effect.type=='create-fire' then burn(raw,'fire',effect.entity_name,shot,fire_times(shot.cooldown))
     elseif effect.type=='nested-result' then walk(raw,effect.action,shot,depth+1,times)
@@ -229,7 +230,7 @@ walk=function(raw,trigger,shot,depth,times)
     for _,delivery in ipairs(list(item.action_delivery)) do
       effects(raw,delivery.target_effects,shot,depth,times)
       for _,effect in ipairs(list(delivery.source_effects)) do
-        if SETS_DOWN[effect.type] and effect.entity_name then sets_down(raw,effect.entity_name,shot,depth,times) end
+        if SETS_DOWN[effect.type] and effect.entity_name and not shot.landing then sets_down(raw,effect.entity_name,shot,depth,times) end
       end
       local carrier=CARRIERS[delivery.type]
       local name=carrier and delivery[NAMES[delivery.type]]
@@ -240,7 +241,7 @@ walk=function(raw,trigger,shot,depth,times)
           shot.visited[key]=true
           local n,since=times,#shot.hits
           if delivery.type=='beam' then n=times*beam_shots(proto,delivery)
-          elseif delivery.type=='stream' then n=times*particles(proto,shot.cooldown) end
+          elseif delivery.type=='stream' and not shot.landing then n=times*particles(proto,shot.cooldown) end
           for _,field in ipairs(carrier[2]) do walk(raw,proto[field],shot,depth+1,n) end
           if follows(shot,delivery,proto,depth) then strays(shot,since) end
         end
@@ -252,9 +253,11 @@ walk=function(raw,trigger,shot,depth,times)
   end
 end
 
--- The shot of the ammunition as the turret fires it, its hits times the factor.
-local function shot_of(raw,ammo_type,cooldown,targets,factor)
+-- The shot of the ammunition as the turret fires it, its hits times the factor. landing: only what it deals as it lands,
+-- once, and not what it leaves behind.
+local function shot_of(raw,ammo_type,cooldown,targets,factor,landing)
   local shot=new_shot(cooldown,targets)
+  shot.landing=landing
   shot.at_unit=(ammo_type.target_type or 'entity')=='entity'
   walk(raw,ammo_type.action,shot,0,1)
   for _,row in ipairs(shot.hits) do row.amount=row.amount*factor end
@@ -499,6 +502,22 @@ function priors.loads(raw)
     if mode and for_units(mode) then add(shot_of(raw,mode,60,targets,1),{item=name}) end
   end
   return loads
+end
+
+-- What an attack of each animal deals as it lands, by name: {{amount, type}}, with its damage modifier.
+-- An animal spits once in a while and does not keep a fire burning as a turret does, so the puddles, clouds and stickers that it
+-- leaves are not counted. It hits buildings, so it may aim at every kind of target.
+function priors.strikes(raw)
+  local targets,strikes={common=true,['ground-unit']=true},{}
+  for name in pairs(raw['trigger-target-type'] or {}) do targets[name]=true end
+  for name,unit in pairs(raw.unit or {}) do
+    local a=unit.attack_parameters
+    if a and a.ammo_type and a.cooldown and a.cooldown>0 then
+      local shot=shot_of(raw,a.ammo_type,a.cooldown,targets,a.damage_modifier or 1,true)
+      strikes[name]=shot.hits
+    end
+  end
+  return strikes
 end
 
 return priors

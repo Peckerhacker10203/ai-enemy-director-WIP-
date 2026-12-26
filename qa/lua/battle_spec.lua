@@ -109,7 +109,7 @@ assert(op.battle.rescue_result.injured_returned==1 and op.battle.rescue_result.r
 local car=entity(7,'car',5)
 car.get_driver=function() return player end
 local worm=entity(8,'turret',3,foe)
-worm.name='small-worm-turret'
+worm.name='strange-worm'
 op=operation(car)
 op.kind='defend'
 op.nest_hit=true

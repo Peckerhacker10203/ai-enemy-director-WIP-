@@ -815,6 +815,47 @@ do
 end
 print('PASS a clutch of Nightmare that goes alone is a whole wave')
 
+-- A mod has animals of 10 slots. One that is rare in the mix does not shrink the clutch, one that is larger than the gap comes all
+-- the same, and where a nest hatches nothing but giants the fighters that wait there are the clutch.
+do
+  local catalog,entities,spawn=prototypes.mod_data['fed-roles'].data.units,prototypes.entity,home.prototype.result_units
+  catalog['fed-heavy']={role='biter',chassis='biter',tier=5,slots=10,price=1,evolution=0}
+  catalog['fed-giant']={role='biter',chassis='biter',tier=5,slots=10,evolution=0}
+  entities['fed-heavy'],entities['fed-giant']={speed=.3},{speed=.3}
+  local function bought(mix,evolution,level,last)
+    local list={}
+    for name,weight in pairs(mix) do list[#list+1]={unit=name,spawn_points={{evolution_factor=0,weight=weight}}} end
+    table.sort(list,function(a,b) return a.unit<b.unit end)
+    home.prototype.result_units=list
+    reset{difficulty=level or 'nightmare',evolution=evolution,credits=200}
+    storage.fed_cycle={bases={[base.id]={own=true,owed={from=base.anchor,last=last or 0,tick=0}}},bought=0,alone=0,ended={},outcomes={}}
+    base.book.cards={card(60,200,0,60)}
+    if mix['fed-giant'] then
+      local u=f.map.create_entity{name='small-biter',position={x=home.position.x+3,y=home.position.y},force=f.enemy}
+      storage.fed_brood={scout_jobs={},assault_jobs={},stock={[u.unit_number]={unit=u,origin=home.unit_number,home=home,inherited=true}},stock_size=1,
+        local_count={[home.unit_number]=1},born=0,spots={},spent=0,failed=0,lost=0}
+    end
+    -- Where bases strike together it waits a look for a second one.
+    minute(60)
+    minute(120)
+    local slots,names=0,{}
+    for _,job in pairs(storage.fed_brood and storage.fed_brood.assault_jobs or {}) do
+      for _,name in ipairs(job.units) do slots,names[name]=slots+wave_registry.slots_of(name),(names[name] or 0)+1 end
+    end
+    return slots,names,storage.fed_cycle.bases[base.id]
+  end
+  local target=budget.target_slots(rules(),.3)
+  local slots,names=bought({['fed-heavy']=.1,['small-biter']=.9},.3)
+  assert(names['fed-heavy']==1 and names['small-biter']>=8 and slots<=target,'a rare heavy animal: '..slots..' of '..target..' slots')
+  -- On Hard at evolution 0 the least gap is 8 of 16 slots.
+  slots,names=bought({['fed-heavy']=1},0,'hard',16)
+  assert(budget.target_slots(rules(),0)==16 and slots==10,'an animal of 10 slots at the least gap: '..slots)
+  local _,none,row=bought({['fed-giant']=1},.3)
+  assert(not next(none) and row.clutch and not row.owed,'the fighters at a nest of giants wait for ever')
+  catalog['fed-heavy'],catalog['fed-giant'],entities['fed-heavy'],entities['fed-giant'],home.prototype.result_units=nil,nil,nil,nil,spawn
+end
+print('PASS heavy animals and giants of a mod neither shrink nor hold up a clutch')
+
 -- Joint strikes: on Nightmare the ready clutches of other bases that know a target leave with
 -- the one whose wait is over, so that all arrive together: the one with the longest walk at
 -- once, the others as much later as their walk is shorter, at most 1,800 ticks. At most as

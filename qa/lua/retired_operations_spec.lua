@@ -38,6 +38,7 @@ surface.create_unit_group=function()
 end
 local scan={}
 surface.find_entities_filtered=function(q)
+  if q.type=='turret' then return {} end
   if q.type=='unit' then return idle end
   return scan
 end
