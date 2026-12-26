@@ -21,7 +21,12 @@ local toolbar=gui(nil,{})
 package.preload['mod-gui']=function() return {get_button_flow=function() return toolbar end,button_style='button'} end
 local changes=0
 package.loaded['campaign.map_rules']={get=function() return snapshot end,
-  change=function(key,value) local t,k=place(key) changes,t[k]=changes+1,value end}
+  -- The game tells of a changed setting within the change, and the open window is updated at once (control.lua).
+  change=function(key,value)
+    local t,k=place(key)
+    changes,t[k]=changes+1,value
+    package.loaded['interface.director_panel'].sync(game.get_player(1),'waiting')
+  end}
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 defines={group_state={moving=1,attacking_distraction=2,attacking_target=3}}
 
@@ -433,6 +438,15 @@ do
     snapshot.resistances.hard[1]=80
     tab('resistances','waiting')
   end
+  -- From one field to the next by the keyboard, without a click.
+  type_in(field,'41')
+  type_in(other,'6')
+  is(field.text..' '..snapshot.resistances.hard[1]..' '..other.text,'41 41 6','the first key in the next field')
+  type_in(other,'65')
+  panel_ui.confirmed({player_index=1,element=other},'waiting')
+  is(snapshot.resistances.hard[1]..' '..snapshot.resistances.hard[2]..' '..other.text,'41 65 65','two fields one after another')
+  snapshot.resistances.hard={80,70,50}
+  tab('resistances','waiting')
   type_in(field,'42')
   panel_ui.closed{player_index=1,element=window()}
   is(snapshot.resistances.hard[1],42,'the window closed')
