@@ -62,7 +62,7 @@ end
 local function strike(unit,amount,kind,tick)
   local own=unit.prototype.resistances[kind] or {decrease=0,percent=0}
   local rest=amount-own.decrease
-  if amount<1 then rest=amount/(own.decrease+1) elseif rest<1 then rest=1/(2-rest) end
+  if rest<1 then rest=amount<1 and amount/(own.decrease+1) or 1/(2-rest) end
   local final=rest*(1-own.percent)
   unit.health=math.max(0,unit.health-final)
   local event={entity=unit,damage_type={name=kind},original_damage_amount=amount,final_damage_amount=final,final_health=unit.health,tick=tick or 100}
@@ -124,6 +124,16 @@ do
     near(unit.health,1000-row[5],"what is left")
     near(event.final_health,unit.health,"what the event says is left")
   end
+  -- A mod may make an animal weak against a type, so that a hit takes more than it is: as measured on both engines.
+  for _,row in ipairs{{-2,.05,2.05},{-1,.4,1.4},{-.5,.9,1.4},{-.5,.4,.8},{-.5,3,3.5}} do
+    prototypes.entity["big-biter"].resistances.fire={decrease=row[1],percent=0}
+    prototypes={entity=prototypes.entity,mod_data=prototypes.mod_data,damage=prototypes.damage}
+    local unit=marked("big-biter","fire",50)
+    near(strike(unit,row[2],"fire").final_damage_amount,row[3]/2,"a hit of "..row[2].." on a weakness of "..row[1])
+    near(unit.health,1000-row[3]/2,"what is left")
+  end
+  prototypes.entity["big-biter"].resistances.fire=nil
+  prototypes={entity=prototypes.entity,mod_data=prototypes.mod_data,damage=prototypes.damage}
   -- An animal without a mark keeps the engine's word.
   local plain=animal("big-biter",375)
   local event=strike(plain,24,"physical")

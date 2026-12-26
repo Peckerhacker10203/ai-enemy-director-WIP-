@@ -147,8 +147,7 @@ function resistance.list(mark) return profile_of(mark).list end
 -- percent.
 local function rest_of(amount,entry)
   local rest=amount-entry.decrease
-  if amount<1 then rest=amount/(entry.decrease+1)
-  elseif rest<1 then rest=1/(2-rest) end
+  if rest<1 then rest=amount<1 and amount/(entry.decrease+1) or 1/(2-rest) end
   return rest*(1-entry.percent)
 end
 
