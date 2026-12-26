@@ -60,9 +60,7 @@ for _,path in ipairs{"core/lualib/dataloader","core/data","base/data"} do run(pa
 folders[1]="mod/campaign"
 roles=require("campaign.roles")
 data:extend(require("campaign.role_prototypes").units(data.raw))
--- Recorded waves hold adapted animals. They look like their parents.
-local resisting=require("campaign.adapted_prototypes").build(data.raw,require("campaign.turret_priors").loads(data.raw))
-data:extend(resisting)
+-- The highest resistance a player lets the enemy have as the settings come, by difficulty and number of damage types.
 highest={}
 for _,setting in ipairs(require("campaign.resistance_settings").list) do
   highest[setting.difficulty]=highest[setting.difficulty] or {}
@@ -194,7 +192,7 @@ class Game:
         self.raw, self.roles = lua.globals().data.raw, lua.globals().roles
         # How far a scout makes out turrets and important buildings: farther than the vision of its prototype.
         self.far_sight = lua.globals().far_sight
-        # The units that resist a type of damage: {name: {parent, against, step}}.
+        # The highest resistance in percent: {difficulty: [against one type of damage, two, three and more]}.
         self.highest = plain(lua.globals().highest)
         self.growth = lua.globals().growth
         self.locale = read_locale(ROOT / "mod/locale/en")

@@ -11,15 +11,15 @@ Factorio 2.0 and 2.1 · Nauvis, with or without Space Age, Quality and Elevated 
 
 > **The mod is still in development.** It is complete without an AI model: its own rules play the enemy. One small local model, Liquid d1-2B, can be added on a Windows host. In 16 test wars with 0.40 it was asked at most five times a war, and we could not show that it makes the enemy more dangerous. It is there to be tested further.
 
-## What is new in 0.41
+## What is new in 0.42
 
-- **The enemy adapts to your weapons.** What kills its waves teaches a base. Every animal of its next waves resists the damage that your defense there deals: up to 90% on Nightmare, 80% on Hard, 50% on Medium and 25% on Easy, and less the more types of damage you use. [How it learns](#it-learns-from-what-kills-it)
-- **It grows with your factory.** From 30 chunks with buildings on, more land means more waves, more scouts and more animals. There is no upper end: at 2,500 chunks the enemy is 25 times as strong on Nightmare and 3 times on Easy. [How much](#land-costs)
-- **Biters and spitters in five sizes, and the scout.** The Nightmare biter is new. The special units of before (tank, runner, swarm, artillery, laser- and fire-resistant) and their startup setting are gone.
-- **Waiting animals do not stand in a block.** They spread out around their nests, and waiting waves walk about. A few animals wait for company before they go at a line they cannot beat.
-- **Commands for admins.** `/enemy-director` tells the state and gives orders: attack a place, hunt a player, send a scout, pause, give credits and more. [All orders](docs/Commands.md)
-- **Space Age, Quality and Elevated Rails** are named as optional mods. The Director plays on Nauvis with each of them.
-- **New settings.** **Adapt to your weapons** and **Enemy grows with your factory**, both on. The new tab **Resistances** also lets you set the highest resistance for each difficulty.
+- **Mods with enemies of their own are led, too.** Their nests found bases and send scouts, and their animals join the waves and learn resistances. Tested with Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids, Proto-biters and Water Spitters. Bob's Enemies is no longer blocked.
+- **More than 70 other mods were tested,** each together with the Director, one by one. The mod portal shows those that ran as optional. [Which ones](docs/publication/Portal-FAQ.md#does-the-director-work-with-other-mods)
+- **Attacks run through.** The front of a wave no longer stops in sight of your guns to wait for its spitters. The spitters attack at once when the front does, and large attacks find their ways sooner.
+- **Adapted animals keep their plain names.** A big biter is a big biter in the target lists of your turrets and in the statistics, whatever it resists. Point the mouse at it, and a line above it says what that is. [How it learns](#it-learns-from-what-kills-it)
+- **Any percent from 0 to 95.** The highest resistances on the tab **Resistances** are number fields now.
+- **Fewer short stutters on large factories.** The script makes less garbage and spreads its long steps over several ticks.
+- **Nobody stands around alone.** Scouts that find no safe way home and groups stuck between trees free themselves.
 
 [All changes](mod/changelog.txt)
 
@@ -33,7 +33,7 @@ Factorio 2.0 and 2.1 · Nauvis, with or without Space Age, Quality and Elevated 
 6. **They remember.** The hole stays a target for ten minutes, or until an alien sees it closed, so a later attack can use it again. A hole that only killed them is a trap. Their base avoids it until one of its units sees that the guns there are gone.
 
 ![A test factory from above: walls, turrets and buildings that fell lie as wrecks on red ground, and orange lines show the recorded ways of the animals that came in.](docs/publication/gallery/breakthrough.png)
-*One recorded breakthrough, on the test base Cliffs. It is the strongest of 8 wars there, not a typical one.*
+*One recorded breakthrough, on the test base @@BREAKTHROUGH_BASE@@. It is the strongest of 8 wars there, not a typical one.*
 
 ![A recorded wave on a test map: 24 biters walk from their nest round the open end of a wall with gun turrets, stay out of their reach and take the target behind the line.](docs/publication/gallery/round-the-end.png)
 *One recorded wave. Its base has seen where the line ends.*
@@ -58,17 +58,17 @@ We built nine test bases, from the first hours to a late fortress, and let the e
 ![Nine test bases from above, from a few machines with lone guns to a fortress behind rows of walls, with their walls and turrets marked.](docs/publication/gallery/bases.png)
 *The nine test bases.*
 
-![Bars for the base game and 0.41 on each of nine test bases: the value destroyed in a war, walls not counted.](docs/publication/gallery/comparison.png)
+![Bars for the base game and 0.42 on each of nine test bases: the value destroyed in a war, walls not counted.](docs/publication/gallery/comparison.png)
 *The mod against the base game on each base, on Nightmare.*
 
-On Nightmare, 0.41 destroys more than the base game on all nine bases. On all nine chance alone does not explain the difference.
+On Nightmare, 0.42 destroys more than the base game on @@MORE_THAN_BASE@@ bases. On @@SURE_BASE@@ chance alone does not explain the difference.
 
 ![Bars for the base game and for Easy, Medium, Hard and Nightmare on two test bases: the value destroyed in a war, walls not counted.](docs/publication/gallery/difficulties.png)
 *The difficulties of the mod against the base game, on two of the bases.*
 
 **What the test cannot tell.** We built the bases ourselves, and a script is no human player. Single wars on the same base differ by thousands. Each war starts with a finished base and lasts 17 minutes, so the test says nothing about long games or your own defenses. The bases are small, so it shows next to nothing of the growth with your land. The wars ran on Factorio 2.1.28 only. [How we test, with all figures](docs/publication/Testing.md#the-test-wars)
 
-**What it costs.** On our largest test base, with more than 30,000 buildings and on Nightmare, the mod's script takes 0.59 ms a tick on Factorio 2.1.28 and 0.57 ms on 2.0.77. At 60 UPS a tick has 16.7 ms. A larger factory brings more waves, and they cost more. [Cost per tick](docs/publication/Testing.md#cost-per-tick)
+**What it costs.** On our largest test base, with more than 30,000 buildings and on Nightmare, the mod's script takes @@C21_SCRIPT@@ ms a tick on Factorio 2.1.28 and @@C20_SCRIPT@@ ms on 2.0.77. At 60 UPS a tick has 16.7 ms. A larger factory brings more waves, and they cost more. [Cost per tick](docs/publication/Testing.md#cost-per-tick)
 
 ![The time of the mod's script on a large test factory, and bars for the time of a whole update without and with the mod on two versions of Factorio.](docs/publication/gallery/performance.png)
 *What the mod costs our largest test base, without the model.*
@@ -103,7 +103,7 @@ On Nightmare, 0.41 destroys more than the base game on all nine bases. On all ni
 
 ## It learns from what kills it
 
-The attackers are biters and spitters in five sizes: those of the base game, and on Nightmare a fifth. When a wave is beaten, its base learns which type of damage killed it. The animals of its next waves resist it, every one of them, and the longer you kill them in the same way, the more they resist. Against guns and lasers together each animal resists both. They look as before, and the name says what they resist, such as "Big biter (resists physical 80%, laser 80%)".
+The attackers are biters and spitters in five sizes: those of the base game, and on Nightmare a fifth. Animals of other mods come with them. When a wave is beaten, its base learns which type of damage killed it. The animals of its next waves resist it, every one of them, and the longer you kill them in the same way, the more they resist. Against guns and lasers together each animal resists both. They look as before and keep their names. A line above the animal under your mouse says what it resists, such as "resists physical 80%, laser 80%".
 
 | Highest resistance | Easy | Medium | Hard | Nightmare |
 | --- | ---: | ---: | ---: | ---: |
@@ -116,7 +116,7 @@ The attackers are biters and spitters in five sizes: those of the base game, and
 ![The biter, the spitter and the scout in five sizes, and beside them how much of the damage they resist against a defense of one, two and three types on each difficulty.](docs/publication/gallery/enemies.png)
 *The enemies in five sizes, and what each of them resists at most.*
 
-To play without it, switch off **Adapt to your weapons** on the tab **Resistances** of the mod's window. There you can also change every number of the table.
+To play without it, switch off **Adapt to your weapons** on the tab **Resistances** of the mod's window. There you can also set every number of the table, from 0 to 95%.
 
 ## Land costs
 
@@ -145,13 +145,13 @@ Without the host program the rules answer everything. With it, Liquid d1-2B runs
 
 | Your Factorio | Mod release |
 | --- | --- |
-| 2.0.77 | [AI Enemy Director 0.41.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.41.20) |
-| 2.1.28 and later 2.1 patches | [AI Enemy Director 0.41.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.41.21) |
+| 2.0.77 | [AI Enemy Director 0.42.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.42.20) |
+| 2.1.28 and later 2.1 patches | [AI Enemy Director 0.42.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/tag/v0.42.21) |
 
 - **Every player** needs the game mod, on Windows or Linux. Guests get it by syncing with the server.
 - **The map** needs hostile nests on Nauvis and peaceful mode off. It works with base Factorio and with Space Age, Quality and Elevated Rails. Other planets are left alone.
 - **The model is optional.** It needs **Windows x64**, the **.NET 10 Desktop Runtime x64** and about 1.5 GB of graphics memory beside the game. Setup downloads 1.1 GB for the model and 26 to 770 MB for the program that runs it, depending on your hardware. Only the host of a multiplayer game needs it.
-- **Other mods.** As a rule, a mod that leaves the enemies alone should work: interface mods, calculators and libraries do not matter to the Director, and it judges another warehouse, solar panel, machine or turret by what it is. It is adapted to mods for industry, logistics, terrain and weapons: checked with synthetic tests, not played together with them. Mods with enemies or enemy AI of their own are not supported. 53 mods are declared incompatible: 51 that control the enemy, among them **Rampant, fixed**, **Enemy Race Manager** and **Enemy AI Enhancement**, and **Bob's Enemies** and **Factorio+**, which replace the nests of the base game. [Which mods we read](docs/publication/Portal-FAQ.md#does-the-director-work-with-other-mods)
+- **Other mods.** The Director goes by what a building, a turret, a nest or an animal is and does, and not by its name. Mods with enemies of their own are led, too: Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids and Proto-biters were tested. More than 70 other mods for industry, logistics, weapons and comfort were tested together with it, one by one and for a few minutes each. 52 mods are declared incompatible: 51 that control the enemy, among them **Rampant, fixed**, **Enemy Race Manager** and **Enemy AI Enhancement**, and **Factorio+**. [Which mods we tested, and what we did not try](docs/publication/Portal-FAQ.md#does-the-director-work-with-other-mods)
 
 ## Quick start
 
@@ -163,7 +163,7 @@ Without the host program the rules answer everything. With it, Liquid d1-2B runs
 2. Extract the whole matching `-host_` ZIP from the release and run `Start.cmd`. It installs the game mod, downloads the model and starts Factorio through Steam.
 3. Load the map, open the window with the mod's symbol at the top left and wait for **The model is ready** on the tab **Model and help**.
 
-**Updating?** Back up your save. It goes on in 0.41, but it cannot go back to an older version. Coming from 0.30 or later, the bases keep what they know, and waves under way go on. If you use the host, take the new host ZIP: mod and host belong together. [Details, also for 0.20](docs/publication/Portal-FAQ.md#how-do-i-update-and-what-happens-to-my-save)
+**Updating?** Back up your save. It goes on in 0.42, but it cannot go back to an older version. Coming from 0.30 or later, the bases keep what they know, and waves under way go on. If you use the host, take the new host ZIP: mod and host belong together. [Details, also for 0.20](docs/publication/Portal-FAQ.md#how-do-i-update-and-what-happens-to-my-save)
 
 [Mod Portal](https://mods.factorio.com/mod/factorio-enemy-director) · [Windows host guide](packaging/Windows-Host-Guide.txt) · [FAQ](docs/publication/Portal-FAQ.md)
 
