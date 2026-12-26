@@ -164,6 +164,27 @@ end
 -- The order of pairs is no contract: animals get their orders by unit number, scouts
 -- whose walk home failed as well as fighters whose group ended.
 do
+-- An animal that waits for its recall to a wave is no fighter whose group ended: it is not sent home, also when its nest falls.
+do
+  reset()
+  storage.fed_combat={missions={},operations={},nests={},bases={},index={}}
+  step(20000)
+  local stock,orders=storage.fed_brood,0
+  local fallen={valid=false}
+  for id,home in pairs{[501]=nest,[502]=fallen,[503]=nest} do
+    local u={valid=true,unit_number=id,name="big-biter",position={x=300,y=0},force=enemy,surface=surface}
+    u.commandable={command={type=9},set_command=function() orders=orders+1 end}
+    stock.stock[id]={unit=u,origin=85,home=home}
+    stock.stock_size=stock.stock_size+1
+  end
+  stock.local_count[85],stock.herds=3,nil
+  storage.fed_waves={records={},groups={},strays={{unit=stock.stock[501].unit},{unit=stock.stock[502].unit},{unit={valid=false}}}}
+  defines.command.go_to_location,defines.distraction.none=2,0
+  step(20060)
+  assert(orders==1 and stock.stock[503].homing and not stock.stock[501].homing and not stock.stock[501].inherited and stock.stock[502],
+    "an animal of a wave was sent home")
+end
+
   local ascending=pairs
   dofile("qa/lua/descending_pairs.lua")
   reset()

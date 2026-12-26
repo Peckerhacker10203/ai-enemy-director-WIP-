@@ -12,6 +12,7 @@ local ordered=require("field.ordered")
 local route=require("field.route")
 local recruitment=require("field.recruitment")
 local work=require("campaign.work_phases")
+local strays=require("campaign.wave_strays")
 local brood={role=units.role,origin=units.origin}
 
 local function state(tick)
@@ -895,9 +896,10 @@ end
 
 local function prune(s,ids,tick,looks)
   for _,id in ipairs(ids) do
+  local away=strays.waiting()
     local record=s.stock[id]
     if not record.unit.valid then forget(s,id,record)
-    elseif record.unit.force==game.forces.enemy then
+    elseif record.unit.force==game.forces.enemy and not away[id] then
       rehome(s,id,record,tick,looks)
       -- A scout without a home left is gone.
       if record.unit.valid then rejoin(id,record,tick,looks) end

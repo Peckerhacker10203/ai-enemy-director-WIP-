@@ -654,6 +654,11 @@ do
   storage.fed_combat=storage.fed_combat or {}
   local operations=storage.fed_combat.operations
   storage.fed_combat.operations={[1]={recruits={[own.unit_number]='melee'}}}
+  -- Where the Director commands nothing nobody would count them.
+  surface.peaceful_mode=true
+  other()
+  assert(not (storage.fed_waves and storage.fed_waves.sighted),'a group is kept though nobody looks at it')
+  surface.peaceful_mode=false
   other(function(g) g.members={own} end)
   other(function(g) g.surface={name='vulcanus',index=2} end)
   other(function(g) g.force={name='player'} end)

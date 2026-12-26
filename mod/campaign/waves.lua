@@ -187,7 +187,7 @@ function waves.on_gathered(event)
   end
   local options=map_rules.get()
   local wave=options and adoption.adopt(event.group,event.tick,budget.rules(options),wave_registry.register,waves.is_wave)
-  if not wave then return sight(event.group) end
+  if not wave then return not off_reason(options) and sight(event.group) or nil end
   funnel.count('waves_adopted',1)
   local rules=budget.wave_rules(storage.fed_director,budget.rules(options),event.tick)
   cycle.on_adopted(storage.fed_combat,wave,event.tick,rules)

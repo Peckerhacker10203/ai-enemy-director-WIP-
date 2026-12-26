@@ -35,6 +35,15 @@ local function recall(row,tick)
   group.add_member(unit)
 end
 
+-- The animals that wait for their recall, by unit number. They are still their waves': nobody else sends them anywhere.
+function wave_strays.waiting()
+  local s,numbers=storage.fed_waves,{}
+  for _,row in ipairs(s and s.strays or {}) do
+    if row.unit.valid then numbers[row.unit.unit_number]=true end
+  end
+  return numbers
+end
+
 -- Those whose time has come go back to their waves. One whose wave is gone is the engine's.
 function wave_strays.recall(tick)
   local s=storage.fed_waves
