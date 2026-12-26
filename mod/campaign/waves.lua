@@ -11,6 +11,7 @@
 -- * wave_dig: the way in through a closed line.
 -- * wave_hunt: a player beside a wave, and a turret set down there.
 -- * wave_watch: a fight that brings nothing.
+-- * wave_strays: members that another mod sent off.
 --
 -- What holds for all of them:
 --
@@ -57,6 +58,8 @@ local wave_march=require('campaign.wave_march')
 local wave_dig=require('campaign.wave_dig')
 local wave_hunt=require('campaign.wave_hunt')
 local wave_watch=require('campaign.wave_watch')
+local wave_strays=require('campaign.wave_strays')
+local groups=require('field.recruitment')
 local engagements=require('field.engagements')
 local waves={poll_budget=4}
 
@@ -152,6 +155,25 @@ function waves.on_command_completed(event)
   return true
 end
 
+-- A group of the enemy on Nauvis that a script made and that is no party of the Director's: another mod commands
+-- animals. Three of them are no accident, and then the support report says so (waves.status). Nothing else follows.
+-- The engine tells of a group as it sets out, when a party of the Director's is not filed yet, so the next poll looks at it.
+-- storage.fed_waves.sighted={group}, others=how many were seen.
+local OTHERS,SIGHTED=3,8
+local function sight(group)
+  local s=wave_registry.state()
+  if not (group.valid and group.is_script_driven and group.force.name=='enemy' and group.surface.name=='nauvis') then return end
+  s.sighted=s.sighted or {}
+  if #s.sighted<SIGHTED then table.insert(s.sighted,group) end
+end
+local function count_others(s)
+  for _,group in ipairs(s.sighted or {}) do
+    local unit=group.valid and group.members[1]
+    if unit and not (waves.is_wave(group) or groups.pledged(unit.unit_number)) then s.others=(s.others or 0)+1 end
+  end
+  s.sighted=nil
+end
+
 -- A vanilla group finished gathering: adoption decides whether it becomes a
 -- wave, and a new wave gets its first order in the same tick, or joins the one that
 -- waits at its base. A group that belongs to a wave already is none. The one the wave came with has
@@ -164,7 +186,7 @@ function waves.on_gathered(event)
   end
   local options=map_rules.get()
   local wave=options and adoption.adopt(event.group,event.tick,budget.rules(options),wave_registry.register,waves.is_wave)
-  if not wave then return end
+  if not wave then return sight(event.group) end
   funnel.count('waves_adopted',1)
   local rules=budget.wave_rules(storage.fed_director,budget.rules(options),event.tick)
   cycle.on_adopted(storage.fed_combat,wave,event.tick,rules)
@@ -209,19 +231,25 @@ function waves.entity_died(event)
 end
 
 -- A unit left a group of a wave. One that stands in the wave's other group
--- by now (a chain formed or ended) has not left the wave.
+-- by now (a chain formed or ended) has not left the wave. One that is gone by now is found missing at the next check.
 function waves.unit_removed(event)
   local wave=wave_of(event.group)
   if not wave then return end
+  if not event.unit.valid then
+    wave_registry.state().marked[wave.id]=true
+    return
+  end
   local commandable=event.unit.commandable
   local now=commandable and commandable.parent_group
   if now and now.valid and now.unique_id~=event.group.unique_id and wave_of(now)==wave then return end
+  if wave.members[event.unit.unit_number] then wave_strays.left(wave,event.group,event.unit,event.tick) end
   lose(wave,event.unit)
 end
 
 -- While the Director commands, a recon unit the engine adds to a group goes
 -- back to its party; any other unit joining a wave is tracked.
 function waves.unit_added(event)
+  if not event.unit.valid then return end
   if not off_reason(map_rules.get()) and adoption.guard(event.unit,event.tick,waves.is_wave) then return end
   local wave=wave_of(event.group)
   if not wave or wave.members[event.unit.unit_number] then return end
@@ -287,7 +315,7 @@ local function turned(wave)
   return step~=nil and step.raze==true and step.serves~=nil
 end
 
--- Safety net, every 15-tick slot: every wave a member event marked, or whose group
+-- Safety net, every 15-tick slot: the members that another mod sent off come back, every wave a member event marked, or whose group
 -- is gone, has its members settled, then at most 4 records
 -- round-robin by unique_id get the full check (with the scan and the
 -- delivery), then every wave that stands before walls goes in (wave_dig), every one that is shot at on
@@ -301,6 +329,8 @@ end
 function waves.poll(tick,rules)
   local s=wave_registry.state()
   local visited,n={},0
+  wave_strays.recall(tick)
+  count_others(s)
   for id,wave in pairs(s.records) do
     if not (wave.group.valid and (not wave.support or wave.support.group.valid)) then s.marked[id]=true end
   end
@@ -515,6 +545,7 @@ function waves.status()
     elseif fights(wave,game.tick) then status.engaged=status.engaged+1 end
   end
   for reason,n in pairs(s.released) do status.released[reason]=n end
+  status.other_groups=(s.others or 0)>=OTHERS and s.others or nil
   return status
 end
 

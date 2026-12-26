@@ -78,6 +78,9 @@ function diagnostics.export(player)
     report.recruitment_flow=status.recruitment_flow
     report.funnel=live_funnel(status.funnel)
     report.waves=status.waves
+    if status.waves and status.waves.other_groups then
+      report.notice='Another mod commands groups of the enemy on Nauvis: seen '..status.waves.other_groups..' times.'
+    end
     report.wave_log=status.wave_log and status.wave_log.waves
     report.trail_log=status.wave_log and status.wave_log.trails
     report.questions=question_counts(status.questions)

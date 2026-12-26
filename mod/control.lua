@@ -304,6 +304,8 @@ end
 -- The walls that a mod built of other parts.
 for _,name in ipairs(defences.fences()) do death_filters[#death_filters+1]={filter="name",name=name} end
 on_event(defines.events.on_entity_died,function(event)
+  -- A mod that heard of the death first may have taken the dying entity away.
+  if not event.entity.valid then return end
   missions.defense_died(storage.fed_combat,event)
   if event.entity.type=="unit-spawner" then
     bases.remove(storage.fed_combat,event.entity.unit_number)
