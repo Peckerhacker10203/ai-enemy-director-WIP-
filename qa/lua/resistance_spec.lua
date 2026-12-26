@@ -40,7 +40,7 @@ local function play(raw)
   for name,unit in pairs(raw.unit) do
     local own={}
     for _,entry in ipairs(unit.resistances or {}) do own[entry.type]={decrease=entry.decrease or 0,percent=(entry.percent or 0)/100} end
-    prototypes.entity[name]={resistances=own,healing_per_tick=unit.healing_per_tick}
+    prototypes.entity[name]={resistances=own,healing_per_tick=unit.healing_per_tick,get_max_health=function() return unit.max_health end}
   end
   for name,kind in pairs(raw["damage-type"]) do prototypes.damage[name]={localised_name=kind.localised_name or {"damage-type-name."..name}} end
   storage={}

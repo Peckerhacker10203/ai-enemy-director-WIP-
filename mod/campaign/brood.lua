@@ -550,9 +550,9 @@ end
 -- result units is weighted by its spawn points, linearly between points and
 -- held at the end values, so assault strength grows with evolution from
 -- small to behemoth units. Only units with a known role (melee or ranged)
--- are hatched. On the Nightmare difficulty the Nightmare tier takes over a part of the
--- behemoths from evolution 0.95 on, as it does in the nests with Nightmare hatching; on
--- any other difficulty no clutch holds it. A unit costs its fed-roles price in main-bank
+-- and a price are hatched: no flyer and no giant of another mod (compat.species). On the Nightmare difficulty the
+-- Nightmare tier takes over a part of the behemoths from evolution 0.95 on, unless a mod made them worth more than
+-- it is, as it does in the nests with Nightmare hatching; on any other difficulty no clutch holds it. A unit costs its fed-roles price in main-bank
 -- credits and takes the nest's spawn cooldown at the current evolution
 -- (spawn_cooldown.min at 0, .max at 1).
 local function spawn_weight(points,evolution)
@@ -577,9 +577,10 @@ local function spawn_mix(nest)
   for _,d in ipairs(nest.prototype.result_units or {}) do listed[d.unit]=true end
   for _,d in ipairs(nest.prototype.result_units or {}) do
     local row=units.row(d.unit)
-    local w=units.role(d.unit) and (nightmare or not (row and row.nightmare)) and spawn_weight(d.spawn_points,evolution) or 0
+    local price=units.role(d.unit) and units.price(d.unit)
+    local w=price and (nightmare or not (row and row.nightmare)) and spawn_weight(d.spawn_points,evolution) or 0
     local top=nightmare and units.nightmare[d.unit]
-    if top and not listed[top] then
+    if top and not listed[top] and units.price(top)>=price then
       local moved=nightmare_nests.moved(w,spawn_weight(d.spawn_points,1),evolution)
       add(d.unit,w-moved)
       add(top,moved)

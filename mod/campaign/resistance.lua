@@ -9,7 +9,8 @@
 --   more the larger the animal: a share of the usual hit of that type, on top of what the animal takes off by
 --   itself. One heavy hit, as of a rocket, is not answered so, nor is fire, whose tiny hits a flat part would undo
 --   as a whole. From HARD on, the highest step of Nightmare for a set of this size, the percent alone is hard enough.
--- * Small animals go no higher than SMALL_MOST: the first defences of a map must hold them.
+-- * Small animals go no higher than SMALL_MOST: the first defences of a map must hold them. One of another mod with more
+--   health than a biter of the Nightmare tier goes only as far as that one is tough at 90 percent (compat.species).
 -- * A hit is reckoned as the engine does it (rest_of). The engine has taken the damage off when the script hears
 --   of it, so the script puts the difference back. That also holds for a hit that would kill: an animal without
 --   health lives on if it gets some in that event. Such a hit does not tell what the animal had, so the mark
@@ -19,6 +20,7 @@
 -- is what the animal had at the tick it was marked or last hit.
 -- numbers = {the unit numbers of the marks}, swept = the place in it that was looked at last: an animal that
 -- vanished without an event loses its mark in its turn (sweep).
+local species=require('compat.species')
 local units=require('campaign.brood_units')
 local resistance={}
 
@@ -64,7 +66,10 @@ local function kinds_of(set)
 end
 
 -- The step that an animal of the name can have where a wave has the given one.
-function resistance.step(name,step) return units.tier(name)==1 and math.min(step,SMALL_MOST) or step end
+function resistance.step(name,step)
+  if units.tier(name)==1 then return math.min(step,SMALL_MOST) end
+  return math.min(step,species.most_resisted(name))
+end
 
 local function build(name,set,step)
   local proto,tier,hits=prototypes.entity[name],units.tier(name),damage_types().hits
@@ -100,8 +105,7 @@ local function profile_of(mark)
   return profile
 end
 
--- Whether an animal of the name resists more with the set at the step than by itself. A scout and an animal of
--- another mod take no mark.
+-- Whether an animal of the name resists more with the set at the step than by itself. A scout takes no mark.
 function resistance.helps(name,set,step)
   return units.tier(name)~=nil and profile_of{name=name,against=set,step=step}.better==true
 end

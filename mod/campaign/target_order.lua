@@ -22,8 +22,8 @@
 --   its attack's instant effects and projectiles times the damage modifier.
 --   A spitter of fed-roles (units.role ranged) spits a stream, whose damage
 --   the runtime does not expose: its damage is its damage modifier as acid,
---   as the role table defines it. A unit of another mod counts what its
---   prototype exposes, and nothing more.
+--   as the role table defines it. That of another mod deals what the data stage
+--   read (compat.species), and one whose damage nobody could read counts nothing.
 --   Against a turret each hit counts (damage - decrease) x (1 - percent)
 --   of the turret prototype's resistance to its type, at least 0; a
 --   prototype without one resists nothing.
@@ -247,10 +247,12 @@ function order.suppression_set(turrets,corridor,counted)
   return set
 end
 
--- A member's attack: a spitter's damage modifier as acid, else its
--- prototype's.
+-- A member's attack: a spitter's damage modifier as acid, what the data stage read of a shooter of another
+-- mod, else its prototype's.
 local function member_attack(unit)
   if units.role(unit.name)=='ranged' then
+    local foreign=units.foreign(unit.name)
+    if foreign then return foreign.attack end
     local a=unit.prototype.attack_parameters
     return {hits={{amount=a.damage_modifier,type='acid'}},cooldown=a.cooldown}
   end

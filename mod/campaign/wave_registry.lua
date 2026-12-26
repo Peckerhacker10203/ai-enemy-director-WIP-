@@ -5,6 +5,7 @@
 -- slots of its members.
 local ordered=require('field.ordered')
 local roster=require('campaign.wave_roster')
+local units=require('campaign.brood_units')
 local wave_registry={limit=256}
 
 local LIMIT=wave_registry.limit
@@ -21,19 +22,7 @@ function wave_registry.state()
   return s
 end
 
--- Unit slots come from the fed-roles mod-data table; a unit it does not list
--- (another mod's enemy) counts one slot. Prototypes never change at runtime,
--- so the table is read once.
-local role_units
-function wave_registry.slots_of(name)
-  if role_units==nil then
-    local entry=prototypes.mod_data['fed-roles']
-    role_units=entry and entry.data.units or false
-  end
-  local row=role_units and role_units[name]
-  return row and row.slots or 1
-end
-
+wave_registry.slots_of=units.slots
 function wave_registry.slots(entity) return wave_registry.slots_of(entity.name) end
 
 -- The record goes; its registration stays until on_object_destroyed clears it.
