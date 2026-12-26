@@ -1,5 +1,6 @@
 local fixture=dofile('qa/lua/front_fixture.lua')
 local contacts=require('field.contact_map')
+local front_key=dofile('qa/lua/front_key.lua')
 
 do
   local f=fixture()
@@ -7,15 +8,15 @@ do
   local goal=f.entity('assembling-machine','assembling-machine-2',32,0,f.player)
   local gun=f.entity('ammo-turret','gun-turret',4,0,f.player)
   gun.prototype.attack_parameters={range=5}
-  local guarded=contacts.front_key(n,goal)
+  local guarded=front_key(n,goal)
   gun.position={x=10,y=0}
-  local moved=contacts.front_key(n,goal)
+  local moved=front_key(n,goal)
   gun.valid=false
-  local bare=contacts.front_key(n,goal)
+  local bare=front_key(n,goal)
   assert(bare~=guarded and guarded~=moved and bare~=moved,'approach-only weapon did not distinguish trial layouts')
   gun.position,gun.valid={x=4,y=0},true
-  assert(contacts.front_key(n,goal)==guarded,'restored approach lost its comparable trial key')
-  local _,risk,guns,approach_guns=contacts.front_key(n,goal)
+  assert(front_key(n,goal)==guarded,'restored approach lost its comparable trial key')
+  local _,risk,guns,approach_guns=front_key(n,goal)
   assert(guns==0 and approach_guns==1 and risk>0,'uncovered goal behind covered approach')
 end
 

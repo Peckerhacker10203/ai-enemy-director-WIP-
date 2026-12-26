@@ -105,6 +105,13 @@ for price,entries in pairs{[6]=5,[7]=4} do
   apply(raw,"nightmare",catalog)
   same(#raw["biter-spawner"].result_units,entries,"entries with behemoths for "..price)
 end
+-- One that is too tough for any wave has no price: the behemoths keep their place.
+do
+  local raw,catalog=table.deepcopy(VANILLA),dofile("qa/lua/roles_fixture.lua").units()
+  catalog["fed-biter-5"].price=nil
+  apply(raw,"nightmare",catalog)
+  same(#raw["biter-spawner"].result_units,4,"entries with a giant for the Nightmare tier")
+end
 print("PASS the Nightmare tier in normal nests")
 
 -- The data stage: every unit a spawner names is built, on both engines.

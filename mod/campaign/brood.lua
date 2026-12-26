@@ -596,7 +596,7 @@ local function spawn_mix(nest)
     local price=units.role(d.unit) and units.price(d.unit)
     local w=price and (nightmare or not (row and row.nightmare)) and spawn_weight(d.spawn_points,evolution) or 0
     local top=nightmare and units.nightmare[d.unit]
-    if top and price and not listed[top] and units.price(top)>=price then
+    if top and price and not listed[top] and (units.price(top) or 0)>=price then
       local moved=nightmare_nests.moved(w,spawn_weight(d.spawn_points,1),evolution)
       add(d.unit,w-moved)
       add(top,moved)

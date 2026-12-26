@@ -124,7 +124,15 @@ do
   behemoth.price,storage.fed_director.credits=7,80
   _,_,eggs=brood.start_assault(nest,8,16000,rules,5,nil,99999)
   assert(count(eggs,"behemoth-biter")==8,"weaker animals took the place of behemoths: "..table.concat(eggs,","))
-  -- Or a giant, which no clutch holds, and nobody takes its place.
+  -- One that a mod made too tough for any wave has no price: first the Nightmare tier, and the behemoths keep their place.
+  local nightmare=prototypes.mod_data["fed-roles"].data.units["fed-biter-5"]
+  local priced=nightmare.price
+  nightmare.price,storage.fed_brood.assault_jobs=nil,{}
+  behemoth.price,storage.fed_director.credits=5,80
+  _,_,eggs=brood.start_assault(nest,8,16000,rules,5,nil,99999)
+  assert(count(eggs,"behemoth-biter")>0 and count(eggs,"fed-biter-5")==0,"a giant took the place of behemoths: "..table.concat(eggs,","))
+  nightmare.price=priced
+  -- Then the behemoth as well, which no clutch holds, and nobody takes its place.
   behemoth.price,storage.fed_brood.assault_jobs=nil,{}
   assert(shares()=="","a giant of the game's own name in a clutch: "..shares())
   behemoth.price=5

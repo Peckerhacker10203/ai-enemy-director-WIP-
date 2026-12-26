@@ -398,6 +398,7 @@ print('PASS two shots from beyond its reach teach how far a turret fires, stray 
 -- mod keeps in a force of its own are part of a machine until one of them hits a unit.
 do
   local contacts=require('field.contact_map')
+  local front_key=dofile('qa/lua/front_key.lua')
   local standing={}
   local surface={name='nauvis',find_entities_filtered=function(q)
     local list={}
@@ -419,13 +420,13 @@ do
   game.forces.inner,game.forces.settlers=inner,settlers
   local panel=put('solar-panel','solar-panel',10,player)
   put('ra-medic','ammo-turret',12,player)
-  assert(select(3,contacts.front_key(scout,panel))==0,'a healer guards the building beside it')
+  assert(select(3,front_key(scout,panel))==0,'a healer guards the building beside it')
   put('kr-laser-artillery-turret','electric-turret',50,player)
   scout.position.x,scout.prototype.vision_distance=15,36
-  assert(select(3,contacts.front_key(scout,panel))==0,'what covers the whole country guards the building')
+  assert(select(3,front_key(scout,panel))==0,'what covers the whole country guards the building')
   scout.position.x,scout.prototype.vision_distance=0,30
   put('gun-turret','ammo-turret',12,player)
-  assert(select(3,contacts.front_key(scout,panel))==1,'the gun beside it guards nothing')
+  assert(select(3,front_key(scout,panel))==1,'the gun beside it guards nothing')
   local hidden=put('kr-tesla-coil-turret','turret',14,inner)
   put('gun-turret','ammo-turret',14,settlers)
   local function scanned() return #contacts.turrets(scout,30,64) end

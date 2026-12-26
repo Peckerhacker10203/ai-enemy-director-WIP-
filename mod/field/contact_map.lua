@@ -337,20 +337,6 @@ function observations.front_in(look,target,rows,partial,covering)
   return key,risk_of(counts,extra,wet,approach_guns,partial),guns,approach_guns
 end
 
--- The front key of one target by itself, from all that the observer sees.
-function observations.front_key(observer,target)
-  if not (observer and observer.valid and target and target.valid and observer.surface==target.surface) then
-    return 'unknown',0
-  end
-  local sight=observer.type=='unit' and observer.prototype and units.sight(observer) or origin_sight
-  if distance2(observer.position,target.position)>sight^2 then return 'unknown',0 end
-  local visible=visible_entities(observer,sight,line_types,48)
-  local look,shown=observations.look_from(observer,sight),{}
-  for _,e in ipairs(visible) do
-    if observations.in_look(look,e) then shown[#shown+1]=e end
-  end
-  return observations.front_in(look,target,observations.cover_rows(look,shown),visible.saturated or #visible>=48)
-end
 -- The parts of a railway, by their types: the rails on which a train meets units on the ground, and with them those of Elevated Rails
 -- and what carries them. The engine knows all of them, also without that mod.
 observations.ground_rails={"straight-rail","curved-rail-a","curved-rail-b","half-diagonal-rail",

@@ -349,11 +349,14 @@ end
 -- the attack of the front, or the walk behind it. The point is ground the wave's
 -- largest unit can stand on, else the front's own position. Also returns the ticks
 -- until the front opens the way on, when the support group waits for it. A front
--- that fights is not waited for: the support group fights where that does.
+-- that fights is not waited for: the support group fights where that does. So it does, or walks behind its front, once the
+-- front's attack on an area brought it no hit (support.missed, the step of that attack): what is left there it cannot
+-- reach, while the front may bite its way from one building to the next elsewhere for minutes.
 local function follow_up(wave,ranged)
   local front=wave.group
   local ahead,opens=gate(wave,ranged)
-  local attack=not ahead and attack_of(wave)
+  local missed=wave.support.missed
+  local attack=not ahead and not (missed and missed==wave.steps[wave.step]) and attack_of(wave)
   if attack then return attack end
   local d,fights=stand_off(ranged),roster.fights(front)
   if fights then ahead=nil
@@ -546,7 +549,10 @@ function chain.completed(s,wave,event)
   local done=support.step
   if done and done.to and not current and event.result==defines.behavior_result.success then support.passed=done.to end
   local failed=event.result~=defines.behavior_result.success
-  if done and not (failed or current) then support.moved=nil end
+  if done and not (failed or current) then
+    support.moved=nil
+    if done.type=='attack_area' and math.max(support.shot or 0,support.struck or 0)<(support.given or 0) then support.missed=wave.steps[wave.step] end
+  end
   local moved=failed and not current and done and not orders.gone(done) and make_room(s,wave)
   local tick,step,opens=event.tick,following(wave)
   -- An attack on an area is over after one round of blows, whatever still stands there; one that was over at once
