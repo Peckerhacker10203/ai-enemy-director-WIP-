@@ -61,7 +61,7 @@ do
   assert(told~=source and told.trail~=source.trail,'two books share a report')
   assert(told.seen==19000 and told.delivered==TICK and told.hops==1,'the report has another date or way')
   local told_gun=get(books[1].defenses,620)
-  assert(told_gun and told_gun~=books[2].defenses[1],'the turrets around it did not come along')
+  assert(told_gun and told_gun==books[2].defenses[1],'the turrets around it did not come along, or as a copy')
   assert(told_gun.arc and told_gun.arc[1].y==1 and told_gun.arc[2].x==1,'a turret lost the arc it fires into on the way')
   assert(#books[1].weak_points==0,'a reported turret left the gap it covers open')
   -- A messenger does not bring it again, and asking anew leaves no more marks.
@@ -71,6 +71,16 @@ do
   books[1].cards={books[1].cards[2].id==500 and books[1].cards[2] or books[1].cards[1]}
   weigh(s)
   assert(get(books[1].cards,510) and #source.trail==marks,'every question makes the report longer')
+  -- What one of them sees fall stands on for the other, which has not heard of it.
+  intel.mark_gone(books[1],620,'destroyed',TICK)
+  assert(get(books[1].defenses,620).destroyed==TICK and not books[2].defenses[1].destroyed,'a base knows what only its neighbour saw')
+  -- A save of 0.41 has a copy in each book: equal ones become one row, others stay what they are.
+  local function row(id,seen,mark) local d=gun(id,point(0)) d.seen,d.destroyed=seen,mark return d end
+  books[1].defenses={row(1,5),row(2,5),row(3,5)}
+  books[2].defenses={row(3,5,7),row(2,6),row(1,5)}
+  intel.migrate(s)
+  local a,b=books[1].defenses,books[2].defenses
+  assert(a[1]==b[3] and a[2]~=b[2] and a[3]~=b[1] and b[1].destroyed==7 and b[2].seen==6,'the copies of an old save')
 end
 
 -- How far the guns around the target were felt to fire comes along, of other guns nothing.
@@ -419,13 +429,17 @@ do
   -- 24 tiles from the reach of a gun to the way are near enough, as a way round could meet it.
   books[2].defenses={gun(620,point(190)),gun(621,point(100,41)),gun(622,point(100,43)),gun(623,point(300))}
   assert(first(s).seen_turrets==1 and first(s).score==1,'the base does not count the gun its neighbour knows at the target')
-  assert(get(books[1].defenses,620)~=books[2].defenses[1] and get(books[1].defenses,620).seen==19000,'two books share a sighting, or its date changed')
+  assert(get(books[1].defenses,620)==books[2].defenses[1] and get(books[1].defenses,620).seen==19000,'a book has a copy of a sighting, or its date changed')
   assert(get(books[1].defenses,621) and #books[1].defenses==2,'the base heard of '..#books[1].defenses..' guns')
   -- What it knows to be gone since stays so, and a newer sighting of the neighbour counts.
-  books[1].defenses[1].destroyed,books[1].defenses[2].destroyed=19050,19050
-  get(books[2].defenses,620).seen=19040
+  local function seen_again(tick)
+    books[2].defenses[1]=gun(620,point(190))
+    books[2].defenses[1].seen=tick
+  end
+  for _,id in ipairs{620,621} do intel.mark_gone(books[1],id,'destroyed',19050) end
+  seen_again(19040)
   assert(not intel.ask_guns(s,1,{{point(0),point(200)}},320,TICK) and first(s).seen_turrets==0,'a turret it saw fall stands again')
-  get(books[2].defenses,620).seen=19100
+  seen_again(19100)
   assert(first(s).seen_turrets==1,'a turret its neighbour saw later does not count')
   assert(not intel.ask_guns(s,1,{{point(0),point(200)}},320,TICK),'what it knows is news at every question')
   -- Gone by the neighbour's own book, or a gun nobody can keep out of: nothing to tell.
@@ -505,6 +519,7 @@ do
   s,books=scene()
   books[1].defenses,books[2].defenses={gun(620,point(190))},{gun(620,point(190))}
   for i,case in ipairs{{nil,false},{19002,true},{19003,false},{nil,true}} do
+    books[2].defenses={gun(620,point(190))}
     books[2].defenses[1].seen,books[2].defenses[1].silent=19000+i,case[1]
     assert(intel.ask_guns(s,1,{{point(0),point(200)}},320,TICK)==case[2],'the answer to sighting '..i)
     assert(books[1].defenses[1].seen==19000+i and books[1].defenses[1].silent==case[1] and #books[1].defenses==1,'sighting '..i..' was not filed')

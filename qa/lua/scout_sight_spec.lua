@@ -339,7 +339,7 @@ do
     local ids={}
     for _,turret in ipairs(op.field_notes.trail.turrets) do ids[#ids+1]=turret.id==stands.unit_number and 'stands' or turret.id==902 and 'out' or 'gone' end
     table.sort(ids)
-    return table.concat(ids,' '),gone.unconfirmed
+    return table.concat(ids,' '),f.book.defenses[2].unconfirmed
   end
   local ids,unconfirmed=told(100)
   equal(ids,'out stands','turrets a trip starts with')

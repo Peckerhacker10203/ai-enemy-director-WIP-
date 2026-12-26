@@ -365,10 +365,19 @@ end
 
 -- The book's sighting of a turret seen gone is marked with the tick, unless a
 -- newer sighting replaced it. The marks are destroyed and unconfirmed: either
--- keeps it out of the caution of later trips (spec 5.7.2).
+-- keeps it out of the caution of later trips (spec 5.7.2). The books of several bases may hold the same row
+-- (intel.ask_guns), so the book gets another one with the mark.
 function intel.mark_gone(book,id,mark,tick)
-  local entry=get(book.defenses,id)
-  if entry and entry.seen<=tick then entry[mark]=tick end
+  for i,entry in ipairs(book.defenses) do
+    if entry.id==id then
+      if entry.seen<=tick then
+        local marked=clone(entry)
+        marked[mark]=tick
+        book.defenses[i]=marked
+      end
+      return
+    end
+  end
 end
 
 -- A list of breaches, newest first, within its two bounds: walls and gates
@@ -1058,7 +1067,7 @@ local function gap_copy(w)
   return {id=w.id,position=point(w.position),span=w.span,seen=w.seen,far=w.far and point(w.far)}
 end
 
--- Copies of the standing turrets the book holds within 48 tiles of the card, or that reach it, the 64
+-- The standing turrets the book holds within 48 tiles of the card, or that reach it, the 64
 -- nearest to it (ties: the lower unit number).
 local function guards(book,card)
   local rows,felt={},defences.felt(book.defenses,book.reaches)
@@ -1068,7 +1077,7 @@ local function guards(book,card)
   end
   table.sort(rows,function(a,b) return a.off<b.off or (a.off==b.off and a.sighting.id<b.sighting.id) end)
   local list={}
-  for i=1,math.min(trip_defenses,#rows) do list[i]=clone(rows[i].sighting) end
+  for i=1,math.min(trip_defenses,#rows) do list[i]=rows[i].sighting end
   return list
 end
 
@@ -1509,6 +1518,8 @@ end
 --   those that it is told of, and a book full of them ends the question.
 -- * What one of those asked saw fall or found gone nobody tells of by an older sighting.
 -- * Nobody tells of one last seen more than memory_ticks ago: as a card, that may be long gone.
+-- * The row of a sighting is shared by all the books that hold it, and nobody changes one (intel.mark_gone): with a large
+--   factory 700 books know each turret of a line, and a copy in each was a third of all that the Director keeps.
 -- * It stops once it found 64 that it did not know. The work is bounded by 8 books of 256 turrets, and what the base
 --   knows already costs one look.
 function intel.ask_guns(s,base_id,walks,radius,tick)
@@ -1557,7 +1568,7 @@ function intel.ask_guns(s,base_id,walks,radius,tick)
   end)
   local changed=false
   for i=1,math.min(trip_defenses,#rows) do
-    local sighting,old=clone(rows[i].sighting),known[rows[i].id]
+    local sighting,old=rows[i].sighting,known[rows[i].id]
     if old or room>0 then
       if not old then room=room-1 end
       changed=changed or not old or (old.silent==nil)~=(sighting.silent==nil)
@@ -1708,6 +1719,18 @@ local function merge_book(book,old,anchor)
   end
 end
 
+-- Up to 0.41 each book had a copy of its own of every sighting it was told of. Equal ones become one row.
+local function share_sightings(s)
+  local rows={}
+  for _,book in ipairs(bases.books(s)) do
+    for i,d in ipairs(book.defenses) do
+      local name=table.concat({d.id,d.seen,d.destroyed or '-',d.unconfirmed or '-',d.silent or '-'},' ')
+      rows[name]=rows[name] or d
+      book.defenses[i]=rows[name]
+    end
+  end
+end
+
 -- Field notes from 0.11 carried a single card and no defense sightings,
 -- notebooks could hold walls and turrets as cards, and 0.2 nests kept a list
 -- of hits. Each registered nest kept
@@ -1764,6 +1787,7 @@ function intel.migrate(s)
   for _,trip in pairs(s.missions or {}) do
     if trip.spec.payload and trip.spec.payload.alarm then trip.spec.payload=nil end
   end
+  share_sightings(s)
 end
 
 -- A trail takes over what a turret scan shows: the turrets in view, what has changed of
