@@ -31,9 +31,11 @@ script.on_nth_tick(5,function(event)
       place('gun-turret',26,0,'player')
       local full=map.find_entities_filtered{position=n.position,radius=36,type='assembling-machine',force='player'}
       assert(#full==16)
-      local _,_,sole_guns=contacts.front_key(n,sole)
-      assert(sole_guns==0)
-      for _,e in ipairs(protected) do local _,_,coverage=contacts.front_key(n,e);assert(coverage==1) end
+      local look=contacts.look_from(n,36)
+      local rows=contacts.cover_rows(look,map.find_entities_filtered{position=n.position,radius=36,type='ammo-turret',force='player'})
+      local function guns(e) return select(3,contacts.front_in(look,e,rows,false)) end
+      assert(guns(sole)==0)
+      for _,e in ipairs(protected) do assert(guns(e)==1) end
       -- The scan a wave member makes from the nest: the dense block must not crowd out the plant.
       local observer=place('small-biter',0,2,'enemy')
       local scan=wave_notes.of({})

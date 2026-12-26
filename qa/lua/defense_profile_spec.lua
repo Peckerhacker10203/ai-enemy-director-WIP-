@@ -1,5 +1,6 @@
 package.path='mod/?.lua;'..package.path
 local contacts=require('field.contact_map')
+local front_key=dofile('qa/lua/front_key.lua')
 local own={index=2,get_friend=function() return false end,get_cease_fire=function() return false end}
 local rival={index=1}
 game={forces={enemy=own,neutral={}}}
@@ -15,18 +16,18 @@ local target=entity('radar',0,-12)
 turrets={entity('fluid-turret',0,0,30),entity('ammo-turret',0,-14,18)}
 turrets[1].prototype.attack_parameters.min_range=6
 turrets[1].prototype.attack_parameters.turn_range=1/3
-local key,risk=contacts.front_key(observer,target)
+local key,risk=front_key(observer,target)
 assert(key:find('F1') and key:find('G1') and risk>=2,'overlapping observed fire sectors missing')
 turrets[1].direction=8
-local flipped=contacts.front_key(observer,target)
+local flipped=front_key(observer,target)
 assert(flipped:find('F0') and flipped:find('G1'),'flame facing away still covers target')
 target.position={x=0,y=3}
-assert(contacts.front_key(observer,target):find('F0'),'flame blind spot ignored')
+assert(front_key(observer,target):find('F0'),'flame blind spot ignored')
 target.position={x=120,y=0}
-assert(contacts.front_key(observer,target)=='unknown','unseen destination leaked')
+assert(front_key(observer,target)=='unknown','unseen destination leaked')
 target.position={x=0,y=-12}
 turrets={entity('electric-turret',0,-42,50)}
-assert(contacts.front_key(observer,target):find('L0'),'out-of-sight tower leaked')
+assert(front_key(observer,target):find('L0'),'out-of-sight tower leaked')
 local water,shallow=false,false
 local reads=0
 surface.get_tile=function(x,y)
@@ -36,26 +37,26 @@ surface.get_tile=function(x,y)
   return {name=not wet and 'grass-1' or shallow and 'water-shallow' or 'water',
     collides_with=function(layer) return wet and (layer=='water_tile' or layer=='player' and not shallow) end}
 end
-local open,open_risk=contacts.front_key(observer,target)
+local open,open_risk=front_key(observer,target)
 water=true
-local wet,wet_risk=contacts.front_key(observer,target)
+local wet,wet_risk=front_key(observer,target)
 assert(open~=wet and wet_risk>open_risk and reads==6,'a visible water crossing is a different approach')
 shallow=true
-assert(contacts.front_key(observer,target)==open and reads==9,'a ford is another approach than dry ground')
+assert(front_key(observer,target)==open and reads==9,'a ford is another approach than dry ground')
 target.position={x=0,y=-50}
-assert(contacts.front_key(observer,target)=='unknown' and reads==9,'read tiles off sight')
+assert(front_key(observer,target)=='unknown' and reads==9,'read tiles off sight')
 surface.get_tile=nil
 local gun=entity('ammo-turret',0,-7,18)
 turrets={gun}
-local before=contacts.front_key(observer,gun)
+local before=front_key(observer,gun)
 gun.health=0
-assert(contacts.front_key(observer,gun)==before,'victory against a gun changed its own defense signature')
+assert(front_key(observer,gun)==before,'victory against a gun changed its own defense signature')
 local tower=entity('ammo-turret',-8,-10,18)
 turrets={tower}
 target.position={x=0,y=-12}
-local left=contacts.front_key(observer,target)
+local left=front_key(observer,target)
 tower.position.x=8
-assert(contacts.front_key(observer,target)~=left,'moving a covering turret across the approach reused the same evidence')
+assert(front_key(observer,target)~=left,'moving a covering turret across the approach reused the same evidence')
 print('PASS observed coverage, facing, minimum range and unknown terrain')
 
 -- Three distinct visible railguns remain three contacts even if the same
@@ -74,12 +75,12 @@ for i=1,3 do rails[i]=device(i,'railgun-turret','ammo-turret',i,0,40,3.5,.2) end
 local sniper=device(4,'bob-sniper-turret-2','ammo-turret',0,1,35)
 local hidden=device(6,'railgun-turret','ammo-turret',50,0,40)
 turrets={rails[2],sniper,hidden,rails[1],rails[1],rails[3]}
-local signature,risk=contacts.front_key(observer,target)
+local signature,risk=front_key(observer,target)
 assert(signature:find('|railgun=3',1,true) and signature:find('|ammo-emplacement=1',1,true),signature)
 assert(risk==4,'unseen devices must not count as firing weapons')
 local before=signature
 rails[3].direction=8
-assert(contacts.front_key(observer,target)~=before,'rotating a railgun changes the observed front')
+assert(front_key(observer,target)~=before,'rotating a railgun changes the observed front')
 local weapons=require('compat.weapons')
 local generic=weapons.profile(sniper.prototype)
 assert(generic.class=='ammo-emplacement' and not generic.known and generic.offensive and generic.range==35)
@@ -93,7 +94,7 @@ local mod_turret=device(100,'modded-spit-emplacement','turret',2,-8,32)
 local generic_profile=weapons.of(mod_turret)
 assert(generic_profile.offensive and not generic_profile.known,'generic player-owned turret has a real attack')
 turrets={mod_turret}
-local key,risk,cover=contacts.front_key(observer,gun)
+local key,risk,cover=front_key(observer,gun)
 assert(risk>=1 and cover>=1 and key:find('emplacement',1,true),'unknown gun contributes measured coverage')
 
 -- The buildings in view are read from the game once for all targets of a look, what their kind says once for all of
@@ -112,7 +113,7 @@ do
   for i=1,3 do
     goals[i]=entity('radar',2*i,-12)
     goals[i].unit_number=300+i
-    apart[i]=table.concat({contacts.front_key(observer,goals[i])},' ')
+    apart[i]=table.concat({front_key(observer,goals[i])},' ')
   end
   reads,kinds=0,0
   local look=contacts.look_from(observer,36)
@@ -145,11 +146,11 @@ do
   target.position={x=0,y=-12}
   for _,case in ipairs{{-20,'W1'},{-21,'W0'}} do
     turrets={entity('wall',0,case[1])}
-    assert(contacts.front_key(observer,target):find(case[2],1,true),'a wall '..-12-case[1]..' tiles off is not '..case[2])
+    assert(front_key(observer,target):find(case[2],1,true),'a wall '..-12-case[1]..' tiles off is not '..case[2])
   end
   for _,case in ipairs{{-6,1},{-7,0}} do
     turrets={device(400+case[2],'mortar-turret-'..case[2],'ammo-turret',0,case[1],35,6)}
-    assert(select(3,contacts.front_key(observer,target))==case[2],'a turret with a dead zone of 6 tiles does not count '..case[2]..' from '..case[1]+12)
+    assert(select(3,front_key(observer,target))==case[2],'a turret with a dead zone of 6 tiles does not count '..case[2]..' from '..case[1]+12)
   end
 end
 print('PASS a look tells foes, ruins, walls and dead zones apart')

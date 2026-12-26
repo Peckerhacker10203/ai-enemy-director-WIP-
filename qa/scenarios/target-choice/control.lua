@@ -49,16 +49,21 @@ script.on_nth_tick(60,function(event)
   assert(cover[factory.unit_number]==(side==1 and 2 or 0) and not cover[unseen.unit_number])
   if radar then assert(cover[radar.unit_number]==(side==1 and 0 or 2)) end
   if script.test_arg=='reinforced' then
-    local bare=contacts.front_key(nest,safe)
+    local function front()
+      local look=contacts.look_from(nest,36)
+      local guns=nest.surface.find_entities_filtered{position=nest.position,radius=36,type='ammo-turret',force='player'}
+      return contacts.front_in(look,safe,contacts.cover_rows(look,guns),false)
+    end
+    local bare=front()
     local crossing=place('gun-turret',-4,6,'player')
-    local first,_,guns,route=contacts.front_key(nest,safe)
+    local first,_,guns,route=front()
     assert(guns==0 and route>0 and first~=bare)
     crossing.destroy()
     crossing=place('gun-turret',-9,9,'player')
-    local moved=contacts.front_key(nest,safe)
+    local moved=front()
     assert(first~=moved,'distinct approach layouts contaminated each other')
     crossing.destroy()
-    assert(contacts.front_key(nest,safe)==bare,'removing the approach gun lost the original front')
+    assert(front()==bare,'removing the approach gun lost the original front')
   end
   log('ED-TARGET-CHOICE '..helpers.table_to_json{variant=script.test_arg,target=safe.name,cover=cover[safe.unit_number],cards=#targets})
   log('ENEMY-DIRECTOR-PASS target-choice')
