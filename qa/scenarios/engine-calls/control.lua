@@ -6,6 +6,7 @@
 --   priors  the damage of each turret's prior against the damage it deals
 --   arcs    which way a unit sees a flamethrower turret face, against where it fires
 --   groups  a vanilla attack group and its units: orders, members, spawner
+--   deaf    spitters on an attack on an area that lies behind a turret beside their way
 --   fight   a commanded wave with its support group against walls and turrets
 --   repair  waves that stop attacking a turret repaired as fast as they hit it, and go on
 --   walled  a wave whose turret stands behind walls that take it long to tear down
@@ -239,7 +240,7 @@ end
 -- The slot size of the catalog is that of the unit on both engines.
 local function slot_sizes(q)
   q.m.size_in_group={}
-  for _,name in ipairs{'small-biter','behemoth-biter','fed-biter-5','fed-adapted-behemoth-biter-laser-50'} do
+  for _,name in ipairs{'small-biter','behemoth-biter','fed-biter-5'} do
     local p=assert(q.s.find_non_colliding_position(name,at(q.o,-40,40),16,0.5))
     local u=build(q.s,name,p,'enemy')
     local size,slots=u.ai_settings.size_in_group,wave_registry.slots(u)
@@ -249,7 +250,7 @@ local function slot_sizes(q)
   end
 end
 
--- Gate 2, 1, 4, 6 and 7: water, the spot of a card, friends and cease fires.
+-- Gate 2, 1, 4 and 6: water and the spot of a card.
 local function ground_reads(q)
   local s,o,m=q.s,q.o,q.m
   local scout=build(s,'small-biter',at(o,20,-20),'enemy')
@@ -275,15 +276,8 @@ local function ground_reads(q)
   local near=s.find_entities_filtered{position=at(o,2,0),radius=3,type=weapons.turrets}
   expect(q,#near==3,'a search by the turret types finds '..#near..' of 3 turrets')
 
-  local gun,enemy=near[1],game.forces.enemy
-  expect(q,contacts.player_defense(gun),'a player turret is no player defense')
-  enemy.set_cease_fire('player',true)
-  expect(q,not contacts.player_defense(gun),'a turret under a cease fire is a player defense')
-  enemy.set_cease_fire('player',false)
-  enemy.set_friend('player',true)
-  expect(q,not contacts.player_defense(gun),"a friend's turret is a player defense")
-  enemy.set_friend('player',false)
-  expect(q,contacts.player_defense(gun),'a player turret is no player defense any more')
+  q.gun=near[1]
+  expect(q,contacts.player_defense(q.gun),'a player turret is no player defense')
   -- Script cannot kill a turret that has a target in range.
   scout.destroy()
 end
@@ -313,7 +307,27 @@ function reads.died(q,event)
   end
 end
 
+-- Gate 2, 7: friends and cease fires. The mod asks for the sides of a force once in a tick, so a change counts from the
+-- next tick on.
+local function sides_change(q,step)
+  local enemy=game.forces.enemy
+  if step==1 then
+    expect(q,contacts.player_defense(q.gun),'a player turret is no player defense in its second tick')
+    enemy.set_cease_fire('player',true)
+  elseif step==2 then
+    expect(q,not contacts.player_defense(q.gun),'a turret under a cease fire is a player defense')
+    enemy.set_cease_fire('player',false)
+    enemy.set_friend('player',true)
+  elseif step==3 then
+    expect(q,not contacts.player_defense(q.gun),"a friend's turret is a player defense")
+    enemy.set_friend('player',false)
+  elseif step==4 then
+    expect(q,contacts.player_defense(q.gun),'a player turret is no player defense any more')
+  end
+end
+
 function reads.update(q,tick)
+  sides_change(q,tick-q.start)
   if tick==q.start+5 then
     q.dying.die('enemy')
     expect(q,not q.dying.valid,'the turret did not die')
@@ -687,6 +701,49 @@ end
 local function focus_step(t)
   return {type='attack',target_id=t.unit_number,name=t.name,position={x=t.position.x,y=t.position.y},surface=t.surface.name,
     distraction='none'}
+end
+
+-- deaf ----------------------------------------------------------------------
+
+-- The support group of a front that is deaf on its walk has its attack deaf as well (wave_chain), on one thing or on an
+-- area: it comes past a turret beside the way and strikes at the goal. An attack by_enemy is drawn off by that turret.
+-- No turret has ammunition.
+local deaf={limit=6000}
+variants.deaf=deaf
+
+function deaf.setup(q)
+  q.lanes={}
+  -- One ground for all: a second one would take the units of the first away.
+  local s=prepare({x=4000,y=4000},-32,-64,160,464)
+  for i,name in ipairs{'target','area','by_enemy'} do
+    local o={x=4000,y=3800+200*i}
+    local group=group_at(s,o,{'small-spitter','small-spitter','small-spitter','small-spitter','small-spitter','small-spitter'})
+    local lane={name=name,beside=build(s,'gun-turret',at(o,60,12)),goal=build(s,'gun-turret',at(o,120,0))}
+    group.set_command(name=='target' and {type=defines.command.attack,target=lane.goal,distraction=defines.distraction.none}
+      or {type=defines.command.attack_area,destination=at(o,120,0),radius=16,
+        distraction=defines.distraction[name=='area' and 'none' or name]})
+    group.start_moving()
+    q.lanes[i]=lane
+  end
+end
+
+function deaf.update(q,tick)
+  local open=false
+  for _,lane in ipairs(q.lanes) do
+    for _,name in ipairs{'beside','goal'} do
+      local e=lane[name]
+      if not (e.valid and e.health==e.max_health) then lane.first=lane.first or name end
+    end
+    open=open or lane.goal.valid
+    q.m[lane.name]={first=lane.first,beside=lane.beside.valid,goal=lane.goal.valid}
+  end
+  if open then return end
+  q.m.ticks=tick-q.start
+  for _,name in ipairs{'target','area'} do
+    expect(q,q.m[name].first=='goal' and q.m[name].beside,'a turret beside the way draws a deaf attack off: '..name)
+  end
+  expect(q,q.m.by_enemy.first=='beside','a turret beside the way draws nobody off, so the case tells nothing')
+  finish(q)
 end
 
 -- fight ---------------------------------------------------------------------

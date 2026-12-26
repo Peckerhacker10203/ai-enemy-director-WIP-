@@ -1,6 +1,6 @@
 {
   "name": "factorio-enemy-director",
-  "version": "0.41.20",
+  "version": "0.42.20",
   "title": "AI Enemy Director (WIP)",
   "homepage": "https://github.com/Davidoo1709/ai-enemy-director-WIP-",
   "author": "Enemy Director contributors",
@@ -30,6 +30,15 @@
     "? angelsbioprocessing",
     "? angelsaddons-storage",
     "? RampantArsenalFork",
+    "? AutoGhostBuilder",
+    "? chest-auto-sort",
+    "? energy-combinator",
+    "? inserter-throughput",
+    "? LogiNetChannels",
+    "? not-enough-parameters",
+    "? SchallPickupTower",
+    "? ArmouredBiters",
+    "? bobenemies",
     "! RampantFixed",
     "! RampantFixedNoDeathLandfillUpdated",
     "! RampantFixedNoDeathLandfill",
@@ -81,8 +90,7 @@
     "! Big-Monsters",
     "! hive-commander-evolved",
     "! advanced-biters",
-    "! bobenemies",
     "! factorioplus"
   ],
-  "description": "The aliens on Nauvis attack together. Scouts see your turrets from afar, follow your pollution and search your walls to their end. Waves gather at home, go round the end of a line, strike one point with mass, and when a wall falls, others come through the same hole to your production and power. They go after a player on foot beside them. Nests help each other. They remember traps and weak spots, adapt to the damage your defenses deal and grow with your factory. The mod works on its own. A small local AI model on a Windows host is optional. Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rails. Adapted to mods for industry, logistics, terrain and weapons: checked with synthetic tests, not played together with them. Mods with enemies or enemy AI of their own are not supported. Joining players need only the mod. Back up your save before updating."
+  "description": "The aliens on Nauvis attack together. Scouts follow your pollution and search your walls to their end. Waves gather at home, go round the end of a line, strike one point with mass, and when a wall falls, others come through the same hole. Nests help each other. They remember traps and weak spots, resist the damage your defenses deal and grow with your factory. The mod works on its own. A small local AI model on a Windows host is optional. Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rails. Mods with enemies of their own are led, too: Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids and Proto-biters were tested. More than 70 other mods for industry, logistics, weapons and comfort were tested together with it, one by one. Mods with an enemy AI of their own stay blocked. Joining players need only the mod. Back up your save before updating."
 }

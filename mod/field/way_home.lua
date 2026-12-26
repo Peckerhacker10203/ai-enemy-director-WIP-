@@ -2,8 +2,10 @@
 -- walk back along its own leg endpoints, round what it has seen; the state is the trip
 -- (field.trail). Any other scout has no such points: it goes straight or round the turrets it
 -- knows (passage), and so does a messenger on its way to another nest. Its state is its
--- caution (field.trip_caution), with home, the place it walks to now on its way back.
+-- caution (field.trip_caution), with home, the place it walks to now on its way back. Both may have to
+-- dash out from between the turrets they know.
 local bases=require('field.bases')
+local deadlines=require('field.deadlines')
 local funnel=require('field.funnel')
 local plane=require('field.plane')
 local footing=require('field.footing')
@@ -23,6 +25,8 @@ local passed=4
 -- Three walks home in a row that bring the scout less than 4 tiles nearer than
 -- it has been change how it goes on (spec 5.8).
 local home_walks,home_gain=3,4
+-- So long a scout stands where no walk keeps clear of the turrets it knows.
+way_home.pent_ticks=600
 
 -- The way home is measured from where the scout stands, to the nest it goes to.
 local function measure(op,unit)
@@ -141,6 +145,50 @@ function way_home.passage(t,unit,goal,homeward)
   return round_walk(t,unit,goal,1)
 end
 
+-- The scout stands between the reaches it knows, and no walk out of them is clear. After 600 ticks of that it
+-- goes all the same, by the way home that the fewest of them fire on (field.route), corner by corner: what it knows
+-- is worth more at home than there, and nobody would come for it. On its dash it judges its walks no more, for each
+-- would turn it back. A turret that it sees only then may stand on the rest of its way (trip_caution.sight): it works
+-- that out anew. t.pent={tick, x, y} is where it first found no walk, and holds while it stays within 8 tiles, also when
+-- it finds walks on which the engine leads it astray. t.dash holds the corners still ahead of it, with anew once such a
+-- turret joined.
+
+-- The corners of that way from where the scout stands. The trip gets time for it.
+local function corners(op,t,unit,home)
+  local circles={}
+  for i,turret in ipairs(t.turrets) do
+    circles[i]={position=turret.position,reach=turret.actual or turret.reach,arc=turret.arc}
+  end
+  local found=route.find(unit.position,home,circles,0)
+  local way=found and found.way or {unit.position,home}
+  op.deadline=math.max(op.deadline,deadlines.at(deadlines.length(way),deadlines.pace(op.group.members),game.tick))
+  table.remove(way)
+  table.remove(way,1)
+  return way
+end
+
+-- A scout without a walk has stood its 600 ticks: it dashes from now on.
+local function dashes(op,t,unit,home)
+  local here,since=unit.position,t.pent
+  if not since or dist2(since,here)>trip_caution.same_way^2 then
+    since={tick=game.tick,x=here.x,y=here.y}
+    t.pent=since
+  end
+  if game.tick-since.tick<way_home.pent_ticks then return false end
+  t.dash=corners(op,t,unit,home)
+  return true
+end
+
+-- The next walk of the dash: to its next corner, and after the last one to the nest.
+local function dash(op,t,unit,home)
+  local notes=op.field_notes
+  if t.dash.anew then t.dash=corners(op,t,unit,home) end
+  local corner=table.remove(t.dash,1)
+  t.home=corner or point(home)
+  notes.stage=corner and 'back' or 'home'
+  return {position=point(t.home)}
+end
+
 -- The next point on the way home: the newest trail point, then the nest,
 -- that the scout does not already stand at, that lies outside what the trip
 -- keeps from every seen turret (kept) and that a straight walk reaches without
@@ -151,7 +199,7 @@ end
 -- trail leg turns, a leg long or, closer in, a perimeter step long; from its
 -- end it chooses again. A straight walk to a point too near could cross a
 -- turret's reach. With no way at all the scout stands where it is and judges
--- again on the next update. After the first change of its way home
+-- again on the next update, until it dashes. After the first change of its way home
 -- (progress) the go-around tries its other side first, and after the second it
 -- heads for the nest and no longer for a trail point.
 function way_home.homeward(s,op,unit)
@@ -159,6 +207,7 @@ function way_home.homeward(s,op,unit)
   local notes=op.field_notes
   local t=notes.trail
   local here,home=unit.position,op.nest.position
+  if t.dash then return dash(op,t,unit,home) end
   local retreat=trip_caution.inside(t,here)
   for i=t.back-1,0,-1 do
     local p=i>0 and t.legs[i] or home
@@ -178,13 +227,18 @@ function way_home.homeward(s,op,unit)
     way=round_walk(t,unit,next_point,trip_caution.changes(t)>=1 and -1 or 1)
   end
   -- Without another way it tries again those the engine led it astray on.
-  if not way then t.strayed=nil end
+  if not way then
+    if dashes(op,t,unit,home) then return dash(op,t,unit,home) end
+    t.strayed=nil
+  end
   t.home=way or point(here)
   return {position=point(t.home)}
 end
 
--- The walk home in flight is still acceptable from where the scout stands.
+-- The walk home in flight is still acceptable from where the scout stands. On a dash each is, unless it
+-- saw a new turret.
 function way_home.home_clear(t,unit,goal,home)
+  if t.dash then return not t.dash.anew end
   return trip_caution.clear(t,unit.position,goal,trip_caution.inside(t,unit.position),home)
 end
 
@@ -269,16 +323,21 @@ end
 
 -- A scout without a trail goes home: to the nest when the way there is clear, else a walk
 -- nearer to it (stage back). Without any walk it stands where it is, and tries again those the
--- engine led it astray on.
+-- engine led it astray on, until it dashes.
 function way_home.go_home(s,op,unit)
   way_home.answer(s,op,unit)
   local notes,home=op.field_notes,op.nest.position
   local c=notes.caution
+  notes.standoff=nil
+  if c.dash then return dash(op,c,unit,home) end
   trip_caution.goes_home(c,home)
   local p=way_home.passage(c,unit,home,true)
-  if not p then c.strayed=nil end
+  if not p then
+    if dashes(op,c,unit,home) then return dash(op,c,unit,home) end
+    c.strayed=nil
+  end
   notes.stage=p and dist2(p,home)==0 and 'home' or 'back'
-  notes.standoff,c.home=nil,p or point(unit.position)
+  c.home=p or point(unit.position)
   return {position=point(c.home)}
 end
 

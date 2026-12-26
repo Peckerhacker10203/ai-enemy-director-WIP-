@@ -9,7 +9,8 @@ defines={
   distraction={none=0,by_enemy=1,by_anything=2,by_damage=3},
   compound_command={logical_and=0,logical_or=1,return_last=2},
   behavior_result={in_progress=0,fail=1,success=2,deleted=3},
-  group_state={gathering=0,moving=1,attacking_distraction=2,attacking_target=3,finished=4,pathfinding=5,wander_in_group=6}}
+  group_state={gathering=0,moving=1,attacking_distraction=2,attacking_target=3,finished=4,pathfinding=5,wander_in_group=6},
+  moving_state={stale=0,moving=1,adaptive=2,stuck=3}}
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 local registered=0
 script.register_on_object_destroyed=function(object)
@@ -17,7 +18,7 @@ script.register_on_object_destroyed=function(object)
   return registered,object.unique_id,1
 end
 prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}},mod_data={['fed-roles']={data={units={
-  ['small-biter']={slots=1},['fed-biter-5']={slots=3},['small-mite']={slots=0.5}}}}}}
+  ['small-biter']={slots=1},['fed-biter-5']={slots=3},['fed-mite']={slots=0.5}}}}}}
 local surface={name='nauvis',index=1,peaceful_mode=false}
 surface.find_non_colliding_position=function(_,p) return {x=p.x+3,y=p.y} end
 surface.is_chunk_generated=function() return true end
@@ -122,9 +123,14 @@ do
   local wave=wave_registry.register(group(7,{bob,tank}),1,0)
   assert(wave.slots==4 and wave.members[bob.unit_number] and wave.members[tank.unit_number])
   assert(wave.registration==registered and wave_registry.state().registrations[registered]==7)
-  local extra=unit('small-mite')
+  local extra=unit('fed-mite')
   waves.unit_added{group=wave.group,unit=extra}
   assert(wave.slots==4.5 and wave.members[extra.unit_number]==extra,'an added member was not tracked')
+  -- What the Director does not lead goes again as the engine adds it.
+  local flyer,order=unit('strange-flyer'),nil
+  flyer.commandable.set_command=function(c) order=c end
+  waves.unit_added{group=wave.group,unit=flyer,tick=5}
+  assert(order.type==defines.command.stop and not wave.members[flyer.unit_number] and wave.slots==4.5,'a flyer joined a wave')
 end
 print('PASS unknown units count one slot and role units their table slots')
 
@@ -175,6 +181,30 @@ do
   assert(waves.on_command_completed{unit_number=999,result=R.success,tick=310}==false,'an unknown group was handled')
 end
 print('PASS success advances, fail and deleted re-issue twice after 60 ticks, then the next step')
+
+-- Within 30 tiles beyond the reach of a turret that it knows, a wave whose order fails does not wait for the first try: it
+-- comes at once. The second waits, so that nothing runs in circles.
+do
+  for _,row in ipairs{{47,'near'},{49,'far'}} do
+    fresh()
+    local g=group(20)
+    local wave=wave_registry.register(g,1,0)
+    wave.phase,require('campaign.wave_notes').of(wave).defenses[1]='dispatched',{id=5,name='gun-turret',type='ammo-turret',position=at(row[1]),reach=18,seen=0}
+    wave.steps={{type='attack_area',destination=at(-120),radius=16,distraction='by_enemy'},walk(-180)}
+    wave_steps.advance(wave,0)
+    complete(g,'fail',100)
+    g=wave.group
+    assert(g.command.type==(row[2]=='near' and defines.command.attack_area or defines.command.stop),'the first try, '..row[2]..' from a gun')
+    if row[2]=='near' then
+      complete(g,'fail',101)
+      assert(wave.step==1 and g.command.type==defines.command.stop and g.command.ticks_to_wait==60,'the second try does not wait')
+      complete(g,'success',161)
+      complete(g,'fail',170)
+      assert(wave.step==2,'the third failure did not give the next step')
+    end
+  end
+end
+print('PASS before the guns the first try comes at once')
 
 -- Binding rule: every completion of every phase gives exactly one next order
 -- in the same call: the next step, a renewed hold, a re-issue wait, the way
@@ -582,7 +612,7 @@ print('PASS a living wave whose group is deleted goes on in a new one, once in 6
 -- A wave below 1 slot dissolves in place; its units are never killed.
 do
   local s=fresh()
-  local small=unit('small-mite')
+  local small=unit('fed-mite')
   local g=group(60,{small,unit()})
   local wave=wave_registry.register(g,1,0)
   wave_steps.advance(wave,0)
@@ -593,6 +623,84 @@ do
   assert(small.valid,'a member was killed')
 end
 print('PASS a wave under 1 slot dissolves in place')
+
+-- A member that another mod sent off to wander comes back to its wave at the next look, a few at each, and the same one not again
+-- within 600 ticks. The engine's own wander, any other order and a wave that is gone bring nobody back.
+do
+  local s=fresh()
+  local units={}
+  for i=1,12 do units[i]=unit() end
+  local g=group(70,{table.unpack(units)})
+  local joined={}
+  g.add_member=function(u)
+    joined[#joined+1]=u.unit_number
+    u.commandable.parent_group,u.commandable.command=g,nil
+    g.list[#g.list+1]=u
+    waves.unit_added{group=g,unit=u,tick=game.tick}
+  end
+  local wave=wave_registry.register(g,1,0)
+  local function send(u,order,tick)
+    for i,e in ipairs(g.list) do if e==u then table.remove(g.list,i) break end end
+    u.commandable.parent_group,u.commandable.command=nil,order
+    waves.unit_removed{group=g,unit=u,tick=tick}
+  end
+  local function poll(tick) game.tick=tick waves.poll(tick,{}) return #joined end
+  local wander={type=defines.command.wander,ticks_to_wait=4294967295,radius=10}
+  send(units[1],wander,10)
+  assert(wave.slots==11 and poll(15)==1 and joined[1]==units[1].unit_number and wave.members[joined[1]]==units[1] and wave.slots==12,
+    'the member did not come back')
+  send(units[1],wander,20)
+  assert(poll(600)==1,'it came back again too soon')
+  assert(poll(615)==2 and not s.strays,'it did not come back a second time')
+  send(units[2],{type=defines.command.wander,radius=10},616)
+  send(units[3],{type=defines.command.stop,ticks_to_wait=60},616)
+  assert(poll(630)==2,'an animal of the engine or with an order was taken back')
+  for i=4,12 do send(units[i],wander,640) end
+  assert(poll(645)==10 and poll(660)==11,'the look is not bounded')
+  -- An animal that is gone by the time its leaving is told is found missing.
+  waves.unit_removed{group=g,unit={valid=false},tick=661}
+  assert(s.marked[70],'the wave is not checked')
+  send(units[4],wander,1300)
+  s.records[70]=nil
+  assert(poll(1305)==11 and not s.strays,'an animal of no wave came back')
+end
+print('PASS members that another mod sends off come back')
+
+-- Another mod commands groups of the enemy: from the third on the state says so. A party of the Director's is none.
+do
+  fresh()
+  local function other(change)
+    local g=setmetatable({unique_id=900,valid=true,is_unit_group=true,is_script_driven=true,force=enemy,surface=surface,members={unit()}},nil)
+    if change then change(g) end
+    waves.on_gathered{group=g,tick=5}
+    return g
+  end
+  local own=unit()
+  storage.fed_combat=storage.fed_combat or {}
+  local operations=storage.fed_combat.operations
+  storage.fed_combat.operations={[1]={recruits={[own.unit_number]='melee'}}}
+  -- Where the Director commands nothing nobody would count them.
+  surface.peaceful_mode=true
+  other()
+  assert(not (storage.fed_waves and storage.fed_waves.sighted),'a group is kept though nobody looks at it')
+  surface.peaceful_mode=false
+  other(function(g) g.members={own} end)
+  other(function(g) g.surface={name='vulcanus',index=2} end)
+  other(function(g) g.force={name='player'} end)
+  other(function(g) g.valid=false end)
+  -- One that is over by the next look was nothing.
+  other().valid=false
+  other() other()
+  assert(not storage.fed_waves.others,'a group is counted before it is looked at')
+  waves.poll(15,{})
+  assert(storage.fed_waves.others==2 and not waves.status().other_groups,'two groups are enough')
+  other()
+  waves.poll(30,{})
+  waves.poll(45,{})
+  assert(waves.status().other_groups==3,'the groups of another mod are not told of')
+  storage.fed_combat.operations=operations
+end
+print('PASS groups of another mod are noted')
 
 -- Bound: with 256 records a new group is still registered, and the oldest
 -- dispatched wave is released when its current order completes.

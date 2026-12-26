@@ -10,7 +10,7 @@
 --   stop, the lowest unique_id first. From the moment it stands behind a hole of a
 --   defense line it is inside (wave.inside, breach.passed): no breach calls it away.
 -- * Attack chain (5.6, wave_chain): a wave that leaves with melee and ranged
---   members has a support group that follows its front. wave.members and
+--   members has a support group that attacks with its front. wave.members and
 --   wave.slots count both groups. The wave's orders go to the front; the
 --   support group gets its own from the chain. A wave that goes home or
 --   dissolves ends its chain first, and when the front is gone the support
@@ -290,12 +290,13 @@ function wave_steps.inside(wave,tick,leaves)
   return wave.inside~=nil
 end
 
--- The wave leaves on its current step, as a chain when it has melee and
--- ranged members, with a head start of its support group.
-function wave_steps.leave(wave,tick)
+-- The wave leaves on its current step, as a chain when it has melee and ranged members, the first time, and later or
+-- from where it met a line (here) only where it is safe, with a head start of its support group.
+function wave_steps.leave(wave,tick,here)
+  local first=not (wave.sent or here)
   wave_steps.dispatched(wave)
   wave_steps.inside(wave,tick,true)
-  if chain.depart(wave_registry.state(),wave,tick) then wave_registry.recount(wave) end
+  if chain.depart(wave_registry.state(),wave,tick,first) then wave_registry.recount(wave) end
   wave_steps.advance(wave,tick)
 end
 

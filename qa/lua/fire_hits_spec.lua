@@ -16,6 +16,7 @@ f.enemy.get_evolution_factor=function() return 0 end
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 script.register_on_object_destroyed=function(object) return object.unique_id end
 prototypes.mod_data={['fed-turret-priors']=f.priors}
+dofile('qa/lua/roles_fixture.lua').install(prototypes)
 
 local function damage(amount,kind)
   return {{type='direct',action_delivery={{type='instant',target_effects={{type='damage',damage={amount=amount,type=kind}}}}}}}
@@ -73,6 +74,19 @@ do
   assert(win('medium-biter',{rate=30,hit=5,tick=0})==win('medium-biter',{rate=30,tick=0}),'the prior is not the mean hit it has')
   assert(win('big-biter',{rate=240,hit=24,tick=-36001})==win('big-biter'),'an expired mean hit counts')
 end
+-- Animals of one kind that resist different things count apart (campaign/resistance).
+do
+  local resistance=require('campaign.resistance')
+  prototypes.entity['big-biter']={resistances={physical={decrease=8,percent=.1}}}
+  local function win_with(marks)
+    book.fire={gun={rate=240,hit=24,tick=0}}
+    local wave=wave_of('big-biter',20)
+    for i=1,marks do resistance.mark(wave.group.members[i],'physical',90) end
+    return order.estimate(s,wave,corridor,order.suppression_set(line,corridor),0).win
+  end
+  local none,half,all=win_with(0),win_with(10),win_with(20)
+  assert(none<half and half<all,'what the animals resist does not count: '..none..' '..half..' '..all)
+end
 -- A turret with two types of damage keeps their shares, and each of its hits has the mean.
 do
   local proto=prototypes.entity['gun-turret']
@@ -102,7 +116,7 @@ do
   turret.prototype=prototypes.entity['gun-turret']
   local function hits(from,count,amount)
     for i=0,count-1 do
-      notes.hit{entity=unit,cause=turret,tick=from+6*i,original_damage_amount=amount,final_damage_amount=1}
+      notes.hit({entity=unit,cause=turret,tick=from+6*i,original_damage_amount=amount,final_damage_amount=1},wave.group)
     end
   end
   hits(600,51,24)

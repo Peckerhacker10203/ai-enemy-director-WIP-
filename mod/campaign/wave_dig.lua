@@ -21,6 +21,10 @@
 --   group waits no more, there or once it is hit. So does one that razes a building and hits only others instead (wave_watch).
 --   Where the way is open only a wall counts: other buildings beside it are the factory the wave has come for, and
 --   in one attack on an area it razes far more of that than building by building.
+-- * It never stands wedged. A unit caught between two trees stays there under every order that leads on the same way (2.1.28: a
+--   lone spitter 4,000 ticks through four attacks, two of them in new groups), and gets free on a walk another way. So a
+--   front all of whose units the engine calls stuck, and that did nothing for 600 ticks, steps back 16 tiles and then goes
+--   on. That does not free each of them: the second time at one place, or the third in all, it goes home.
 -- * Headway decides, not hits. An order gets on while what it attacks falls to a new lowest health, the
 --   nearest of the front comes a tile nearer to it, or fewer trees and rocks stand between. No event tells
 --   of a hit on a tree, so a front that eats its way through a wood hits nothing.
@@ -45,6 +49,8 @@
 -- looks as soon as it can. wave.gain={ordered=the order it is about, tick=its last headway, looked=, health=,
 -- off=how far its nearest unit stood, area=the ground between, wood=the trees and rocks there}, each at its lowest.
 -- wave.behind={x, y, tick, helped=} is where the front was first seen left behind by its group, and whether it got a new one there.
+-- wave.wedged={x, y, times} is where it last stepped back, and how often it did on its way out or home. A step with back is
+-- such a step.
 -- wave.breakin={goal=, shut={place}, failed=the ways that failed, open={[turret]=how often the way to it was
 -- open or none and it stood under its fire all the same}, 0 for no turret, barred=true}.
 local dig=require('field.dig')
@@ -66,12 +72,13 @@ local wave_march=require('campaign.wave_march')
 local ordered=require('field.ordered')
 local seen_turret=require('field.seen_turret')
 local woods=require('field.woods')
-local wave_dig={stand_ticks=wave_march.stand_ticks,again_ticks=300,idle_ticks=200,near=28,ways=2,apart=8,beside=8,told_by=9,behind=4,far_ticks=1200,left_ticks=1800}
+local wave_dig={stand_ticks=wave_march.stand_ticks,again_ticks=300,idle_ticks=200,near=28,ways=2,apart=8,beside=8,told_by=9,behind=4,far_ticks=1200,left_ticks=1800,wedged_ticks=600,back=16}
 
 local STAND,AGAIN,IDLE=wave_dig.stand_ticks,wave_dig.again_ticks,wave_dig.idle_ticks
 local NEAR,WAYS,APART,BESIDE=wave_dig.near,wave_dig.ways,wave_dig.apart,wave_dig.beside
 local TOLD_BY,LULL,BEHIND=wave_dig.told_by,wave_steps.lull_ticks,wave_dig.behind
 local FAR_TICKS,LEFT_TICKS=wave_dig.far_ticks,wave_dig.left_ticks
+local WEDGED,BACK=wave_dig.wedged_ticks,wave_dig.back
 local SENT,SAME=wave_registry.sent_phases,orders.attack_radius
 -- The phases in which a wave is on a way.
 local WALKS={staging=true,dispatched=true,breach=true,home=true}
@@ -349,10 +356,44 @@ local function left_behind(wave,unit,tick)
   return true
 end
 
+-- The front did nothing for 600 ticks, whatever orders it got meanwhile, nobody fired at it, its support group hit nothing
+-- either, and the engine calls each of its units stuck.
+local function is_wedged(wave,tick)
+  local support=wave.support or {}
+  if tick-math.max(wave.stands.tick,last_hit(wave),wave.hurt or 0,support.shot or 0,support.struck or 0)<WEDGED then return false end
+  local units=roster.among(wave,{wave.group})
+  for _,unit in ipairs(units) do
+    if unit.commandable.moving_state~=defines.moving_state.stuck then return false end
+  end
+  return units[1]~=nil
+end
+
+-- A wedged front steps back from where its order leads, in a new group, and then goes on. The second time at a place, and
+-- the third in all, it goes home, or ends where it stands when it is on its way there. The way home has a count of its own.
+local function step_back(wave,step,tick)
+  local unit,last,goal=nearest_to(wave,wave.stands),wave.wedged or {times=0},orders.goal(step)
+  local p=unit.position
+  local again=last.times>=2 or last.x~=nil and (p.x-last.x)^2+(p.y-last.y)^2<=BEHIND^2
+  if again and wave.phase=='home' then return wave_steps.home_blocked(wave,tick) end
+  -- It has its time anew: a new group stands where the old one stood.
+  wave.wedged,wave.stands={x=p.x,y=p.y,times=again and 1 or last.times+1},nil
+  if again then return wave_groups.left_behind(wave,unit,function() wave_steps.release(wave,'stale') end) end
+  local off=goal and math.sqrt((p.x-goal.x)^2+(p.y-goal.y)^2) or 0
+  local place=off>0 and unit.surface.find_non_colliding_position(roster.largest(wave),
+    {x=p.x+(p.x-goal.x)*BACK/off,y=p.y+(p.y-goal.y)*BACK/off},BACK/2,1)
+  if place then
+    local leg=orders.leg(wave,place,'none',p)
+    leg.back,leg.around=true,step.around
+    table.insert(wave.steps,wave.step,leg)
+  end
+  wave_groups.left_behind(wave,unit,function() wave_steps.advance(wave,tick) end)
+end
+
 -- An attack that nothing holds and that does not come on: the way there is open, no turret fires at the
--- front, and still that neither moved nor hit anything for 300 ticks. Where the goal is farther than 28 tiles the engine may
--- look for a way for up to 1,010 (native_economy), so the front has 1,200 there. The engine never ends an attack on an area where only
--- rails or a train are left which nobody there reaches (2.1.28), and units may be stuck in the fight of their group.
+-- front, and still that neither moved nor hit anything for 300 ticks. Where the goal is farther than 28 tiles the engine
+-- may look for a way for up to 1,010 (600 tiles of wood, 2.1.28), so the front has 1,200 there. The engine never ends an
+-- attack on an area where only rails or a train are left which nobody there reaches (2.1.28), and units may be stuck in
+-- the fight of their group.
 local function lapsed(wave,step,unit,gained,tick)
   if step.type~='attack' and not orders.by_area(step) then return false end
   local p,goal=unit.position,orders.goal(step)
@@ -415,12 +456,14 @@ function wave_dig.watch(wave,tick)
     end
     return
   end
+  if is_wedged(wave,tick) then return step_back(wave,step,tick) end
   if wave_dig.barred(wave) then
-    if still and SENT[wave.phase] and not wave.march and not orders.by_area(step) and orders.goal(step) then barred(wave,tick) end
+    if still and SENT[wave.phase] and not step.back and not wave.march and not orders.by_area(step) and orders.goal(step) then barred(wave,tick) end
     return
   end
   local s=wave_registry.state()
   if not (torn or still) or wave.dug and tick-wave.dug<AGAIN or s.dug==tick then return end
+  local met=wave.met
   wave.dug,s.dug,wave.met=tick,tick,nil
   local unit=nearest_to(wave,wave.stands)
   if not unit then return end
@@ -429,7 +472,7 @@ function wave_dig.watch(wave,tick)
   end
   if (wave.phase=='staging' or wave.march) and sets_out(wave,unit,torn,tick) then return end
   if not work.claim(tick) then
-    wave.dug=nil
+    wave.dug,wave.met=nil,met
     return
   end
   local steps,way=instead(wave,step,unit,still,gained,tick)

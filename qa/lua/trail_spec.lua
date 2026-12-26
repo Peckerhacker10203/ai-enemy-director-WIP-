@@ -6,6 +6,7 @@
 require("campaign.brood_units").far_sight={guns=40,buildings=40}
 local intel=require("field.intelligence")
 local trail=require("field.trail")
+local trip_caution=require("field.trip_caution")
 local trail_legs=require("field.trail_legs")
 local deadlines=require("field.deadlines")
 local function point(x,y) return {x=x,y=y or 0} end
@@ -723,14 +724,14 @@ do
   equal(op.deadline,200+7768,"trail deadline")
   assert(op.field_notes.trail and near(op.destination,point(35)),"the first leg does not lead up the gradient")
   assert(#brood.scouts(w.nest)==0,"a scout in a party was still offered")
-  missions.wounded(w.s,{entity=u})
+  missions.wounded(w.s,{entity=u},op.group)
   assert(op.field_notes.hit,"the first damage was not noted")
   -- A turret that hits it twice from beyond its reach: the trip carries that home.
   local shots=require('compat.defences').shots()
   shots.lengths,shots.stray={['long-cannon']={1.5}},{['long-cannon']={}}
   for i,off in ipairs{50,51} do
     missions.wounded(w.s,{entity=u,tick=200+120*i,damage_type={name='physical'},cause={valid=true,unit_number=77,name='long-cannon',type='ammo-turret',force=game.forces.player,
-      prototype={attack_parameters={range=36}},position={x=u.position.x+off,y=0}}})
+      force_index=1,prototype={attack_parameters={range=36}},position={x=u.position.x+off,y=0}}},op.group)
   end
   assert(op.field_notes.reaches['long-cannon'].factor==1.5,"the scout did not feel how far the turret fires")
   missions.suspend(w.s,260)
@@ -1061,6 +1062,7 @@ do
   u,op=inside_gun(w,here)
   op.field_notes.trail.turrets={{id=999,name='gun-turret',position=point(70,20),reach=18},
     {id=998,name='gun-turret',position=point(92,-20),reach=18},{id=997,name='gun-turret',position=point(100,10),reach=18}}
+  game.tick=1000
   missions.update(w.s,1000,w.rules)
   assert(near(op.destination,here),'the scene needs a scout with no way at all')
   first=op.id
@@ -1069,6 +1071,52 @@ do
     missions.update(w.s,tick,w.rules)
   end
   assert(op.id==first,'a scout standing at its own point was re-formed')
+  -- After 600 ticks of that it dashes home by the way that the fewest turrets fire on, and what it
+  -- knows of them turns it back no more.
+  local shut=trip_caution.clear
+  trip_caution.clear=function() return false end
+  local left
+  for tick=1075,1900,15 do
+    game.tick=tick
+    finished(op,u,here,here)
+    -- A walk that it finds once and that brings it nowhere, to a trail point or round, does not start its time anew.
+    local found=tick==1300 or tick==1360
+    trip_caution.clear=function(...) return found and (select('#',...)==5)==(tick==1300) end
+    missions.update(w.s,tick,w.rules)
+    assert(not found or not near(op.destination,here),'the scene needs a walk')
+    trip_caution.clear=function() return false end
+    if not (found or near(op.destination,here)) then left=tick break end
+  end
+  assert(left and left>=1600 and left<=1630,'a scout without a way stands until '..tostring(left))
+  local t=op.field_notes.trail
+  local corners=t.dash
+  assert(#corners>0,'the scene needs a dash with corners')
+  assert(not trip_caution.astray(t,{point(75,15)},here,point(60,-20)),'on its dash it is led astray')
+  t.dash=nil
+  assert(trip_caution.astray(t,{point(75,15)},here,point(60,-20)),'the scene needs a place that leads astray')
+  t.dash=corners
+  -- A clear walk at a corner would lead it back between them.
+  trip_caution.clear=function() return true end
+  for _=1,20 do
+    if op.field_notes.stage=='home' then break end
+    local goal=point(op.destination.x,op.destination.y)
+    game.tick=game.tick+15
+    op.group.position,u.position=point(100,2),point(100,2)
+    missions.update(w.s,game.tick,w.rules)
+    assert(near(op.destination,goal),'the reach it dashes through turned the scout back')
+    finished(op,u,goal,goal)
+    game.tick=game.tick+15
+    local onward=corners[1]
+    missions.update(w.s,game.tick,w.rules)
+    assert(op.field_notes.stage=='home' or near(op.destination,onward),'it leaves its dash')
+  end
+  assert(op.field_notes.stage=='home' and #t.dash==0,'its dash does not lead home')
+  trip_caution.clear=function() return false end
+  u.position,op.group.position=point(70,10),point(70,10)
+  game.tick=game.tick+15
+  missions.update(w.s,game.tick,w.rules)
+  assert(op.field_notes.stage=='home','its last walk is judged by the turrets')
+  trip_caution.clear=shut
   -- A scout that jitters under a tile gets a back-out point a little apart
   -- each time (M-3): within a tile it is the same point, and a stall.
   w=world('hard')
@@ -1089,7 +1137,7 @@ do
     'a scout jittering under a tile behind its finished group was not re-formed')
   intel.eligible=eligible
 end
-print("PASS a scout backs out a perimeter step at least; one behind a group that finished short is re-formed and walks out, also when it jitters; one with no way stands")
+print("PASS a scout backs out a perimeter step at least; one behind a group that finished short is re-formed and walks out, also when it jitters; one with no way stands for 600 ticks and dashes home")
 
 -- The base dissolves while its trail is out: the trip ends as origin
 -- unavailable, without a loss and without an error.

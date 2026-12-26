@@ -14,10 +14,15 @@ local function last_slot(turret,entries)
   return slot
 end
 
+-- A list that a signal of the circuit network writes is not ours to change.
+local function by_circuit(turret)
+  local circuit=turret.get_control_behavior()
+  return circuit and circuit.set_priority_list
+end
+
 function priorities.apply(turret)
   if not (turret and turret.valid and supported[turret.type]) then return "select" end
-  local circuit=turret.get_control_behavior()
-  if circuit and circuit.set_priority_list then return "circuit" end
+  if by_circuit(turret) then return "circuit" end
   local existing=turret.priority_targets
   if #existing==0 then return "empty" end
   local present,additions={},{}
@@ -32,10 +37,29 @@ function priorities.apply(turret)
     end
   end
   -- Keep every explicit slot. Appended targets inherit the order of the
-  -- families in the original list; exact variant-only requests stay exact.
+  -- families in the original list.
   local last=#additions>0 and last_slot(turret,#existing)
   for i,name in ipairs(additions) do turret.set_priority_target(last+i,name) end
   return #additions>0 and "added" or "unchanged",#additions
+end
+
+-- Every turret of the map, also one that is only a ghost, keeps the first of several entries of a name.
+function priorities.tidy()
+  local kinds={}
+  for kind in pairs(supported) do kinds[#kinds+1]=kind end
+  for _,surface in pairs(game.surfaces) do
+    for _,search in ipairs{{type=kinds},{type="entity-ghost",ghost_type=kinds}} do
+      for _,turret in ipairs(surface.find_entities_filtered(search)) do
+        local entries=turret.priority_targets
+        local present={}
+        for slot=1,#entries>1 and not by_circuit(turret) and last_slot(turret,#entries) or 0 do
+          local target=turret.get_priority_target(slot)
+          if target and present[target.name] then turret.set_priority_target(slot,nil)
+          elseif target then present[target.name]=true end
+        end
+      end
+    end
+  end
 end
 
 function priorities.request(event)

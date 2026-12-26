@@ -498,10 +498,10 @@ function buildings.setup(q)
       build(s,'qa-rock-helper',at(o,24,4),'neutral')
     end
     local line={at(o,0,0),at(o,48,0)}
-    q.m.woods[name]=round(woods.on_walk(line))
+    q.m.woods[name]=round(woods.slowness(line))
     walk(q,name,s,at(o,-4,.2),at(o,52,.2))
   end
-  expect(q,q.m.woods['qa-soft-tree']==0 and q.m.woods['tree-01']>woods.thick,'the woods count '..serpent.line(q.m.woods))
+  expect(q,q.m.woods['qa-soft-tree']==1 and q.m.woods['tree-01']>3,'the woods count '..serpent.line(q.m.woods))
 
   -- A river without an end, first without and then with a ford. It is 28 tiles wide: the search for ways looks at the
   -- centres of cells of 16 tiles.

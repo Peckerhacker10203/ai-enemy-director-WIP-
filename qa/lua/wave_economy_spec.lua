@@ -159,13 +159,13 @@ print('PASS a heavy loss brings a longer rest on Easy and Medium')
 
 local enemy, pollute={get_evolution_factor=function() return 0 end},100
 storage={}
-game={forces={enemy=enemy},map_settings={unit_group={max_unit_group_size=200}}}
+game={forces={enemy=enemy},surfaces={},map_settings={unit_group={max_unit_group_size=200}}}
 local registry={nests={},index={}}
 local guards={}
 local calls=0
 local surface={name='nauvis',index=1,get_pollution=function() return pollute end,is_chunk_generated=function() return true end,
   get_tile=function() return {name='grass-1',collides_with=function() return false end} end}
-prototypes=dofile('qa/lua/roles_fixture.lua').install{entity={['fed-scout-biter-1']={collision_mask={layers={player=true}}}}}
+prototypes=dofile('qa/lua/roles_fixture.lua').install{get_entity_filtered=function() return {} end,entity={['fed-scout-biter-1']={collision_mask={layers={player=true}}}}}
 surface.find_entities_filtered=function(query)
   assert(query.radius==20 and query.type=='unit' and query.limit<=48,'census must stay local and bounded')
   calls=calls+1

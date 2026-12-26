@@ -5,6 +5,7 @@ local elements=require('interface.elements')
 local panel=require('interface.director_panel')
 local map_rules=require('campaign.map_rules')
 local resistance_settings=require('campaign.resistance_settings')
+local resistance=require('campaign.resistance')
 local mod_gui=require('mod-gui')
 local e=defines.events
 
@@ -204,21 +205,29 @@ local function controls(player)
   end
   for _,setting in ipairs(resistance_settings.list) do
     local field=tab.rows[setting.difficulty..'_'..setting.types]
-    local function shown() return field.get_item(field.selected_index) end
-    assert(shown()==setting.default..'%','the field of '..setting.name..' shows '..shown())
+    assert(field.text==tostring(setting.default),'the field of '..setting.name..' shows '..field.text)
     -- The words of the setting in the game's own menu.
     local menu=prototypes.mod_setting[setting.name]
     log({'',setting.name,' = ',menu.localised_name,' = ',menu.localised_description})
   end
   local field=tab.rows.hard_1
-  field.selected_index=1
-  raise('on_gui_selection_state_changed',player,field)
+  local function type_in(text)
+    field.text=text
+    raise('on_gui_text_changed',player,field)
+  end
+  type_in('0')
+  raise('on_gui_confirmed',player,field)
   assert(settings.global['fed-resistance-hard-1'].value==0 and map_rules.get().resistances.hard[1]==0,'the field set nothing')
   show(player,'waiting')
+  type_in('400')
+  show(player,'waiting')
+  assert(field.text=='400' and settings.global['fed-resistance-hard-1'].value==0,'an update stored or changed what he types')
+  raise('on_gui_click',player,tab.rows.hard.word)
+  assert(field.text=='95' and settings.global['fed-resistance-hard-1'].value==95,'a click elsewhere stored '..settings.global['fed-resistance-hard-1'].value)
   -- A change from outside shows in the open window.
   settings.global['fed-resistance-hard-1']={value=80}
-  assert(field.get_item(field.selected_index)=='80%','the open window missed a change of the setting')
-  assert(not pcall(function() settings.global['fed-resistance-hard-1']={value=60} end),'a value without a prototype was taken')
+  assert(field.text=='80','the open window missed a change of the setting')
+  assert(not pcall(function() settings.global['fed-resistance-hard-1']={value=96} end),'the menu takes more than the window')
   tab=content(player,'help')
   box=tab.test['fed-reference-mode'].box
   box.state=true
@@ -251,9 +260,10 @@ local function other_player(player)
   show(player,'waiting')
   local rows=content(player,'resistances').rows
   assert(not rows.easy_1.enabled and rows.easy.word.enabled,'another player can change the table, or it looks switched off')
-  rows.easy_1.selected_index=1
-  raise('on_gui_selection_state_changed',player,rows.easy_1)
-  assert(settings.global['fed-resistance-easy-1'].value==25 and rows.easy_1.get_item(rows.easy_1.selected_index)=='25%','another player changed a resistance')
+  rows.easy_1.text='5'
+  raise('on_gui_text_changed',player,rows.easy_1)
+  raise('on_gui_confirmed',player,rows.easy_1)
+  assert(settings.global['fed-resistance-easy-1'].value==25 and rows.easy_1.text=='25','another player changed a resistance')
   show(player,'waiting')
   local help=content(player,'help')
   assert(not help.check.enabled and help.export.enabled)
@@ -284,6 +294,37 @@ local function open_and_close(player)
   assert(player.gui.screen.enemy_director_notice and not player.gui.screen.enemy_director_panel)
 end
 
+-- What an adapted animal resists stands above it while the player's mouse is on it. The game itself tells of the
+-- animal under the mouse.
+local function hover(player)
+  local s,at=player.surface,player.position
+  local rows={{'laser+physical',80},{'all',75}}
+  local function lines()
+    local list={}
+    for _,line in ipairs(rendering.get_all_objects(script.mod_name)) do
+      if line.type=='text' then list[#list+1]=line end
+    end
+    return list
+  end
+  for i,row in ipairs(rows) do
+    local place=assert(s.find_non_colliding_position('big-biter',{at.x+4*i,at.y},4,.5))
+    local animal=s.create_entity{name='big-biter',position=place,force='enemy'}
+    resistance.mark(animal,row[1],row[2])
+    player.update_selected_entity(animal.position)
+    assert(player.selected==animal,'the player does not look at the animal')
+    local shown=lines()
+    assert(#shown==1 and shown[1].target.entity==animal and #shown[1].players==1 and shown[1].players[1]==player,'the line of '..row[1])
+    log({'',row[1],' = ',shown[1].text})
+    if i==1 then
+      player.clear_selected_entity()
+      assert(#lines()==0,'the line stays')
+    else
+      animal.die()
+      assert(#lines()==0,'the line of a dead animal stays')
+    end
+  end
+end
+
 local production=script.get_event_handler(e.on_tick)
 script.on_event(e.on_tick,function(event)
   if production then production(event) end
@@ -303,6 +344,7 @@ script.on_event(e.on_tick,function(event)
   storage.qa_tree_help=content(player,'help') and read(window(player),true)
   helpers.write_file('panel-tree.json',helpers.table_to_json{overview=storage.qa_tree,settings=storage.qa_tree_settings,resistances=storage.qa_tree_resistances,help=storage.qa_tree_help})
   open_and_close(player)
+  hover(player)
   log('ENEMY-DIRECTOR-PASS director-panel')
   script.finish_test(true)
 end)

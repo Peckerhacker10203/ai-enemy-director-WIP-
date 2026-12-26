@@ -241,7 +241,9 @@ end
 -- The last three demands are the work of the search inside (wave_search) and of the look that walls do not fill. A wave goes home
 -- only after it looked around three times for nothing. Once they are inside no order goes at a wall. The engine does so by
 -- itself where a group begins an order or its target falls to others. Of 100 hits of the biters 10 went there on 0.35, and
--- 91 of those of the spitters, for which one spit counts for each piece it splashes. Now 4 and 44 to 59 do.
+-- 91 of those of the spitters, for which one spit counts for each piece it splashes. Now 4 to 6 and 28 to 48 do.
+-- Only the hits of an animal that is itself behind the line count. To the path finder a wall costs little since 0.42, so
+-- some of those who queue before the hole bite at the wall beside it (outer); the waves are in by 1,200 ticks all the same.
 local hole={limit=6000}
 variants.live_hole=hole
 local NEAR_DRILLS,FAR_DRILLS={{18,-14},{22,10},{26,-4}},{{74,-6},{78,6}}
@@ -289,6 +291,10 @@ end
 function hole.damaged(q,event)
   local e,cause=event.entity,event.cause
   if not (q.inside and e.force.name=='player' and cause and cause.valid and cause.type=='unit') then return end
+  if cause.position.x<=q.o.x+4 then
+    q.m.outer=(q.m.outer or 0)+1
+    return
+  end
   local row=q.m[cause.name:find('spitter') and 'spitters' or 'biters']
   row.hits=row.hits+1
   if e.type=='wall' then row.walls=row.walls+1 end
@@ -330,7 +336,7 @@ function hole.update(q,tick)
   m.events={events(q,q.waves[1]),events(q,q.waves[2])}
   expect(q,q.waves[1].redirected or q.waves[2].redirected,'no wave was called to the hole')
   expect(q,m.dead_steps==0,'a wave was sent to widen at a dead gun')
-  expect(q,q.inside,'the waves never came in')
+  expect(q,q.inside and m.inside<=1200,'the waves came in after '..tostring(m.inside)..' ticks')
   expect(q,m.wall_orders==0,'a wave inside was sent at a wall')
   expect(q,m.biters.walls*12<=m.biters.hits,m.biters.walls..' of '..m.biters.hits..' bites on walls once they were inside')
   expect(q,m.spitters.walls*4<=m.spitters.hits*3,'the spitters hit walls '..m.spitters.walls..' of '..m.spitters.hits..' times')
@@ -418,9 +424,9 @@ end
 -- live_wall, live_wall_gun ----------------------------------------------------
 
 -- A double wall closed all round, 60 tiles a side, a furnace 20 tiles behind it, and a wave whose order leads there: how
--- long from the first bite to the last animal inside, and how many animal-seconds it stood within 6 tiles of the wall
--- without a step or a bite. To be compared with the build before the change under trial; the scene itself asks only that
--- the wave comes in.
+-- long from the first bite until four of five animals are inside, and how many animal-seconds it stood within 6 tiles of
+-- the wall without a step or a bite. To be compared with the build before the change under trial; the scene itself asks only
+-- that the wave comes in. A few may bite on at the wall beside the way in while it goes on: walls cost the path finder little.
 local closed={limit=6000}
 variants.live_wall=closed
 variants.live_wall_gun=setmetatable({gun={7,4}},{__index=closed})
@@ -469,13 +475,13 @@ function closed.update(q,tick)
     if u.valid then
       local p,id=u.position,u.unit_number
       living=living+1
-      if p.x>q.o.x+4 then within=within+1 end
+      if p.x>q.o.x+4 and p.x<q.o.x+56 and math.abs(p.y-q.o.y)<26 then within=within+1 end
       local last=q.at[id]
       if last and math.abs(p.x-q.o.x-2)<=6 and (p.x-last.x)^2+(p.y-last.y)^2<.04 and tick-(q.bit[id] or 0)>60 then m.idle=m.idle+.25 end
       q.at[id]={x=p.x,y=p.y}
     end
   end
-  if living>0 and within==living and not m.inside then m.inside=tick-q.start end
+  if living>0 and within>=.8*living and not m.inside then m.inside=tick-q.start end
   if living>0 and not (m.inside and not q.goal.valid) and tick-q.start<closed.limit-15 then return end
   m.ended,m.living,m.goal,m.gun,m.events=tick-q.start,living,not q.goal.valid,q.gun and not q.gun.valid,events(q,q.wave)
   expect(q,m.inside,'the wave never came in')

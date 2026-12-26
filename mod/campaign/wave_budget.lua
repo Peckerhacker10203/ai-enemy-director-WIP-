@@ -230,9 +230,7 @@ function director.recon_parties(state)
   return parties
 end
 
-local function usable(n)
-  return contacts.is_nest(n) and n.active and not n.surface.peaceful_mode and not n.surface.no_enemies_mode
-end
+local usable=contacts.acts
 
 -- A census reading counts while it is no older than the census lifetime.
 local function current(stamp,tick)
@@ -502,6 +500,11 @@ function director.spend_brood(state,amount,tick,rules)
   if not spend(state,'credits',amount,tick,rules) then return false end
   state.brood_spent=(state.brood_spent or 0)+amount
   return true
+end
+
+-- What was paid for eggs that can never hatch, as their animal went with its mod, is given back.
+function director.refund_brood(state,amount)
+  state.credits,state.brood_spent=state.credits+amount,(state.brood_spent or 0)-amount
 end
 
 -- Scout clutches are paid from recon credits, like the missions that use them.

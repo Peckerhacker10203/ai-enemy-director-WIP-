@@ -1,5 +1,6 @@
 -- Unit recognition is shared with native recruitment, including during a
 -- wave-budget census. It has no dependency on the production or funding code.
+local species=require("compat.species")
 local units={}
 -- The worms a colony builds, each from the evolution at which the base game's expansions may.
 units.fortifications={
@@ -22,99 +23,60 @@ units.nightmare={["behemoth-biter"]="fed-biter-5",["behemoth-spitter"]="fed-spit
 -- The Director's own units carry the fed- prefix. Pure, so the data stage shares it.
 function units.own(name) return name:sub(1,4)=="fed-" end
 
--- An adapted unit is its parent in everything but what it resists (adapted_prototypes).
-function units.is_adapted(name) return name:sub(1,12)=="fed-adapted-" end
-
--- The name of a set of damage types, in whatever order they come. The set of all is called "all".
-function units.set_of(kinds)
-  local list={table.unpack(kinds)}
-  table.sort(list)
-  return table.concat(list,"+")
-end
-
 -- The Director's units come only from the fed-roles mod-data. It is read
 -- once per prototype set: LuaModData.data copies the table on every read, and
--- prototypes never change while a map runs. The sorted list of the adapted units, the scouts,
--- the adapted units of each parent by set of damage types and step, and the names of the sets are
--- built with it. everything: the damage types of the set of all.
-local source,catalog,names,scouts,variants,sets,everything
+-- prototypes never change while a map runs. The scouts are listed with it.
+local source,catalog,scouts
 local function rows()
   if source~=prototypes then
-    local data=prototypes.mod_data["fed-roles"].data
-    source,catalog,names,scouts,variants,sets,everything=prototypes,data.units,{},{},{},{},data.all
+    local entry=prototypes.mod_data and prototypes.mod_data["fed-roles"]
+    source,catalog,scouts=prototypes,entry and entry.data.units or {},{}
     for name,row in pairs(catalog) do
       if row.role=="scout" then scouts[row.tier]=name end
-      if row.parent then
-        names[#names+1]=name
-        local own=variants[row.parent] or {}
-        variants[row.parent],sets[row.against]=own,true
-        own[row.against]=own[row.against] or {}
-        own[row.against][row.step]=name
-      end
     end
-    table.sort(names)
   end
   return catalog
 end
 
--- {role, tier, chassis, slots, price, evolution, nightmare, range} of a unit of the Director, and
--- {parent, against, step} with them for an adapted one, against being its set of damage types; nil for
+-- {role, tier, chassis, slots, price, evolution, nightmare, range} of a unit of the Director; nil for
 -- any other unit or no name.
 function units.row(name)
   return name and units.own(name) and rows()[name] or nil
 end
 
--- The adapted units by name, sorted. Every caller shares the list and only reads it.
-function units.adapted()
-  rows()
-  return names
+-- What the prototype tells of an animal that the catalog does not hold (compat.species); nil for one it holds and for
+-- what the Director does not lead.
+function units.foreign(name) return not rows()[name] and species.of(name) or nil end
+
+local function listed(name) return rows()[name] or species.of(name) end
+
+-- The size of an animal, 1 to 5; nil for a scout and for what the Director does not lead.
+function units.tier(name)
+  local row=listed(name)
+  return row and row.role~="scout" and (row.tier or row.size) or nil
 end
 
--- The unit that an adapted one descends from, else the unit itself.
-function units.parent(name)
-  local row=units.row(name)
-  return row and row.parent or name
-end
-
--- Whether there are units that resist this set of damage types.
-function units.is_set(set)
-  rows()
-  return sets[set]==true
-end
-
--- Whether the set of damage types holds this one.
-function units.holds(set,kind)
-  if set~="all" then return ("+"..set.."+"):find("+"..kind.."+",1,true)~=nil end
-  rows()
-  for _,own in ipairs(everything) do
-    if own==kind then return true end
-  end
-  return false
-end
-
--- The unit of the parent that resists the set of damage types by the given percent, or by the most below
--- it there is; the parent itself without any.
-function units.against(parent,set,percent)
-  rows()
-  local own,best=variants[parent] and variants[parent][set] or {},0
-  for step in pairs(own) do
-    if step<=percent and step>best then best=step end
-  end
-  return own[best] or parent
-end
-
--- The clutch price of a unit the fed-roles catalog lists, in main-bank
--- credits (a scout's in recon credits); nil for any other unit.
+-- The clutch price of an animal in main-bank credits (a scout's in recon credits); nil for what no clutch buys.
 function units.price(name)
-  local row=rows()[name]
+  local row=listed(name)
   return row and row.price
 end
 
--- recon for scouts; otherwise the chassis decides: spitters fight at range, biters in melee.
+-- The slots an animal takes in a wave.
+function units.slots(name)
+  local row=listed(name)
+  return row and row.slots or 1
+end
+
+-- recon for scouts; otherwise the chassis decides: spitters fight at range, biters in melee. An animal of another mod
+-- goes by its attack; nil for what the Director does not lead.
 function units.role(name)
   if vanilla[name] then return vanilla[name] end
   local row=units.row(name)
-  if not row then return end
+  if not row then
+    row=units.foreign(name)
+    return row and row.role
+  end
   if row.role=="scout" then return "recon" end
   return row.chassis=="spitter" and "ranged" or "melee"
 end
@@ -134,10 +96,14 @@ function units.scout_name(evolution,nightmare)
   end
 end
 
+-- How far an animal of the name sees: asked for every hit, and prototypes never change while a map runs.
+local visions={}
 -- A scout scans its full vision. Every other observer scans at most 36 tiles.
 function units.sight(observer)
-  local vision=(observer.prototype and observer.prototype.vision_distance) or 30
-  return units.is_scout(observer.name) and vision or math.min(36,vision)
+  local name=observer.name
+  local vision=visions[name] or observer.prototype and observer.prototype.vision_distance or 30
+  visions[name]=vision
+  return units.is_scout(name) and vision or math.min(36,vision)
 end
 
 -- How far a scout, and nobody else, makes out the turrets of a factory and its important buildings: the
@@ -155,16 +121,6 @@ function units.origin(unit)
   local s=storage and storage.fed_brood
   local record=s and unit.unit_number and s.stock[unit.unit_number]
   return record and record.origin
-end
--- The unit takes the other's place in the stock of its nest.
-function units.stand_in(unit,other)
-  local s=storage.fed_brood
-  local record=s and s.stock[other.unit_number]
-  if not record then return end
-  record.unit=unit
-  s.stock[other.unit_number],s.stock[unit.unit_number]=nil,record
-  local herd=s.herds and s.herds[record.origin]
-  if herd then herd[other.unit_number],herd[unit.unit_number]=nil,record end
 end
 local function standby_duration(unit)
   return 2147480000+unit.unit_number%8191

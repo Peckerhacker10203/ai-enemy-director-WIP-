@@ -24,19 +24,17 @@ end
 -- Scouts serve reconnaissance only: defense and colony jobs never take
 -- them.
 function groups.eligible(unit, nest, defending_against)
-  if not (unit.valid and brood.role(unit.name) and unit.force == nest.force and unit.active)
-    or brood.is_scout(unit.name) then
-    return false
-  end
+  if not (unit.valid and brood.role(unit.name) and unit.active) or brood.is_scout(unit.name) then return false end
   local ai = unit.commandable
-  if not ai or ai.parent_group or not unit.ai_settings.join_attacks then return false end
+  if not ai or ai.parent_group or unit.force_index ~= nest.force_index or not unit.ai_settings.join_attacks then return false end
   -- The engine gives an animal of the stock that came home to a spawner there. While it waits at its nest as it was
   -- told it still is the stock's: else it would hold its place there and never leave again.
   local stocked=brood.origin(unit)
   local waits=stocked~=nil and ai.command~=nil and brood.standby(unit,ai.command)
-  if ai.spawner and ai.spawner ~= nest and not waits then return false end
+  local spawner=ai.spawner
+  if spawner and spawner ~= nest and not waits then return false end
   if groups.pledged(unit.unit_number) then return false end
-  local origin=(waits or not ai.spawner) and stocked
+  local origin=(waits or not spawner) and stocked
   if origin and origin~=nest.unit_number then return false end
   local distraction = ai.distraction_command
   if distraction and (not defending_against or distraction.target ~= defending_against) then
@@ -47,7 +45,7 @@ function groups.eligible(unit, nest, defending_against)
   local cmd = ai.command
   if not cmd then return true end
   if origin and brood.standby(unit,cmd) then return true end
-  if ai.spawner ~= nest or not unit.ai_settings.allow_try_return_to_spawner then return false end
+  if spawner ~= nest or not unit.ai_settings.allow_try_return_to_spawner then return false end
   if cmd.type == defines.command.compound and #cmd.commands == 1 then cmd = cmd.commands[1] end
   -- In 2.1.25 a script-issued wander, even without an explicit duration,
   -- reads back with ticks_to_wait. Native idle patrols omit that field.
@@ -55,20 +53,20 @@ function groups.eligible(unit, nest, defending_against)
 end
 
 -- The free units of the nest. With own only those it hatched itself: what the bank paid for
--- waits there for an attack.
-function groups.free_units(nest, defending_against, scan_limit, own)
+-- waits there for an attack. With small no giant of a mod, which no clutch buys either.
+function groups.free_units(nest, defending_against, scan_limit, own, small)
   local nearby = nest.surface.find_entities_filtered{
     position=nest.position, radius=20, force=nest.force, type="unit", limit=scan_limit or 48
   }
   local free = {}
   for _, unit in ipairs(nearby) do
-    if not (own and brood.origin(unit)) and groups.eligible(unit, nest, defending_against) then free[#free+1] = unit end
+    if not (own and brood.origin(unit)) and not (small and not brood.price(unit.name)) and groups.eligible(unit, nest, defending_against) then free[#free+1] = unit end
   end
   return ordered.units(free)
 end
 
-function groups.capacity(nest,limit,garrison,defending_against,own)
-  return math.max(0,math.min(limit,#groups.free_units(nest,defending_against,nil,own)-garrison))
+function groups.capacity(nest,limit,garrison,defending_against,own,small)
+  return math.max(0,math.min(limit,#groups.free_units(nest,defending_against,nil,own,small)-garrison))
 end
 
 function groups.form(nest, units, limit, assembly_point)
@@ -95,8 +93,8 @@ function groups.form(nest, units, limit, assembly_point)
   return group, first, #assigned
 end
 
-function groups.recruit(nest, limit, garrison, defending_against, own)
-  local free=groups.free_units(nest,defending_against,nil,own)
+function groups.recruit(nest, limit, garrison, defending_against, own, small)
+  local free=groups.free_units(nest,defending_against,nil,own,small)
   return groups.form(nest,free,math.min(limit,#free-garrison))
 end
 

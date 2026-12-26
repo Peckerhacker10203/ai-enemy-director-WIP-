@@ -18,7 +18,7 @@ f.map.peaceful_mode=false
 f.map.get_pollution=function() return 1 end
 table_size=function(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 script.register_on_object_destroyed=function(object) return object.unique_id end
-prototypes.mod_data={['fed-turret-priors']=f.priors,['fed-roles']={data={units={['fed-biter-5']={slots=10},['small-mite']={slots=0.5}}}}}
+prototypes.mod_data={['fed-turret-priors']=f.priors,['fed-roles']={data={units={['fed-biter-5']={slots=10},['fed-mite']={slots=0.5}}}}}
 
 local function dist(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2) end
 -- Water where the case says; the standable search finds land within 8
@@ -284,7 +284,7 @@ do
   book({card(32,900,0)})
   local g=vanilla(5,0,3)
   local u=g.members[2]
-  u.prototype=setmetatable({speed=0},{__index=u.prototype})
+  u.name,u.prototype='medium-biter',setmetatable({speed=0},{__index=u.prototype})
   debug.sethook(function() error('the walk of a group that cannot move is cut without end') end,'',1e7)
   local wave=gathered(g,0)
   debug.sethook()
@@ -360,7 +360,7 @@ do
   for count,split in pairs{[200]=false,[202]=true} do
     reset()
     book({card(34,200,0)})
-    local g=vanilla(5,0,count,'small-mite')
+    local g=vanilla(5,0,count,'fed-mite')
     local wave=gathered(g,0)
     arrive(g,100)
     assert(wave.phase=='dispatched' and table_size(wave_registry.state().records)==(split and 2 or 1),count..' units of half a slot')
@@ -416,6 +416,16 @@ do
   learn(4,92)
   complete(g,1700)
   assert(wave.phase=='dispatched' and wave.dispatch_slots==3,'the wave staged a third time for its target')
+  -- In a fight a group takes no order before that is over: it moves off, and goes at its deadline, in a new one.
+  for _,row in ipairs{{160,'staging'},{3600,'dispatched'},{160,'holding'}} do
+    wave,g=staged()
+    if row[2]=='staging' then learn(2,150) end
+    g.state=defines.group_state.attacking_distraction
+    waves.decide(row[1],rules())
+    assert(wave.phase==row[2] and (wave.group~=g)==(row[2]~='holding') and g.valid==(row[2]=='holding'),
+      'the order of a wave that fights as it holds: '..row[2]..' in '..wave.phase)
+    assert(wave.group==g or wave.group.command.type~=defines.command.stop,row[2]..': its new group has no order')
+  end
   -- What its own members see counts as well, as it arrives there.
   wave,g=staged()
   local front=f.entity('ammo-turret','gun-turret',180,0,f.player)
@@ -477,6 +487,14 @@ do
   arrive(g,300)
   arrive(lg,400)
   assert(late.phase=='merged' and wave.slots==5 and wave.phase=='holding','the two did not merge at the new point')
+  -- One that fights on its way takes its new walk in a new group.
+  wave,g=staged()
+  lg=vanilla(5,0,2)
+  late=gathered(lg,150)
+  lg.state=defines.group_state.attacking_distraction
+  learn(2,150)
+  waves.decide(160,rules())
+  assert(late.group~=lg and not lg.valid and late.group.command.destination.x==121,'a wave that fights on its way does not hear of the new point')
   -- One on its way to another point keeps it.
   local from={x=160,y=0}
   wave,g=staged()
@@ -505,7 +523,8 @@ do
       g=complete(g,tick,'fail')
       tick=tick+60
       if i<3 then
-        complete(g,tick)
+        -- Before the guns the first try comes at once.
+        if g.command.type==defines.command.stop then complete(g,tick) end
         assert(g.command.type~=defines.command.stop,'the failed order was not given again')
         tick=tick+60
       end
@@ -963,7 +982,7 @@ print('PASS a march that comes to nothing sends the next one elsewhere')
 do
   reset()
   book({})
-  local g=vanilla(5,0,1,'small-mite')
+  local g=vanilla(5,0,1,'fed-mite')
   local wave=gathered(g,0)
   notes.of(wave).cards={card(40,70,0,5)}
   wave_registry.state().marked[wave.id]=true
@@ -984,7 +1003,7 @@ do
   reset()
   book({})
   local before=outcomes()
-  local g=vanilla(5,0,1,'small-mite')
+  local g=vanilla(5,0,1,'fed-mite')
   local wave=gathered(g,0)
   wave_registry.state().marked[wave.id]=true
   waves.poll(15,{})

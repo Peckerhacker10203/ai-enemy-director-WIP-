@@ -45,6 +45,10 @@ local HOLD_TICKS,RESTAGES=wave_dispatch.hold_ticks,wave_dispatch.restages
 local STAYING,COMING,MERGE_NEAR=wave_meeting.staying,wave_meeting.coming,wave_meeting.merge_near
 local HOLDING={holding=true}
 
+local pull_out
+-- The service of the groups: pull_out(wave, command) gives an order to a wave that may be in a fight.
+function wave_dispatch.bind(given) pull_out=given.pull_out end
+
 -- The end of a hold that counts from the tick: one window.
 function wave_dispatch.hold_deadline(rules,from) return from+HOLD_TICKS[rules.difficulty] end
 
@@ -81,8 +85,8 @@ end
 -- The wave leaves with what it has on its current steps and counts as
 -- dispatched: a wave too large for one group splits (wave_orders), the second
 -- group 60 ticks behind on the same steps and the same breach. The base's next cycle
--- starts under the rules.
-local function launch(wave,tick,rules)
+-- starts under the rules. One that leaves from where it met a line (here) stands before it, not at its staging point.
+local function launch(wave,tick,rules,here)
   wave_steps.log_sent(wave,tick)
   wave_meeting.sets_out(wave,tick)
   local w=wave.corridor and wave.corridor.weak_point
@@ -96,12 +100,12 @@ local function launch(wave,tick,rules)
   if second then
     wave_registry.recount(wave)
     wave_dispatch.share(wave,second)
-    wave_steps.leave(second,tick)
+    wave_steps.leave(second,tick,here)
   end
   wave.dispatch_slots=wave.slots
   if wave.way then wave.way.slots=wave.slots end
   cycle.on_dispatch(storage.fed_combat,wave,tick,rules)
-  wave_steps.leave(wave,tick)
+  wave_steps.leave(wave,tick,here)
 end
 
 -- The wave goes at its target's goal with what it has: an attack_area there.
@@ -247,8 +251,8 @@ end
 -- A holding wave goes with its next step: a wave the operation model turned or
 -- whose card left its base's book turns first (cycle.retarget; checked is true when
 -- the caller just did that), a wave that waited to merge takes the default plan of a
--- wave that goes, then it leaves.
-function wave_dispatch.go(wave,tick,rules,checked)
+-- wave that goes, then it leaves (here as for launch).
+function wave_dispatch.go(wave,tick,rules,checked,here)
   if not checked and not on_target(wave,tick) then return end
   if wave.merging then
     local steps=orders.plan_default(storage.fed_combat,wave,tick,true)
@@ -257,7 +261,14 @@ function wave_dispatch.go(wave,tick,rules,checked)
   end
   wave.phase='dispatched'
   wave.step=wave.step+1
-  launch(wave,tick,rules)
+  launch(wave,tick,rules,here)
+end
+
+-- The wave has a fair chance on the best way to the target, by what its base knows.
+local function fair(wave,target,tick)
+  wave.target=target
+  local corridor=target.last~='unreachable' and order.corridors(storage.fed_combat,wave,tick)[1]
+  return corridor and corridor.estimate.band~='low'
 end
 
 -- A few animals do not go at a line that kills them. The first of the base's candidates, at most three, on
@@ -268,11 +279,32 @@ local function takes(wave,tick)
   local s=storage.fed_combat
   local list=targets.weighed(s,wave,tick)
   if not list[1] then return not order.seen(s,wave)[1] and {kind='trail'} or nil end
+  if wave.weighed.tried then return list[wave.weighed.fair] end
   for i=1,math.min(STAGING_TARGETS,#list) do
-    wave.target=list[i]
-    local corridor=list[i].last~='unreachable' and order.corridors(s,wave,tick)[1]
-    if corridor and corridor.estimate.band~='low' then return list[i] end
+    if fair(wave,list[i],tick) then return list[i] end
   end
+end
+
+-- The wave is that small, and nothing keeps it from waiting for company.
+local function picks(wave,tick,rules)
+  return not (wave.company or wave.blow) and tick<(wave.gathers or tick)+COMPANY[rules.difficulty]
+    and bases.get(storage.fed_combat,wave.base)~=nil
+    and budget.few(wave.slots,rules,game.forces.enemy.get_evolution_factor(game.surfaces.nauvis))
+end
+
+-- With a large factory the ways to those three targets are worked out one in a turn, before the wave starts: weighed.tried
+-- counts them, weighed.fair is the one that they take. Whether none is left to do.
+function wave_dispatch.tried(wave,tick,rules)
+  local weighed=wave.weighed
+  local n=(weighed.tried or 0)+1
+  if weighed.fair or n>math.min(STAGING_TARGETS,#weighed.list) or not picks(wave,tick,rules) then return true end
+  -- The list counts from the last turn at it: else it may grow old before the wave has started.
+  weighed.tried,weighed.tick=n,tick
+  -- It still has no target.
+  local before=wave.target
+  if fair(wave,weighed.list[n],tick) then weighed.fair=n end
+  wave.target=before
+  return false
 end
 
 -- The wave waits on at its base, on the prowl, for the next group or clutch that joins it (wave_home.gathers). Its
@@ -299,9 +331,7 @@ function wave_dispatch.start(wave,tick,rules)
     wave.target=target
     return wave_dispatch.to_breach(wave,breach.join(wave,breach.entry(target.entry),tick),tick,rules)
   end
-  if not (wave.company or wave.blow) and tick<(wave.gathers or tick)+COMPANY[rules.difficulty]
-      and bases.get(storage.fed_combat,wave.base)
-      and budget.few(wave.slots,rules,game.forces.enemy.get_evolution_factor(game.surfaces.nauvis)) then
+  if picks(wave,tick,rules) then
     target=takes(wave,tick)
     if not target then return await_company(wave,tick,rules) end
   end
@@ -334,7 +364,7 @@ function wave_dispatch.restage(wave,tick)
       other.target,other.aim,other.staging,other.restaged=wave.target,nil,point,other.restaged or 0
       send_staging(other,tick)
       other.steps,other.step=orders.walk(other,point,'by_damage'),1
-      wave_steps.advance(other,tick)
+      pull_out(other,function() wave_steps.advance(other,tick) end)
     end
   end
   if not kept then decisions.leave(wave) end
@@ -388,9 +418,11 @@ end
 function wave_dispatch.stay(wave,tick,rules,renew)
   local seen=order.seen(storage.fed_combat,wave)
   if turret_cover.in_reach(seen,wave.staging) or turret_cover.in_reach(seen,wave.group.position) then
-    if (wave.restaged or 0)<RESTAGES and wave_dispatch.restage(wave,tick) then return end
-    decisions.leave(wave)
-    return wave_dispatch.go(wave,tick,rules)
+    return pull_out(wave,function()
+      if (wave.restaged or 0)<RESTAGES and wave_dispatch.restage(wave,tick) then return end
+      decisions.leave(wave)
+      wave_dispatch.go(wave,tick,rules)
+    end)
   end
   if not renew then return end
   strolls(wave)
@@ -425,16 +457,32 @@ function wave_dispatch.strike(wave,tick,rules)
   wave.clutch,wave.arrival,wave.way=nil,nil,nil
   wave.aim=wave.target
   orders.hold(wave,orders.plan_here(storage.fed_combat,wave,tick))
-  wave_dispatch.go(wave,tick,rules,true)
+  wave_dispatch.go(wave,tick,rules,true,true)
 end
 
 -- Arrived at the staging point. A wave of the base holding there for the same
 -- sector, or a called clutch and a wave it serves whatever their sectors, merges
 -- with it. The wave that stays takes the staging decision, which replaces any hold it
 -- had. With a large factory many arrive in one tick, and each works out its plan: one of them has its turn, and the
--- others stop for a tick more.
+-- others stop for a tick more. So does that one between the parts of its plan: the corridors to its target, the other
+-- targets of its base where those promise little, and the decision.
+local function worked_out(wave,tick)
+  local plan=strike_plan.of(wave)
+  if not work.crowded() or wave.clutch or plan and plan.option or not (wave.target and wave.target.goal) or not bases.get(storage.fed_combat,wave.base)
+      or wave_meeting.fellow(wave,HOLDING,MERGE_NEAR) then return true end
+  if not order.planned(storage.fed_combat,wave,tick) then
+    order.corridors(storage.fed_combat,wave,tick)
+    return false
+  end
+  if order.hopeless(wave) and not (wave.blow and wave.blow.shared) and not targets.kept(wave,tick) then
+    targets.weigh(storage.fed_combat,wave,tick)
+    return false
+  end
+  return true
+end
+
 function wave_dispatch.arrive(wave,tick)
-  if not work.claim(tick) then
+  if not (work.claim(tick) and worked_out(wave,tick)) then
     wave.steps,wave.step={{type='stop',ticks=1,distraction='by_damage'}},1
     return wave_steps.advance(wave,tick)
   end

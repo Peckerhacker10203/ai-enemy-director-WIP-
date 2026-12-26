@@ -414,7 +414,7 @@ end
 
 -- The same in up to three turns, each with one list and at most one question that brings news, for a wave or for a clutch
 -- that is about to leave (party={base=, slots=}). party.weighed holds the last list and party.asks the questions that are
--- done. Whether it is the one to go by.
+-- done: nil once that list is the one to go by.
 function targets.inquire(s,party,tick)
   local radius,asks=budget.rules(map_rules.get()).relay_radius,party.asks or 0
   if asks==0 then intel.hear_shelling(s,party.base,radius,tick) end
@@ -423,7 +423,6 @@ function targets.inquire(s,party,tick)
   if asks<1 and warned(s,party.base,tick,radius,list) then party.asks=1
   elseif asks<2 and opened(s,party.base,tick,radius,list) then party.asks=2
   else party.asks=nil end
-  return not party.asks
 end
 
 -- The list the wave or party keeps, if one decision may still go by it: from this tick, with a large factory from the last

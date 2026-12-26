@@ -98,11 +98,18 @@ local function too_small(wave,tick,rules)
     and tick<wave.gathers+GATHER_WINDOWS[rules.difficulty]*HOLD_TICKS[rules.difficulty]
 end
 
+-- By day the waves leave one by one: with a large factory one in a second, over which their decisions are spread
+-- (waves.decide), else one in a tick.
+local function has_left(tick)
+  local left=wave_registry.state().left
+  return left==tick or left~=nil and work.crowded() and math.floor(left/60)==math.floor(tick/60)
+end
+
 -- The wave waits on at its base: it is too small, or it waits for the dark or then for its turn to leave, and no hole
 -- in reach is open.
 function wave_home.gathers(wave,tick,rules)
   local s=storage.fed_combat
-  local turn=not wave.by_day or wave_registry.state().left~=tick
+  local turn=not (wave.by_day and has_left(tick))
   return bases.get(s,wave.base)~=nil and (rules.by_day or not turn or too_small(wave,tick,rules) or awaits_dark(s,wave,tick,rules))
     and not breach.open_near(s,wave.base,wave.group.position,tick,rules)
 end
@@ -139,12 +146,15 @@ function wave_home.balks(wave,tick)
   wave_steps.advance(wave,tick)
 end
 
--- With a large factory one wave works out where it goes in a slot, in a few of them (targets.inquire), and the others wait
--- on. For an open hole it does not have to choose.
+-- With a large factory one wave works out where it goes in a tick, in a few turns (targets.inquire, wave_dispatch.tried),
+-- and starts in the next one. The others wait on. For an open hole it does not have to choose.
 local function has_chosen(wave,tick,rules)
   local s=storage.fed_combat
-  return work.claim(tick) and (not work.crowded() or breach.open_near(s,wave.base,wave.group.position,tick,rules)~=nil
-    or targets.inquire(s,wave,tick))
+  if not work.claim(tick) then return false end
+  if not work.crowded() or breach.open_near(s,wave.base,wave.group.position,tick,rules) then return true end
+  if targets.kept(wave,tick) and not wave.asks then return wave_dispatch.tried(wave,tick,rules) end
+  targets.inquire(s,wave,tick)
+  return false
 end
 
 -- Mass: the wave joins with another that waits at its base. What stays goes, or waits

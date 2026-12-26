@@ -281,6 +281,13 @@ do
 end
 print("PASS a hatchling stands on what its own kind walks on")
 
+-- The first post lies clear of the edge of a nest: 7 tiles off at those of the game, farther at a larger one of a mod.
+for _,row in ipairs{{3.11,7,8},{3.5,7,8},{8.7,12.2,13},{17,17.5,18.1}} do
+  local p=require("campaign.nest_posts").find(nest(0,2,1,row[1]),"big-biter",{},{})
+  local off=distance(p,{x=0,y=0})
+  assert(off>=row[2] and off<=row[3],"the first post of a nest of "..row[1].." tiles lies "..off.." off")
+end
+
 -- Who hatched for an attack waits at a post of its own (nest_posts): 4 tiles from every other of its base, 7 to 20 from
 -- its nest, on ground that joins it and in no reach its base knows. A scout stays where it hatched.
 do

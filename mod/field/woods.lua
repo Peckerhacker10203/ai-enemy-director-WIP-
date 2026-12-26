@@ -3,13 +3,12 @@
 -- Units do not fell a wood, they squeeze through between its trees. 30 medium biters come on at 0.65 of
 -- their pace at 0.04 trees a tile, at 0.54 at 0.08, at a quarter at 0.16 to 0.24 and at an eighth at 0.32 (40 tiles of
 -- wood without a way round, 2.1.28, spitters and small biters much the same). So a tile of wood takes as long as
--- 1 + 20 times its trees a tile. The larger ones get stuck for good where the path
--- finder keeps them off the trees (campaign.native_economy).
+-- 1 + 20 times its trees a tile.
 --
 -- A tree or a rock counts where it stands in the way. Mods have trees that units walk through, and
 -- helpers of the type of a rock on a layer of their own, which nobody sees.
 local walker=require('field.walker')
-local woods={thick=.1,toll=20}
+local woods={toll=20}
 
 local KINDS,TOLL={'tree','simple-entity'},woods.toll
 -- The walk is looked at in stretches of 32 tiles, each in a box with at least 8 tiles on both sides.
@@ -40,13 +39,6 @@ local function each(points,visit)
       visit(length/n,count/((right-left)*(bottom-top)))
     end
   end
-end
-
--- The trees and rocks for each tile on the thickest stretch of the walk.
-function woods.on_walk(points)
-  local thickest=0
-  each(points,function(_,trees) thickest=math.max(thickest,trees) end)
-  return thickest
 end
 
 -- The length of the walk in open tiles: what a group could walk on open ground in the same time.

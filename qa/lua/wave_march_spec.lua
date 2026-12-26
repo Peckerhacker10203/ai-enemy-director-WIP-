@@ -100,7 +100,7 @@ end
 -- A member of the group is hit by the building or by somebody.
 local function shoot(wave,cause,tick,group)
   local u=(group or wave.group).members[1]
-  notes.hit{entity=u,cause=cause,tick=tick,original_damage_amount=5,final_damage_amount=5,damage_type={name='physical'}}
+  notes.hit({entity=u,cause=cause,tick=tick,original_damage_amount=5,final_damage_amount=5,damage_type={name='physical'}},group or wave.group)
 end
 local function lose(wave,n,tick)
   for _=1,n do
@@ -262,6 +262,12 @@ do
   wave.steps={{type='compound',commands={{type='go_to',destination={x=9,y=-38}},{type='attack_area'}}}}
   assert(orders.leaves(s,wave,24),'nor does the walk of a compound order')
   assert(not out({9,-70},{9,0}),'a walk through the fire goes on for ever')
+  -- A support group on an attack of its own goes there, not to its front.
+  for _,row in ipairs{{0,-60,true},{-100,0,false}} do
+    assert(out({9,-70},{9,row[1]})==not row[3])
+    local support={group=wave.group,step={type='attack_area',destination={x=9,y=row[2]}}}
+    assert(orders.leaves(s,wave,24,support)==row[3],'the attack of the support group at '..row[2])
+  end
 
   -- Deep in the fire, with its spitters.
   wave=worn(8,-38,{spitters=10})

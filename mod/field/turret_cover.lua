@@ -47,14 +47,10 @@ end
 
 -- A weak point is covered once a seen turret's reach comes within 8 tiles.
 function turret_cover.covered(defenses,p) return turret_cover.covers(defenses,p,weak_margin) end
--- A point lies on the ground a seen turret fires on (turret_cover.fires_at), the distance worked
--- out in place as above.
+-- A point lies on the ground a seen turret fires on.
 function turret_cover.in_reach(turrets,p)
   for _,turret in ipairs(turrets) do
-    local at,reach=turret.position,turret.reach
-    local dx,dy=at.x-p.x,at.y-p.y
-    local d2=dx*dx+dy*dy
-    if reach>0 and d2<reach*reach-slack and not turret_cover.too_near(turret,d2) and turret_cover.aims(turret,p) then return true end
+    if turret_cover.fires_at(turret,p) then return true end
   end
   return false
 end
@@ -75,10 +71,12 @@ local full_circle=40
 function turret_cover.scout_arc(sighting) return sighting.reach>full_circle and sighting.arc or nil end
 -- How far the turret reaches toward the point, not farther beside its arc than the margin; 0 where it does not aim.
 function turret_cover.reach_toward(turret,p,margin) return turret_cover.aims(turret,p,margin) and turret.reach or 0 end
--- The point lies within the one turret's reach and arc, and not in its dead zone.
+-- The point lies within the one turret's reach and arc, and not in its dead zone. The distance is worked out in place.
 function turret_cover.fires_at(turret,p)
-  local d2=dist2(turret.position,p)
-  return d2<turret_cover.reach2(turret) and not turret_cover.too_near(turret,d2) and turret_cover.aims(turret,p)
+  local at,reach=turret.position,turret.reach
+  local dx,dy=at.x-p.x,at.y-p.y
+  local d2=dx*dx+dy*dy
+  return reach>0 and d2<reach*reach-slack and not turret_cover.too_near(turret,d2) and turret_cover.aims(turret,p)
 end
 -- How far the point lies outside the ground the turret fires on, at least; below zero on it.
 function turret_cover.off(turret,p)

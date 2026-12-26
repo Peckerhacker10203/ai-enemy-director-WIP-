@@ -4,10 +4,13 @@ local compatibility=require('compat.rules')
 local weapons=require('compat.weapons')
 local defences=require('compat.defences')
 local priorities=require('compat.turret_priorities')
+local families=require('compat.enemy_families')
 local technology=require('campaign.brood_technology')
 local adaptation=require('campaign.adaptation')
+local resistance=require('campaign.resistance')
 local resistance_settings=require('campaign.resistance_settings')
 local panel = require("interface.director_panel")
+local resistance_hint=require('interface.resistance_hint')
 local player_notice = require("interface.player_notice")
 local admin_commands = require("interface.admin_commands")
 local budget = require("campaign.wave_budget")
@@ -79,7 +82,7 @@ local function initialize()
   if not storage.fed_generation then storage.fed_generation = 1 end
   technology.invalidate()
   intelligence.migrate(storage.fed_combat)
-  adaptation.migrate()
+  adaptation.migrate(existing)
   -- The bases stand now, so the old brood joins theirs.
   cycle.migrate()
   waves.migrate()
@@ -165,12 +168,16 @@ on_event({defines.events.on_player_promoted, defines.events.on_player_demoted,
 
 on_event(defines.events.on_gui_click, function(event) panel.click(event, mode(map_rules.get())) end)
 on_event(defines.events.on_gui_closed, function(event) panel.closed(event) end)
+on_event(defines.events.on_selected_entity_changed,resistance_hint.selected)
+on_event(defines.events.on_player_left_game,function(event) resistance_hint.forget(event.player_index) end)
 on_event(defines.events.on_player_removed, function(event)
+  resistance_hint.forget(event.player_index)
   player_notice.forget(event.player_index)
   panel.forget(event.player_index)
 end)
 on_event(defines.events.on_gui_checked_state_changed, function(event) panel.checked(event, mode(map_rules.get())) end)
-on_event(defines.events.on_gui_selection_state_changed, function(event) panel.selected(event, mode(map_rules.get())) end)
+on_event(defines.events.on_gui_text_changed, function(event) panel.typed(event) end)
+on_event(defines.events.on_gui_confirmed, function(event) panel.confirmed(event, mode(map_rules.get())) end)
 on_event(defines.events.on_gui_selected_tab_changed, function(event) panel.selected_tab(event, mode(map_rules.get())) end)
 
 local live_settings = {
@@ -235,23 +242,36 @@ local damage_filters={{filter='type',type='unit-spawner'},{filter='type',type='r
   {filter='type',type='wall'},{filter='type',type='gate'},{filter='type',type='unit'},{filter='type',type='inserter'}}
 for _,kind in ipairs(weapons.facilities) do damage_filters[#damage_filters+1]={filter='type',type=kind} end
 for _,kind in ipairs(weapons.other_building_types()) do damage_filters[#damage_filters+1]={filter='type',type=kind} end
+-- A hit that takes nothing is not told of: a line of flame turrets bathes its own walls in fire, dozens of such hits in
+-- each tick, and for every one the game makes five objects that Lua clears away later, thousands of them at once.
+for i=#damage_filters,1,-1 do
+  table.insert(damage_filters,i+1,{filter='final-damage-amount',comparison='>',value=0,mode='and'})
+end
 -- Nothing records a hit on a unit without a group, in no party and no wave, unless another
 -- unit or a worm dealt it. Fire on a crowd raises such a hit for every unit in every tick.
-local function unnoticed(unit,cause)
+local function unnoticed(group,cause)
+  if group then return false end
   local kind=cause and cause.valid and cause.type
-  if kind=="unit" or kind=="turret" then return false end
-  local ai=unit.commandable
-  return not (ai and ai.parent_group)
+  return kind~="unit" and kind~="turret"
 end
+-- The index of Nauvis, the same on every map.
+local NAUVIS=1
 on_event(defines.events.on_entity_damaged, function(event)
+  if not event.entity.valid then return end
+  -- What an adapted animal resists goes off first, so that all that follows sees the damage and the health that are left.
+  resistance.hit(event)
   if event.final_damage_amount<=0 then return end
   local o=map_rules.get()
   if not o or not o.enabled or o.recruitment~="free-units" or game.simulation then return end
   local victim=event.entity
-  if victim.surface.name~="nauvis" or victim.type=="unit" and unnoticed(victim,event.cause) then return end
+  if victim.surface_index~=NAUVIS then return end
+  -- The group of the unit is read once for all who ask for it: this runs for every shot of a battle.
+  local ai=victim.type=="unit" and victim.commandable
+  local group=ai and ai.parent_group
+  if victim.type=="unit" and unnoticed(group,event.cause) then return end
   local s=storage.fed_combat
   if not o.reference then
-    engagements.battle_damage(event)
+    engagements.battle_damage(event,group)
     colonies.on_damage(event)
   end
   if event.entity.type == "unit-spawner" then
@@ -264,8 +284,8 @@ on_event(defines.events.on_entity_damaged, function(event)
   else
     if event.entity.type=='unit' then
       contacts.fired(s,event.cause)
-      missions.wounded(s,event)
-      wave_notes.hit(event)
+      missions.wounded(s,event,group)
+      wave_notes.hit(event,group)
       wave_hunt.shot(event.cause)
     else wave_watch.hit(event) end
     local trip=missions.attacker(s,event.cause)
@@ -296,6 +316,8 @@ end
 -- The walls that a mod built of other parts.
 for _,name in ipairs(defences.fences()) do death_filters[#death_filters+1]={filter="name",name=name} end
 on_event(defines.events.on_entity_died,function(event)
+  -- A mod that heard of the death first may have taken the dying entity away.
+  if not event.entity.valid then return end
   missions.defense_died(storage.fed_combat,event)
   if event.entity.type=="unit-spawner" then
     bases.remove(storage.fed_combat,event.entity.unit_number)
@@ -310,6 +332,7 @@ on_event(defines.events.on_entity_died,function(event)
     if event.entity.type=="unit" then
       engagements.death(event.entity)
       brood.died(event.entity.unit_number)
+      resistance.forget(event.entity.unit_number)
     end
   end
 end,death_filters)
@@ -343,7 +366,8 @@ local FRONT_LOOKS = 32
 
 -- One 15-tick slot: the polls of every slot, and the 60-tick work of its
 -- phase (campaign.work_phases). With a large factory that work follows the polls of the waves after 5 ticks, and the
--- trips after 10, so that no tick bears more than one of them.
+-- trips after 10, so that no tick bears more than one of them, and the ticks between have the turns of single waves and
+-- trips (between).
 local function update(event)
   local part=event.tick%15/5
   local crowded=work.crowded()
@@ -384,7 +408,7 @@ local function update(event)
       work.count('follow_steps',done.follow)
     else waves.call(event.tick,wave_rules) end
   end
-  if commanding and phase==2 and due(1) then waves.decide(event.tick,wave_rules) end
+  if commanding and phase==2 and due(1) then waves.decide(event.tick,wave_rules,crowded and 1 or nil) end
   if phase==0 and due(1) and (rules.model_missions or storage.fed_brood) then
     brood.update(event.tick,rules,planner.scout_nursery(event.tick,rules))
   end
@@ -475,9 +499,26 @@ local function update(event)
   end
   if booked and not options.reference then session.booked(id,count,event.tick) end
 end
+-- With a large factory: what waves and trips have to do in the ticks between the parts of a slot (update).
+local function between(event)
+  local options=map_rules.get()
+  if not options or not options.enabled or options.recruitment~="free-units" or game.simulation then return end
+  local step,decides=work.wave_step(event.tick),work.decide_step(event.tick)
+  if step then work.count('follow_steps',waves.turn(event.tick,step)) end
+  local trips=work.trip_step(event.tick)
+  if options.reference or not (decides or trips) then return end
+  local rules=budget.rules(options)
+  rules.model_missions=true
+  if decides then waves.decide(event.tick,budget.wave_rules(storage.fed_director,rules,event.tick),decides)
+  else missions.update(engagements.state(),event.tick,rules) end
+end
+
 script.on_nth_tick(15, function(event) work.run(update,event) end)
 script.on_nth_tick(5, function(event)
   if event.tick%15>0 and work.crowded() then work.run(update,event) end
+end)
+script.on_nth_tick(1, function(event)
+  if event.tick%5>0 and work.crowded() then work.run(between,event) end
 end)
 
 remote.add_interface("factorio-enemy-director", admin_commands.interface{
@@ -522,6 +563,7 @@ remote.add_interface("factorio-enemy-director", admin_commands.interface{
     if profile then
       result.compatibility={signature=profile.signature,profiles=profile.profiles}
     end
+    result.foreign_enemies=families.foreign()
     result.recent_decisions=storage.fed_recent_decisions
     result.raid_reviews=storage.fed_combat and storage.fed_combat.raid_reviews
     result.recruitment_flow=storage.fed_combat and storage.fed_combat.recruitment_flow

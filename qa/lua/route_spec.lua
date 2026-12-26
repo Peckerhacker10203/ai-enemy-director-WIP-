@@ -279,6 +279,25 @@ do
 end
 print('PASS a kept field cuts each way once and still looks at the ground')
 
+-- A turret that fires north alone leaves the ground behind it free, wherever its arc begins.
+do
+  local flame=gun(300,0,60)
+  flame.arc={{x=0,y=-1},{x=0,y=-1}}
+  local from,to={x=0,y=40},{x=600,y=40}
+  local found=route.find(from,to,{flame},5)
+  assert(text(found.way)=='0,40 > 600,40','behind a turret that looks away: '..text(found.way))
+  local field,covered=route.field(from,{to},{flame},5),0
+  for k in pairs(field.cover) do
+    local row=math.floor((k-1)/field.grid.columns)
+    covered=covered+1
+    assert((field.grid.y+row+.5)*field.grid.cell<=20,'the search shuns a cell behind it')
+  end
+  assert(covered>0,'nothing lies in its fire')
+  flame.arc={{x=0,y=1},{x=0,y=1}}
+  assert(#route.find(from,to,{flame},5).way>2,'the way leads through the fire')
+end
+print('PASS the ground behind a turret is free')
+
 -- The work has a bound: no search looks at more than 48 by 48 cells, however far the goal
 -- and however many turrets.
 do

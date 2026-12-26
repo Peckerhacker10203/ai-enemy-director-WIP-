@@ -69,7 +69,9 @@ do
   assert(not targets.outpost(there,receiver.card,1300),'a guarded building became an outpost on its way')
   assert(#there.defenses==8,'a fallen turret or one far from the building was reported')
   assert(#there.weak_points==0,'a reported turret left the gap it covers open')
-  assert(there.defenses[1]~=book.defenses[1] and there.defenses[8]~=book.defenses[8],'the books share a sighting')
+  local told=there.defenses[1]
+  intel.mark_gone(there,told.id,'destroyed',1300)
+  assert(there.defenses[1].destroyed==1300 and not told.destroyed,'what one base saw fall is gone for the other as well')
 end
 
 -- Of many turrets the 64 nearest the building go along.

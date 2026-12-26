@@ -906,7 +906,7 @@ do
   end
   -- The entity still stands while its death is reported, as in the engine.
   local function fall(e,g,tick)
-    e.surface,e.force,e.prototype=f.map,f.player,e.prototype or {}
+    e.surface,e.force,e.force_index,e.prototype=f.map,f.player,f.player.index,e.prototype or {}
     game.tick=tick
     waves.entity_died{entity=e,cause=g.members[1],tick=tick}
     e.valid=false
@@ -1296,7 +1296,7 @@ do
 
   -- Nor does it raze the buildings of a force that keeps a cease fire by then.
   g,wave=striking({near_card,goal_card})
-  near.force={name='neighbour'}
+  near.force={name='neighbour',index=4}
   local cease=f.enemy.get_cease_fire
   f.enemy.get_cease_fire=function(force) return force==near.force end
   arrive(g,900)
@@ -1976,7 +1976,7 @@ do
   -- and not before it is inside.
   g,wave=behind({goal})
   local function hit(kind,health)
-    wave_watch.hit{cause=g.members[1],entity={valid=true,unit_number=1,type=kind,position={x=200,y=0},prototype={is_building=kind~='character'}},
+    wave_watch.hit{cause=g.members[1],entity={valid=true,unit_number=1,type=kind,name=kind,position={x=200,y=0},prototype={is_building=kind~='character'}},
       final_damage_amount=5,final_health=health,tick=1000}
   end
   move(g,{x=150,y=0})
@@ -2014,7 +2014,7 @@ print('PASS a wave that is inside goes on to the end')
 do
   local D=defines.group_state
   local function hit(g,id,health,tick,kind)
-    wave_watch.hit{cause=g.members[1],entity={valid=true,unit_number=id,type=kind or 'ammo-turret',position={x=200,y=0},prototype={}},final_damage_amount=5,final_health=health,tick=tick}
+    wave_watch.hit{cause=g.members[1],entity={valid=true,unit_number=id,type=kind or 'ammo-turret',name=kind or 'gun-turret',position={x=200,y=0},prototype={}},final_damage_amount=5,final_health=health,tick=tick}
   end
   -- The wave fights on in every slot from one tick to the other, and its members bite; each(tick) comes first.
   local function fights(g,from,to,each)

@@ -1,4 +1,102 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.42.21
+Date: 2026-12-27
+  Major Features:
+    - Mods with enemies of their own are led, too. Armoured Biters, Bob's Enemies, Frost, Explosive
+      and Toxic Biters, Arachnids and Proto-biters were tested with the Director.
+    - Attacks run through. Once a wave has set out, the front no longer stops on its way to
+      wait for its spitters.
+    - Adapted animals keep their plain names. Target lists of turrets and the statistics count a
+      big biter as a big biter, whatever it resists.
+  Features:
+    - Foreign nests found bases, hatch clutches and send scouts. Their animals join the waves, cost
+      credits by their strength and learn resistances. The toughest ones are never bought.
+    - Point the mouse at an adapted animal, and a line above it says what it resists.
+    - The highest resistance can be any percent from 0 to 95. Before, there were seven steps.
+  Optimizations:
+    - Fewer short stutters on large factories: the script makes less garbage, reacts to fewer hits
+      and spreads its long steps over several ticks.
+    - The adapted animals are no prototypes of their own any more. The game starts a little faster
+      and needs about 190 MB less memory, with Space Age about 290 MB.
+  Balancing:
+    - Animals of the game that a mod made stronger cost the colonies more, by their strength. This
+      changes the prices in games with Krastorio 2, for example.
+    - Spitters attack at once when their front does, and no longer follow it step by step.
+  Changes:
+    - The setting Walk round rocks and walls is now Large attacks find their way sooner. The mod no
+      longer makes walls dearer to walk through. The game looks for more ways at a time.
+    - Include enemy variants in selected turret priorities is now Add the Nightmare enemies to
+      selected turret priorities. It adds them where the list names a behemoth.
+  Bugfixes:
+    - With the raised price groups could stand before a closed wall and not attack. The price is
+      gone, and a save gets its own value back.
+    - Lone animals no longer stand for minutes: a scout that finds no safe way home runs for it,
+      and a group stuck between trees steps back.
+    - A wave whose target had fallen could stay there and attack nothing.
+  Gui:
+    - The tab Resistances has number fields. Press Enter to set a number.
+  Info:
+    - Tested with Factorio 2.0.77 and 2.1.28.
+  Compatibility:
+    - More than 70 other mods were tested with the Director, one by one, among them Pyanodon, Bob's
+      mods, Krastorio 2 and Alien Loot Economy. Those that ran are shown as optional.
+    - Bob's Enemies is no longer blocked. Mods with an enemy AI of their own, Big-Monsters and
+      Factorio+ stay blocked.
+    - Saves of 0.41 go on, and adapted animals stay as plain ones. Only those that resist a damage
+      type of another mod vanish on load.
+    - Turret target lists of 0.41 are cleaned up on load, but not those inside blueprints.
+    - With a mod that adds nests, the bases forget the turrets, gaps and line ends they know once,
+      on the first load. The buildings they have seen stay known.
+---------------------------------------------------------------------------------------------------
+Version: 0.42.20
+Date: 2026-12-27
+  Major Features:
+    - Mods with enemies of their own are led, too. Armoured Biters, Bob's Enemies, Frost, Explosive
+      and Toxic Biters, Arachnids and Proto-biters were tested with the Director.
+    - Attacks run through. Once a wave has set out, the front no longer stops on its way to
+      wait for its spitters.
+    - Adapted animals keep their plain names. Target lists of turrets and the statistics count a
+      big biter as a big biter, whatever it resists.
+  Features:
+    - Foreign nests found bases, hatch clutches and send scouts. Their animals join the waves, cost
+      credits by their strength and learn resistances. The toughest ones are never bought.
+    - Point the mouse at an adapted animal, and a line above it says what it resists.
+    - The highest resistance can be any percent from 0 to 95. Before, there were seven steps.
+  Optimizations:
+    - Fewer short stutters on large factories: the script makes less garbage, reacts to fewer hits
+      and spreads its long steps over several ticks.
+    - The adapted animals are no prototypes of their own any more. The game starts a little faster
+      and needs about 190 MB less memory, with Space Age about 290 MB.
+  Balancing:
+    - Animals of the game that a mod made stronger cost the colonies more, by their strength. This
+      changes the prices in games with Krastorio 2, for example.
+    - Spitters attack at once when their front does, and no longer follow it step by step.
+  Changes:
+    - The setting Walk round rocks and walls is now Large attacks find their way sooner. The mod no
+      longer makes walls dearer to walk through. The game looks for more ways at a time.
+    - Include enemy variants in selected turret priorities is now Add the Nightmare enemies to
+      selected turret priorities. It adds them where the list names a behemoth.
+  Bugfixes:
+    - With the raised price groups could stand before a closed wall and not attack. The price is
+      gone, and a save gets its own value back.
+    - Lone animals no longer stand for minutes: a scout that finds no safe way home runs for it,
+      and a group stuck between trees steps back.
+    - A wave whose target had fallen could stay there and attack nothing.
+  Gui:
+    - The tab Resistances has number fields. Press Enter to set a number.
+  Info:
+    - Tested with Factorio 2.0.77 and 2.1.28.
+  Compatibility:
+    - More than 70 other mods were tested with the Director, one by one, among them Pyanodon, Bob's
+      mods, Krastorio 2 and Alien Loot Economy. Those that ran are shown as optional.
+    - Bob's Enemies is no longer blocked. Mods with an enemy AI of their own, Big-Monsters and
+      Factorio+ stay blocked.
+    - Saves of 0.41 go on, and adapted animals stay as plain ones. Only those that resist a damage
+      type of another mod vanish on load.
+    - Turret target lists of 0.41 are cleaned up on load, but not those inside blueprints.
+    - With a mod that adds nests, the bases forget the turrets, gaps and line ends they know once,
+      on the first load. The buildings they have seen stay known.
+---------------------------------------------------------------------------------------------------
 Version: 0.41.21
 Date: 2026-12-26
   Major Features:

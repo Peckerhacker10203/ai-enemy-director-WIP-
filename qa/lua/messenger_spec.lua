@@ -294,9 +294,64 @@ do
   c.strayed={{from=point(150),to=point(0)}}
   local clear=trip_caution.clear
   trip_caution.clear=function() return false end
+  game.tick=1000
   local result=way_home.go_home(w.s,w.op,w.u)
-  trip_caution.clear=clear
   assert(dist(result.position,point(150))<1e-6 and not c.strayed,'a scout without a way keeps the walks it does not take')
+  -- For 600 ticks: then it dashes home. One that came more than 8 tiles away meanwhile has its 600 ticks anew.
+  game.tick=1599
+  assert(dist(way_home.go_home(w.s,w.op,w.u).position,point(150))<1e-6,'a scout dashes before its 600 ticks')
+  w.u.position=point(159)
+  game.tick=1600
+  assert(dist(way_home.go_home(w.s,w.op,w.u).position,point(159))<1e-6,'the time it stood elsewhere counts')
+  game.tick=2200
+  -- The trip was over by then, and its time is made long enough for the way it takes.
+  w.op.deadline=2200
+  result=way_home.go_home(w.s,w.op,w.u)
+  assert(dist(result.position,point(159))>8 and not way_home.guard(w.s,w.op,w.u,false),'a scout without a way stands for good')
+  local length,from=0,w.u.position
+  for _,p in ipairs{result.position,c.dash[1] or point(0),c.dash[2] or point(0),point(0)} do length,from=length+dist(from,p),p end
+  assert(w.op.deadline>=2200+length/.15,'its time ends on the dash: '..w.op.deadline)
+  -- A clear walk leads it back between them: it keeps to its dash.
+  trip_caution.clear=function() return true end
+  c.dash={point(120,40)}
+  assert(dist(way_home.go_home(w.s,w.op,w.u).position,point(120,40))<1e-6,'it leaves its dash')
+  trip_caution.clear=clear
+end
+-- Where the engine leads every walk that it finds astray at once, it does not try them until its time is over.
+do
+  local w=scene({point(100)},'search',{position=point(180),contact_id=77,seen=100})
+  w.launch()
+  w.u.position=point(150)
+  local c,dashed=w.op.field_notes.caution,nil
+  for tick=1000,3000,15 do
+    game.tick=tick
+    local p=way_home.go_home(w.s,w.op,w.u).position
+    if c.dash then dashed=tick break end
+    if dist(p,w.u.position)>1 then
+      w.op.destination=p
+      way_home.stray(w.op,w.u)
+    end
+  end
+  assert(dashed and dashed>=1600 and dashed<2000,'led astray on each walk it dashes at '..tostring(dashed))
+end
+-- A turret it sees only on its dash: it works out the rest of the way anew, and one it knew changes nothing.
+do
+  local w=scene({point(100)},'search',{position=point(180),contact_id=77,seen=100})
+  w.launch()
+  w.u.position=point(150)
+  local notes=w.op.field_notes
+  local c=notes.caution
+  c.dash={}
+  local home=way_home.go_home(w.s,w.op,w.u)
+  assert(notes.stage=='home' and dist(home.position,point(0))<1e-6)
+  c.turrets={}
+  local function see(id,x) trip_caution.sight(notes,{sight=40,{id=id,name='gun-turret',type='ammo-turret',position=point(x),reach=18}},w.nest.position) end
+  see(9001,114)
+  local round=way_home.guard(w.s,w.op,w.u,false)
+  assert(round and notes.stage=='back' and math.abs(round.position.y)>18,'on its dash it runs into a turret that it sees only then')
+  assert(not way_home.guard(w.s,w.op,w.u,false),'it works out its way again and again')
+  see(9001,114)
+  assert(not way_home.guard(w.s,w.op,w.u,false),'a turret it knew turns it from its dash')
 end
 -- A search the engine leads astray on its way there looks from nearer or elsewhere.
 do

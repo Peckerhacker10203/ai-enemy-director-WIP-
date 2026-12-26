@@ -62,7 +62,7 @@ do
     gun=f.building('ammo-turret','far-gun-'..range,90,0,{is_building=true,attack_parameters={range=range}})
     prototypes.entity[gun.name]=gun.prototype
     op.scout.position=f.point(30)
-    missions.wounded(f.s,{entity=op.scout,cause=gun,damage_type={name='physical'},tick=14})
+    missions.wounded(f.s,{entity=op.scout,cause=gun,damage_type={name='physical'},tick=14},op.group)
     equal(op.field_notes.defenses[1] and op.field_notes.defenses[1].id,gun.unit_number,'the gun filed by '..kind)
     equal(op.field_notes.defenses[1].reach,range,'its reach')
     local result=f.step(op,15,false)
@@ -147,7 +147,7 @@ do
   u.position=f.point(22)
   f.reach(op,97)
   equal(#notes.defenses,2,'turrets at the end of a walk')
-  u.name='small-biter'
+  u.name='big-biter'
   equal(units.gun_sight(u),36,'how far an ordinary unit sees a turret')
   assert(far.valid)
 end
@@ -339,7 +339,7 @@ do
     local ids={}
     for _,turret in ipairs(op.field_notes.trail.turrets) do ids[#ids+1]=turret.id==stands.unit_number and 'stands' or turret.id==902 and 'out' or 'gone' end
     table.sort(ids)
-    return table.concat(ids,' '),gone.unconfirmed
+    return table.concat(ids,' '),f.book.defenses[2].unconfirmed
   end
   local ids,unconfirmed=told(100)
   equal(ids,'out stands','turrets a trip starts with')

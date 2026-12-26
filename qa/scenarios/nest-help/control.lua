@@ -136,17 +136,23 @@ function help.update(q,tick)
   q.home=q.home or tick-q.over
   -- All parties ended: the units that live are no party's and in no group, stand at their
   -- nest before long, and none was left with an order to stand. A nest can call those that
-  -- are bound to it again; the engine takes the others for its groups.
+  -- are bound to it again, and the engine binds each to one of the donors, which stand close together; it takes the others
+  -- for its groups. One that a new party took meanwhile, as a scouting
+  -- trip, serves that.
   local lives,free,called=0,0,0
   for _,row in ipairs(q.team) do
     local u=row.unit
-    if u.valid then
-      assert(not recruitment.pledged(u.unit_number),'a unit is pledged to a party that ended')
+    local party=u.valid and recruitment.pledged(u.unit_number)
+    if party then
+      assert(party.started>=q.over and party.group.valid and u.commandable.parent_group==party.group,'a unit is pledged to a party that ended')
+    elseif u.valid then
       local command=u.commandable.command
       assert(not (command and command.type==defines.command.stop),'a helper was left standing')
       lives=lives+1
       if distance(u.position,row.nest.position)<=24 and not u.commandable.parent_group then free=free+1 end
-      if recruitment.eligible(u,row.nest) then called=called+1 end
+      for _,nest in ipairs(q.donors) do
+        if recruitment.eligible(u,nest) then called=called+1 break end
+      end
     end
   end
   if free<lives or 2*called<lives then return end

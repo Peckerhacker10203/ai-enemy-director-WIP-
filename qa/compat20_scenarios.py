@@ -132,10 +132,13 @@ def expansions(variant):
     return OFFICIAL if variant.get('spaceAge') else tuple(variant.get('expansions', ()))
 
 
-def mod_list(folder, *, qa=None, active=True, dlc=(), pin=None):
+# without: a mod in the folder that stays out of the game. One the list does not name would be switched on.
+def mod_list(folder, *, qa=None, active=True, dlc=(), pin=None, without=None):
     names = {'base':True, PRODUCT:active} | {name:name in dlc for name in OFFICIAL}
     if qa:
         names[qa] = active
+    if without:
+        names[without] = False
     entries=[{'name':n, 'enabled':v} for n,v in names.items()]
     if pin:
         next(row for row in entries if row['name']==PRODUCT)['version']=pin
@@ -151,6 +154,7 @@ def stage_scenario_modules(scenario, mod):
             shutil.copyfile(path, target)
 
 
+# other.lua is the script of that mod. The Director then loads after it, so the other mod hears of every event first.
 def stage_scenario_prototypes(scenario, mods, qa_name, series):
     source = scenario / 'data.lua'
     if not source.is_file():
@@ -163,6 +167,12 @@ def stage_scenario_prototypes(scenario, mods, qa_name, series):
         write_json(fixture/'info.json', dict(name=qa_name, version='1.0.0', title='Scenario content',
             author='QA', factorio_version=series, dependencies=['base']))
     shutil.copyfile(source, mods/(qa_name+'_1.0.0')/'data.lua')
+    if (scenario/'other.lua').is_file():
+        shutil.copyfile(scenario/'other.lua', mods/(qa_name+'_1.0.0')/'control.lua')
+        manifest = next(mods.glob(PRODUCT+'_*'))/'info.json'
+        info = json.loads(manifest.read_bytes())
+        info['dependencies'].append('? '+qa_name)
+        write_json(manifest, info)
     return qa_name
 
 
@@ -290,7 +300,10 @@ def run_phases(root, work, retained, package, player_save, case, config, previou
     check_module.write_text('return false\n')
     (mods/'mod-settings.dat').write_bytes(runtime_settings(ENGINE.version, config.get('runtimeGlobalSettings', {}), config.get('startupSettings')))
     dlc = expansions(config)
-    mod_list(mods, qa=qa_name, active=not config.get('createWithoutMod'), dlc=dlc)
+    # The other mod of the scenario joins the game with the last phase.
+    joins = config.get('addsPrototypes')
+    listed = dict(without=qa_name) if joins else dict(qa=qa_name)
+    mod_list(mods, **listed, active=not config.get('createWithoutMod'), dlc=dlc)
     initial = world/'saves'/'initial.zip'
     player_case = case in PLAYER_CASES
     # A migration variant with savedPlayer starts from the save with a player, so that its
@@ -323,9 +336,9 @@ def run_phases(root, work, retained, package, player_save, case, config, previou
             if saved_player:
                 shutil.copyfile(player_save,initial)
             else:
-                mod_list(mods, qa=qa_name, active=not config.get('createWithoutMod'), dlc=dlc)
+                mod_list(mods, **listed, active=not config.get('createWithoutMod'), dlc=dlc)
                 logged([*command,'--create',initial,'--map-gen-seed','104729'], retained/'create-checkpoint.log')
-                mod_list(mods, qa=qa_name, dlc=dlc)
+                mod_list(mods, **listed, dlc=dlc)
             check_module.write_text('return '+json.dumps(phase)+'\n')
             native_server(command, initial, server, retained/('checkpoint-'+phase+'.log'), 'Saving finished', next_save,
                 console_on_start=unpause)
@@ -343,6 +356,8 @@ def run_phases(root, work, retained, package, player_save, case, config, previou
                 mod_list(mods, qa=PRODUCT+'-qa', dlc=dlc)
             if config.get('removesPrototypes') and index+2 == len(phases):
                 remove_scenario_prototypes(mods, dlc)
+            if joins and index+2 == len(phases):
+                mod_list(mods, qa=qa_name, dlc=dlc)
             check_module.write_text('return '+json.dumps(phases[index+1])+'\n')
             initial = next_save
     for exported in (world/'script-output').glob('*.json'):

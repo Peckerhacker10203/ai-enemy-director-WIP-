@@ -13,9 +13,9 @@ LIGHTS = {"working": "#5fd35f", "yellow": "#ffb21c", "blue": "#4f8cff", "not_wor
 DIFFICULTY, EXPLORING, FIRST_ATTACK = "How strong the enemy is", "What it does past your pollution", "0 means no waiting"
 BOXES = {"fed-dynamic-pauses": "A break after it hit you hard", "fed-night-attacks": "Waves set out in the dark",
          "fed-outpost-nests": "It settles where it won an outpost", "fed-factory-growth": "The more land, the more attacks",
-         "fed-experience": "Bases use old reports of their scouts", "fed-native-pathing": "Units go round, not through",
+         "fed-experience": "Bases use old reports of their scouts", "fed-native-pathing": "Less standing around on the way",
          "fed-native-map-pacing": "The game's own attacks come faster"}
-STEPS = "Set each field from 0 to 90%. The green light marks the difficulty in use."
+PERCENTS = "Any number from 0 to 95. The green light marks the difficulty in use."
 
 
 class Tab:
@@ -73,12 +73,10 @@ class Tab:
             self.sheet.image.paste(part, (round(self.left), round(y - 28)), part)
         self.text(self.left + 48, y, words)
 
-    def field(self, box, words, on=True):
-        self.sheet.slice(box, (0, 17), 8)
-        middle = (box[1] + box[3]) / 2
-        self.text(box[0] + 20, middle + 11, words, weight="SemiBold", color=BLACK)
-        x = box[2] - 34
-        self.sheet.polygon([(x - 11, middle - 5), (x + 11, middle - 5), (x, middle + 8)], BLACK)
+    def field(self, box, words):
+        """A field to type a number in."""
+        self.sheet.slice(box, (248, 0), 8)
+        self.text(box[2] - 20, (box[1] + box[3]) / 2 + 11, words, color=BLACK, anchor="rs")
 
 
 def overview(sheet, box):
@@ -161,9 +159,9 @@ def resistances(sheet, box):
         tab.text(tab.left + 40, y + 37, words(f"string-mod-setting.fed-difficulty-{level}"))
         for types in (1, 2, 3):
             x = first + (types - 1) * (wide + gap)
-            tab.field((x, y, x + wide, y + 52), f"{default(f'fed-resistance-{level}-{types}')}%")
+            tab.field((x, y, x + wide, y + 52), str(default(f"fed-resistance-{level}-{types}")))
         y += 60
-    tab.text(tab.left, y + 34, STEPS, color=SAID)
+    tab.text(tab.left, y + 34, PERCENTS, color=SAID)
 
 
 def support(sheet, box):

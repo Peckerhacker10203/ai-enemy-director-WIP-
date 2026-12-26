@@ -324,8 +324,8 @@ do
   deaths.learn(s,near.id,{physical=9},0)
   near.shelled={id=1,tick=tick}
   near.heard={tick=tick,lessons={physical=8}}
-  storage.fed_adaptation={leaving={{tick=tick,wave={members={}}}},queue={{tick=tick,rows={{name='fed-adapted-big-biter-physical-90'}}}},
-    asked={near.id},exchanged={physical={[90]=4}},hatched={}}
+  storage.fed_adaptation={leaving={{tick=tick,wave={members={}}}},asked={near.id},exchanged={physical={[90]=4}},hatched={},
+    marks={[7]={against='physical',step=90}},numbers={7},swept=0}
   assert(remote_calls.calm()==true,'a mod may not ask for calm')
   has(anna.heard[#anna.heard],'fed-admin.mod')
   assert(storage.fed_director.credits==0 and not s.scout_order and not wave_registry.state().wanted,'credits, look or hunt stay')
@@ -335,7 +335,7 @@ do
   assert(deaths.count(s,near.id,'nauvis/6,0',tick)==0 and deaths.count_help(s,near.id,'nauvis/6,0',tick)==0 and not near.shelled,'the dead are remembered')
   local kept=storage.fed_adaptation
   assert(next(deaths.lessons(near.book))==nil and not near.heard,'the base still adapts to what killed it')
-  assert(not (kept.leaving[1] or kept.queue[1] or kept.asked[1]) and kept.exchanged.physical[90]==4,'animals still wait for their exchange')
+  assert(not (kept.leaving[1] or kept.asked[1]) and kept.exchanged.physical[90]==4 and kept.marks[7],'waves still wait for their plan, or an animal lost what it resists')
   storage.fed_adaptation=nil
 end
 print('PASS calm forgets targets, dead, credits and orders')

@@ -94,9 +94,6 @@ for _,neutral in ipairs{'map-default','medium'} do
 end
 assert(not keeps(same,nil,{['fed-native-hatching']={value='hard'}}),'modified birth intervals kept the knowledge')
 assert(keeps(read(),nil,{['calculator-rows']={value=7}}),'a setting of another mod discarded the knowledge')
--- An adapted unit is its parent but for one resistance: which there are says nothing new.
-assert(keeps(same,function(list) list['fed-adapted-small-biter-laser-50']={name='fed-adapted-small-biter-laser-50',type='unit'} end),
-  'an adapted unit discarded the knowledge')
 -- 0.40 held its special units and their setting under units and settings: they went, the knowledge stays.
 local prior=read()
 prior.fighters,prior.hatching,prior.units,prior.settings=nil,nil,'11111111','22222222'

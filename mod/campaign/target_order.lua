@@ -22,8 +22,8 @@
 --   its attack's instant effects and projectiles times the damage modifier.
 --   A spitter of fed-roles (units.role ranged) spits a stream, whose damage
 --   the runtime does not expose: its damage is its damage modifier as acid,
---   as the role table defines it. A unit of another mod counts what its
---   prototype exposes, and nothing more.
+--   as the role table defines it. That of another mod deals what the data stage
+--   read (compat.species), and one whose damage nobody could read counts nothing.
 --   Against a turret each hit counts (damage - decrease) x (1 - percent)
 --   of the turret prototype's resistance to its type, at least 0; a
 --   prototype without one resists nothing.
@@ -132,6 +132,7 @@ local intel=require('field.intelligence')
 local funnel=require('field.funnel')
 local defences=require('compat.defences')
 local fire=require('campaign.turret_fire')
+local resistance=require('campaign.resistance')
 local units=require('campaign.brood_units')
 local roster=require('campaign.wave_roster')
 local staging=require('campaign.wave_staging')
@@ -246,10 +247,12 @@ function order.suppression_set(turrets,corridor,counted)
   return set
 end
 
--- A member's attack: a spitter's damage modifier as acid, else its
--- prototype's.
+-- A member's attack: a spitter's damage modifier as acid, what the data stage read of a shooter of another
+-- mod, else its prototype's.
 local function member_attack(unit)
   if units.role(unit.name)=='ranged' then
+    local foreign=units.foreign(unit.name)
+    if foreign then return foreign.attack end
     local a=unit.prototype.attack_parameters
     return {hits={{amount=a.damage_modifier,type='acid'}},cooldown=a.cooldown}
   end
@@ -302,7 +305,8 @@ local function repair_rate(held,key,tick)
 end
 
 -- What one piece of work reads of the wave once, and no longer than that: its steps hand it on to one another. The seen
--- turrets, those of them it plans by, the current cards of its base, its members by prototype name, and for each
+-- turrets, those of them it plans by, the current cards of its base, its members by prototype name and by what
+-- they resist, and for each
 -- turret name what it deals and takes (gun_of).
 function order.view(s,wave,tick)
   local base=bases.get(s,wave.base)
@@ -315,11 +319,12 @@ function order.view(s,wave,tick)
   end
   local kinds,slots_of={},wave_services().slots_of
   for _,unit in ipairs(view.members) do
-    local name=unit.name
-    local kind=kinds[name]
+    local mark=resistance.of(unit)
+    local key=mark and unit.name..' '..mark.against..' '..mark.step or unit.name
+    local kind=kinds[key]
     if not kind then
-      kind={name=name,attack=member_attack(unit),resistances=unit.prototype.resistances,slots=slots_of(name),units={}}
-      kinds[name]=kind
+      kind={key=key,attack=member_attack(unit),resistances=resistance.against(unit),slots=slots_of(unit.name),units={}}
+      kinds[key]=kind
       view.kinds[#view.kinds+1]=kind
     end
     kind.units[#kind.units+1]={health=unit.health,number=unit.unit_number}
@@ -378,10 +383,10 @@ end
 
 -- The share of the gun's damage that a unit of the kind takes after its resistances.
 local function taken(gun,kind)
-  local share=gun.taken[kind.name]
+  local share=gun.taken[kind.key]
   if not share then
     share=gun.shot.raw>0 and resisted(gun.shot.hits,kind.resistances)/gun.shot.raw or 1
-    gun.taken[kind.name]=share
+    gun.taken[kind.key]=share
   end
   return share
 end
@@ -801,20 +806,37 @@ local function repairs(wave)
   return table.concat(list,',')
 end
 
--- The wave's candidate corridors to its target, killable first by
--- what they cost: worked out again at once for another target or other
--- repair rates in its notes, and for a changed set of seen turrets once 120
--- ticks have passed. Second the view of the wave, if it was read for them.
-function order.corridors(s,wave,tick)
+-- Whether the corridors the wave holds are those to go by, however old they are: not for another target or other
+-- repair rates in its notes, and for a changed set of seen turrets only until 120 ticks have passed.
+function order.planned(s,wave,tick)
   local planned=wave.planned
-  local seen,repair=sightings(s,wave),repairs(wave)
-  if planned and planned.target==wave.target and planned.repair==repair
-      and (planned.seen==seen or tick-planned.tick<REPLAN) then
-    return planned.corridors
-  end
+  return planned~=nil and planned.target==wave.target and planned.repair==repairs(wave)
+    and (tick-planned.tick<REPLAN or planned.seen==sightings(s,wave))
+end
+
+-- The wave's candidate corridors to its target, killable first by
+-- what they cost: those it holds (order.planned), else worked out anew.
+-- Second the view of the wave, if it was read for them.
+function order.corridors(s,wave,tick)
+  if order.planned(s,wave,tick) then return wave.planned.corridors end
   local list,view=plan(s,wave,tick)
-  wave.planned={tick=tick,target=wave.target,seen=seen,repair=repair,corridors=list}
+  wave.planned={tick=tick,target=wave.target,seen=sightings(s,wave),repair=repairs(wave),corridors=list}
   return list,view
+end
+
+-- The best approach and the best corridor through a weak point.
+local function firsts(corridors)
+  local approach,weak
+  for _,c in ipairs(corridors) do
+    if c.kind=='weak' then weak=weak or c else approach=approach or c end
+  end
+  return approach,weak
+end
+
+-- The corridors the wave holds promise it little: its decision will look at the other targets of its base (order.peripheral).
+function order.hopeless(wave)
+  local approach,weak=firsts(wave.planned.corridors)
+  return approach~=nil and approach.estimate.band=='low' and (not weak or weak.estimate.band=='low')
 end
 
 -- Drops the wave's corridors when it counts other turrets now than they
@@ -1026,10 +1048,7 @@ end
 -- time under fire. No corridor leads to the target: no options and no default.
 function order.options(s,wave,tick,leaving,sent)
   local list,view=order.corridors(s,wave,tick)
-  local approach,weak
-  for _,c in ipairs(list) do
-    if c.kind=='weak' then weak=weak or c else approach=approach or c end
-  end
+  local approach,weak=firsts(list)
   if not approach then return {} end
   local options={}
   if #approach.set>0 then

@@ -70,7 +70,10 @@ def run_variant(engine, scratch, evidence, package, directory, variant, previous
         knob = fixture / 'enemy-director-qa-phase.lua'
         knob.write_text('return false\n')
         dlc = expansions(variant)
-        mod_list(mods, qa=qa_name, active=not variant.get('createWithoutMod'), dlc=dlc)
+        # The other mod of the scenario joins the game with the last phase.
+        joins = variant.get('addsPrototypes')
+        listed = dict(without=qa_name) if joins else dict(qa=qa_name)
+        mod_list(mods, **listed, active=not variant.get('createWithoutMod'), dlc=dlc)
         if variant.get('runtimeGlobalSettings') or variant.get('startupSettings'):
             (mods/'mod-settings.dat').write_bytes(runtime_settings(ENGINE.version, variant.get('runtimeGlobalSettings', {}),
                 variant.get('startupSettings')))
@@ -106,6 +109,8 @@ def run_variant(engine, scratch, evidence, package, directory, variant, previous
                     mod_list(mods, qa=PRODUCT + '-qa', dlc=dlc)
                 if variant.get('removesPrototypes') and index + 2 == len(phases):
                     remove_scenario_prototypes(mods, dlc)
+                if joins and index + 2 == len(phases):
+                    mod_list(mods, qa=qa_name, dlc=dlc)
         if (world/'script-output').is_dir():
             shutil.copytree(world/'script-output', logs/'write-data/script-output')
         return dict(case=directory.name, variant=name, phases=results)

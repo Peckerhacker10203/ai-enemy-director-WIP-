@@ -1,17 +1,9 @@
 package.path='mod/?.lua;'..package.path
 storage={}
-local first={valid=true,health=100,unit_number=11,position={x=0,y=0},commandable={set_command=function() end},prototype={speed=.2}}
+local first={valid=true,name='small-biter',health=100,unit_number=11,position={x=0,y=0},commandable={set_command=function() end},prototype={speed=.2}}
 local group={valid=true,unique_id=9,is_script_driven=true,members={first}}
 first.commandable.parent_group=group
--- The path finder hears of each walk before the group gets it (native_economy.walk).
-local native_economy=require('campaign.native_economy')
-local walked
-native_economy.walk=function(party,points) assert(party==group) walked=points end
-group.set_command=function(cmd)
-  assert(walked and walked[1]==group.position and walked[2].x==cmd.destination.x and walked[2].y==cmd.destination.y,'a walk without a look at the woods on it')
-  walked=nil
-  group.command=cmd
-end
+group.set_command=function(cmd) group.command=cmd end
 group.start_moving=function() end
 group.destroy=function() group.valid=false end
 local reports={}

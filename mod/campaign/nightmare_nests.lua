@@ -1,12 +1,11 @@
--- Data stage only. With Nightmare hatching (fed-native-hatching) the normal nests hatch the
+-- Data stage only. With Nightmare hatching (fed-native-hatching) the nests that hatch the behemoths hatch the
 -- Nightmare tier as well: from evolution 0.95 on it takes over a part of what the behemoths
--- of a spawner have. The engine scales a spawner's weights to a total of 1, so keeping each
+-- of a spawner have, unless a mod made them worth more than it is. The engine scales a spawner's weights to a total of 1, so keeping each
 -- spawner's vanilla total at every evolution leaves every other entry its vanilla chance.
 -- The Director's own clutches do the same on the Nightmare difficulty (brood.spawn_mix).
 local units=require("campaign.brood_units")
 local nightmare_nests={}
 
-local SPAWNERS={"biter-spawner","spitter-spawner"}
 -- Between these evolutions tier 5 takes over from tier 4: at PEAK it holds
 -- half of the tier-4 weight, and tier 4 keeps the rest.
 local START,PEAK=0.95,1.0
@@ -59,14 +58,16 @@ local function split(list)
   return four,five
 end
 
--- spawners: data.raw["unit-spawner"]; hatching: the value of fed-native-hatching.
-function nightmare_nests.apply(spawners,hatching)
+-- nests: those the Director leads (compat.enemy_families); hatching: the value of fed-native-hatching; catalog: the
+-- units of the fed-roles mod-data.
+function nightmare_nests.apply(nests,hatching,catalog)
   if hatching~="nightmare" then return end
-  for _,name in ipairs(SPAWNERS) do
-    local spawner,result=spawners[name],{}
-    for _,entry in ipairs(spawner and spawner.result_units or {}) do
+  for _,nest in pairs(nests) do
+    local result={}
+    for _,entry in ipairs(nest.spawner.result_units) do
       local top=units.nightmare[unit_of(entry)]
-      if top then
+      -- One too tough for any wave has no price.
+      if top and (catalog[top].price or 0)>=(catalog[unit_of(entry)].price or math.huge) then
         local four,five=split(points(entry))
         result[#result+1]={unit_of(entry),four}
         result[#result+1]={top,five}
@@ -74,7 +75,7 @@ function nightmare_nests.apply(spawners,hatching)
         result[#result+1]=entry
       end
     end
-    if spawner then spawner.result_units=result end
+    nest.spawner.result_units=result
   end
 end
 return nightmare_nests

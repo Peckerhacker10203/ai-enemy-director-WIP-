@@ -7,10 +7,17 @@ to Wube Software Ltd.
 The game supplies its own assets when this mod runs.
 
 AI Enemy Director needs no other mod. It works on Nauvis with the base game,
-and with Space Age, Quality and Elevated Rails. It is adapted to mods for
-industry, logistics, terrain and weapons: checked with synthetic tests, not
-played together with them. Mods with enemies or enemy AI of their own are
-not supported.
+and with Space Age, Quality and Elevated Rails. Mods with enemies of their own
+are led, too: Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic
+Biters, Arachnids and Proto-biters were tested. More than 70 other mods for
+industry, logistics, weapons and comfort were tested together with it, one by
+one. Mods with an enemy AI of their own stay blocked.
+
+Thanks to the authors of the mods it was tested with, above all of Armoured
+Biters, Bob's Enemies, Frost Biters, Explosive Biters, Toxic Biters,
+Arachnids, Proto-biters, Water Spitters, Alien Loot Economy, Krastorio 2,
+Pyanodons mods, Bob's mods and Rampant Arsenal (Fork). Nothing of theirs is
+copied here. Each of these mods belongs to its authors and keeps its license.
 
 The Windows companion is a separate download. Liquid d1, llama.cpp,
 Microsoft .NET and hardware-specific runtime libraries have their own authors

@@ -12,6 +12,7 @@ local ordered=require("field.ordered")
 local route=require("field.route")
 local recruitment=require("field.recruitment")
 local work=require("campaign.work_phases")
+local strays=require("campaign.wave_strays")
 local brood={role=units.role,origin=units.origin}
 
 local function state(tick)
@@ -68,6 +69,19 @@ local function successor(name)
   return SIZES[tier] and SIZES[tier].."-"..chassis or "fed-"..chassis.."-5"
 end
 
+-- The eggs of animals that went with their mod leave the clutch, and their price goes back to the bank.
+local function drop_unknown(s,job)
+  local names,prices={},{}
+  for i=1,job.remaining do
+    if prototypes.entity[job.units[i]] then names[#names+1],prices[#prices+1]=job.units[i],job.prices[i]
+    else
+      s.spent=s.spent-job.prices[i]
+      budget.refund_brood(storage.fed_director,job.prices[i])
+    end
+  end
+  job.units,job.prices,job.remaining=names,prices,#names
+end
+
 -- Saves from before the scout stock start without scout clutches, saves
 -- from before assaults without assault clutches. A 0.20 brood drops its
 -- research, its unlocked and active branches, its manoeuvre, its project, its
@@ -81,12 +95,14 @@ function brood.migrate()
   if not s then return end
   s.scout_jobs,s.assault_jobs,s.lost=s.scout_jobs or {},s.assault_jobs or {},s.lost or 0
   tidy_cursors(s)
-  for _,job in pairs(s.assault_jobs) do
+  for id,job in pairs(s.assault_jobs) do
     for i,name in ipairs(job.units or {}) do job.units[i]=successor(name) end
     if not job.prices then
       job.prices={}
       for i=1,job.remaining do job.prices[i]=1 end
     end
+    if job.units then drop_unknown(s,job) end
+    if job.remaining==0 then s.assault_jobs[id]=nil end
   end
   for _,job in pairs(s.jobs or {}) do s.failed=s.failed+job.remaining end
   s.jobs,s.active,s.warning=nil,nil,nil
@@ -411,9 +427,9 @@ end
 -- others. Who waits is read anew in each look, so it stays right while waves take clutches
 -- along; it does not outlive the update, as animals hatch and nests fall.
 local function waiting(base_id,clutch,sorted)
-  local list={}
+  local list,enemy={},game.forces.enemy
   for _,record in ipairs(animals_of(base_id,sorted or {})) do
-    if (record.inherited or (clutch and record.clutch)) and record.unit.valid and record.unit.force==game.forces.enemy then
+    if (record.inherited or (clutch and record.clutch)) and record.unit.valid and record.unit.force==enemy then
       list[#list+1]=record
     end
   end
@@ -550,9 +566,9 @@ end
 -- result units is weighted by its spawn points, linearly between points and
 -- held at the end values, so assault strength grows with evolution from
 -- small to behemoth units. Only units with a known role (melee or ranged)
--- are hatched. On the Nightmare difficulty the Nightmare tier takes over a part of the
--- behemoths from evolution 0.95 on, as it does in the nests with Nightmare hatching; on
--- any other difficulty no clutch holds it. A unit costs its fed-roles price in main-bank
+-- and a price are hatched: no flyer and no giant of another mod (compat.species). On the Nightmare difficulty the
+-- Nightmare tier takes over a part of the behemoths from evolution 0.95 on, unless a mod made them worth more than
+-- it is, as it does in the nests with Nightmare hatching; on any other difficulty no clutch holds it. A unit costs its fed-roles price in main-bank
 -- credits and takes the nest's spawn cooldown at the current evolution
 -- (spawn_cooldown.min at 0, .max at 1).
 local function spawn_weight(points,evolution)
@@ -577,9 +593,10 @@ local function spawn_mix(nest)
   for _,d in ipairs(nest.prototype.result_units or {}) do listed[d.unit]=true end
   for _,d in ipairs(nest.prototype.result_units or {}) do
     local row=units.row(d.unit)
-    local w=units.role(d.unit) and (nightmare or not (row and row.nightmare)) and spawn_weight(d.spawn_points,evolution) or 0
+    local price=units.role(d.unit) and units.price(d.unit)
+    local w=price and (nightmare or not (row and row.nightmare)) and spawn_weight(d.spawn_points,evolution) or 0
     local top=nightmare and units.nightmare[d.unit]
-    if top and not listed[top] then
+    if top and price and not listed[top] and (units.price(top) or 0)>=price then
       local moved=nightmare_nests.moved(w,spawn_weight(d.spawn_points,1),evolution)
       add(d.unit,w-moved)
       add(top,moved)
@@ -735,12 +752,13 @@ function brood.hatched_by(id)
 end
 
 -- Starts an assault clutch at the nest: up to count units of the nest's own
--- spawn, with dear all of them the dearest one, no more than the brood room holds
+-- spawn, with dear all of them the dearest one, in no more than the given slots, though always one of them,
+-- no more than the brood room holds
 -- and can hatch by the given tick, and the most of them the main bank pays
 -- at their fed-roles prices, for no more than the given credits when a limit is given. The
 -- bank pays at once; each egg keeps its price.
 -- Returns the clutch size, its due tick, its units and its cost.
-function brood.start_assault(nest,count,tick,rules,id,nursery,by,limit,dear)
+function brood.start_assault(nest,count,tick,rules,id,nursery,by,limit,dear,most_slots)
   local s=state(tick)
   s.assault_jobs=s.assault_jobs or {}
   local director=storage.fed_director
@@ -751,12 +769,12 @@ function brood.start_assault(nest,count,tick,rules,id,nursery,by,limit,dear)
   for n=count,1,-1 do
     local list=split(mix,n)
     if not list then return 0 end
-    local prices,cost={},0
+    local prices,cost,slots={},0,0
     for i,name in ipairs(list) do
       prices[i]=units.price(name)
-      cost=cost+prices[i]
+      cost,slots=cost+prices[i],slots+units.slots(name)
     end
-    if cost<=(limit or cost) and budget.spend_brood(director,cost,tick,rules) then
+    if (n==1 or not most_slots or slots<=most_slots) and cost<=(limit or cost) and budget.spend_brood(director,cost,tick,rules) then
       local due=tick+math.ceil(n*each)
       s.spent=s.spent+cost
       s.assault_jobs[nest.unit_number]={nest=nest,units=list,prices=prices,remaining=n,due=due,expires=due+1800,assault=id}
@@ -878,10 +896,11 @@ local function rehome(s,id,record,tick,looks)
 end
 
 local function prune(s,ids,tick,looks)
+  local enemy,away=game.forces.enemy,strays.waiting()
   for _,id in ipairs(ids) do
     local record=s.stock[id]
     if not record.unit.valid then forget(s,id,record)
-    elseif record.unit.force==game.forces.enemy then
+    elseif record.unit.force==enemy and not away[id] then
       rehome(s,id,record,tick,looks)
       -- A scout without a home left is gone.
       if record.unit.valid then rejoin(id,record,tick,looks) end
@@ -973,7 +992,7 @@ local function fail(s,j)
 end
 
 -- An assault clutch names its units and their prices; what its base learned of the defence
--- decides which of them resist it as they hatch. A scout clutch hatches the scout
+-- decides what they resist as they hatch. A scout clutch hatches the scout
 -- of the current evolution.
 local function hatch(s,jobs,id,tick,rules,looks)
   local j=jobs[id]
@@ -986,16 +1005,16 @@ local function hatch(s,jobs,id,tick,rules,looks)
   if not area then return end
   local scout=not j.units and units.scout_name(j.nest.force.get_evolution_factor(surface),rules.difficulty=="nightmare")
   local base=bases.of(storage.fed_combat,j.nest)
-  local fighters=not scout and adaptation.hatchlings(storage.fed_combat,base,j,tick)
+  local answer=not scout and adaptation.plan(storage.fed_combat,base,nil,tick)
   for _=1,j.remaining do
-    local name=scout or fighters[j.remaining]
+    local name=scout or j.units[j.remaining]
     local pos=hatch_position(s,surface,name,j.nest,area)
     if not pos then break end
     -- Other mods hear of hatched units as of any script-built entity; the
     -- Director's own registration handler ignores units.
     local u=surface.create_entity{name=name,position=pos,force=j.nest.force,raise_built=true}
     if not u or not u.valid then break end
-    if fighters then adaptation.hatched(name) end
+    if answer then adaptation.hatched(u,answer) end
     local record={unit=u,origin=id,home=j.nest,base=base and base.id,clutch=j.assault~=nil or nil}
     s.stock[u.unit_number]=record
     if s.herds then join_herd(s,u.unit_number,record) end

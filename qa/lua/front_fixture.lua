@@ -4,7 +4,7 @@ local rules=dofile((qa_dir or 'qa/lua')..'/engine_rules.lua')
 -- The engine's count of a table.
 function table_size(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 return function()
-  local enemy={get_friend=function() return false end,get_cease_fire=function() return false end,
+  local enemy={index=2,get_friend=function() return false end,get_cease_fire=function() return false end,
     get_evolution_factor=function() return 0 end}
   local function unseen() return false end
   -- A force without research and without radars.
@@ -15,9 +15,10 @@ return function()
     get_tile=function() return {name='grass-1',collides_with=function() return false end} end,
     find_non_colliding_position=function(_,p) return {x=p.x,y=p.y} end}
   -- The vanilla unit group settings (data/base/prototypes/map-settings.lua).
-  game={forces={enemy=enemy,neutral={is_chunk_visible=unseen},player=player},tick=0,surfaces={nauvis=map},connected_players={player},is_multiplayer=function() return false end,
+  game={forces={enemy=enemy,neutral={index=3,is_chunk_visible=unseen},player=player},tick=0,surfaces={nauvis=map},connected_players={player},is_multiplayer=function() return false end,
     map_settings={unit_group={min_group_radius=5,max_group_radius=30,min_group_gathering_time=3600,max_group_gathering_time=36000,
-      max_unit_group_size=200},path_finder={general_entity_collision_penalty=10}}}
+      max_unit_group_size=200},path_finder={max_steps_worked_per_tick=1000,max_work_done_per_tick=8000,
+        max_clients_to_accept_any_new_request=10,max_clients_to_accept_short_new_request=100}}}
   -- What the data stage reads of the base game's gun turret and its first magazine (turret_priors).
   local priors={data={turrets={},kinds={},made={['firearm-magazine']={'firearm-magazine'}},magazines={}}}
   -- A turret that fires the magazine, or one of the damage given.
@@ -27,7 +28,7 @@ return function()
   loads('gun-turret',6)
   prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}},mod_data={['fed-turret-priors']=priors}}
   -- The values Factorio 2.0.77 and 2.1.25 report.
-  defines={compound_command={return_last=2},command={attack=1,go_to_location=2,compound=3,group=4,attack_area=5,wander=6,build_base=7,flee=8,stop=9},
+  defines={compound_command={return_last=2},moving_state={stale=0,moving=1,adaptive=2,stuck=3},command={attack=1,go_to_location=2,compound=3,group=4,attack_area=5,wander=6,build_base=7,flee=8,stop=9},
     distraction={none=0,by_enemy=1,by_anything=3,by_damage=4},entity_status={working=1}}
   storage={fed_generation=1,fed_link={roles={operation='ready',tactic='ready'},session='s',world='w',
     seq=0,pending={},host_port=10}}
@@ -49,6 +50,7 @@ return function()
     -- on 2.1.25 (data/base/prototypes/entity/enemies.lua).
     -- A unit has an attack range; what it deals a spec says.
     if kind=='unit' then u.prototype.attack_parameters={range=1,cooldown=0} end
+    if kind:find('%-turret$') then u.priority_targets={} end
     if kind=='unit-spawner' then u.prototype.spawning_radius,u.prototype.spawning_spacing,u.prototype.radius=2,1,3.11 end
     u.get_health_ratio=function() return u.health/u.max_health end
     u=live('LuaEntity',u)
@@ -82,6 +84,7 @@ return function()
     local forces={}
     for _,force in ipairs(type(q.force)=='table' and not q.force.get_friend and q.force or {q.force}) do forces[force]=true end
     local function inside(p)
+      if not (q.area or q.position) then return true end
       if q.area then return p.x>=q.area[1][1] and p.x<=q.area[2][1] and p.y>=q.area[1][2] and p.y<=q.area[2][2] end
       return (p.x-q.position.x)^2+(p.y-q.position.y)^2<=q.radius^2
     end
