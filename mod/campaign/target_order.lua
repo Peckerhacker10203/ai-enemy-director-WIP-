@@ -132,6 +132,7 @@ local intel=require('field.intelligence')
 local funnel=require('field.funnel')
 local defences=require('compat.defences')
 local fire=require('campaign.turret_fire')
+local resistance=require('campaign.resistance')
 local units=require('campaign.brood_units')
 local roster=require('campaign.wave_roster')
 local staging=require('campaign.wave_staging')
@@ -302,7 +303,8 @@ local function repair_rate(held,key,tick)
 end
 
 -- What one piece of work reads of the wave once, and no longer than that: its steps hand it on to one another. The seen
--- turrets, those of them it plans by, the current cards of its base, its members by prototype name, and for each
+-- turrets, those of them it plans by, the current cards of its base, its members by prototype name and by what
+-- they resist, and for each
 -- turret name what it deals and takes (gun_of).
 function order.view(s,wave,tick)
   local base=bases.get(s,wave.base)
@@ -315,11 +317,12 @@ function order.view(s,wave,tick)
   end
   local kinds,slots_of={},wave_services().slots_of
   for _,unit in ipairs(view.members) do
-    local name=unit.name
-    local kind=kinds[name]
+    local mark=resistance.of(unit)
+    local key=mark and unit.name..' '..mark.against..' '..mark.step or unit.name
+    local kind=kinds[key]
     if not kind then
-      kind={name=name,attack=member_attack(unit),resistances=unit.prototype.resistances,slots=slots_of(name),units={}}
-      kinds[name]=kind
+      kind={key=key,attack=member_attack(unit),resistances=resistance.against(unit),slots=slots_of(unit.name),units={}}
+      kinds[key]=kind
       view.kinds[#view.kinds+1]=kind
     end
     kind.units[#kind.units+1]={health=unit.health,number=unit.unit_number}
@@ -378,10 +381,10 @@ end
 
 -- The share of the gun's damage that a unit of the kind takes after its resistances.
 local function taken(gun,kind)
-  local share=gun.taken[kind.name]
+  local share=gun.taken[kind.key]
   if not share then
     share=gun.shot.raw>0 and resisted(gun.shot.hits,kind.resistances)/gun.shot.raw or 1
-    gun.taken[kind.name]=share
+    gun.taken[kind.key]=share
   end
   return share
 end

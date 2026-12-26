@@ -6,8 +6,6 @@ local resistances_tab={}
 
 -- The names of the difficulties take what the three columns of fields leave of the width.
 local SPACING,FIELD=4,96
-local PERCENTS,PLACE={},{}
-for index,percent in ipairs(resistances.steps) do PERCENTS[index],PLACE[percent]=percent..'%',index end
 
 local function field_name(setting) return setting.difficulty..'_'..setting.types end
 
@@ -27,9 +25,10 @@ function resistances_tab.build(content)
       elements.dot(head,'light')
       head.add{type='label',name='word',caption={'string-mod-setting.fed-difficulty-'..setting.difficulty}}
     end
-    local field=rows.add{type='drop-down',name=field_name(setting),items=PERCENTS,
-      tags={fed_setting=setting.name,fed_values=resistances.steps}}
+    local field=rows.add{type='textfield',name=field_name(setting),numeric=true,allow_decimal=false,allow_negative=false,
+      lose_focus_on_confirm=true,tags={fed_setting=setting.name,fed_least=resistances.least,fed_most=resistances.most}}
     field.style.width=FIELD
+    field.style.horizontal_align='right'
   end
 end
 
@@ -46,9 +45,11 @@ function resistances_tab.update(content,view)
       elements.put(head.word,'enabled',on)
     end
     local field=rows[field_name(setting)]
-    elements.put(field,'selected_index',PLACE[options.resistances[setting.difficulty][setting.types]])
+    local percent=options.resistances[setting.difficulty][setting.types]
+    if field~=view.typing then elements.put(field,'text',tostring(percent)) end
     elements.put(field,'enabled',on and view.admin)
-    elements.put(field,'tooltip',elements.hint(view.admin,{'fed-panel.resistance-default',setting.default}))
+    elements.put(field,'tooltip',elements.hint(view.admin,
+      {'fed-panel.resistance-default',resistances.least,resistances.most,setting.default}))
   end
 end
 

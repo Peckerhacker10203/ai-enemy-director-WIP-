@@ -24,7 +24,7 @@ data={extend=function(_,entries) for _,v in ipairs(entries) do settings.global[v
 dofile('mod/settings.lua')
 local enemy = {index=2,get_friend=function() return false end,get_cease_fire=function() return false end,
   get_evolution_factor=function() return 0 end}
-local surface = {name='nauvis',index=1,count_tiles_filtered=function() return 0 end,count_entities_filtered=function() return 0 end,get_chunks=function() return setmetatable({valid=true},{__call=function() end}) end,get_random_chunk=function() end,peaceful_mode=false,
+local surface = {name='nauvis',index=1,count_tiles_filtered=function() return 0 end,count_entities_filtered=function() return 0 end,get_chunks=function() return setmetatable({valid=true},{__call=function() end}) end,get_random_chunk=function() end,find_entities_filtered=function() return {} end,peaceful_mode=false,
   get_tile=function() return {name='grass-1',collides_with=function() return false end} end,
   is_chunk_generated=function() return true end,find_non_colliding_position=function(_,p) return {x=p.x,y=p.y} end}
 prototypes={entity={['small-biter']={collision_mask={layers={player=true}}},['laserfence-beam']={collision_mask={layers={player=true}}}},
@@ -32,6 +32,7 @@ prototypes={entity={['small-biter']={collision_mask={layers={player=true}}},['la
   item={['gun-turret']={place_result={name='gun-turret'}}},
   get_recipe_filtered=function() return {['gun-turret']={products={{type='item',name='gun-turret'}}}} end}
 prototypes.entity['gun-turret']={type='ammo-turret'}
+dofile('qa/lua/roles_fixture.lua').install(prototypes)
 local player = {index=1,valid=true,admin=true,display_resolution={width=1920,height=1080},display_scale=1,force={index=1,players={},recipes={['gun-turret']={enabled=false}}},gui={screen=gui(nil,{})}}
 local mp = false
 game={tick=0,forces={enemy=enemy,neutral={is_chunk_visible=function() return false end}},surfaces={nauvis=surface},map_settings={unit_group={max_unit_group_size=200},path_finder={max_steps_worked_per_tick=1000,max_work_done_per_tick=8000,
@@ -109,11 +110,10 @@ assert(not player.gui.screen.enemy_director_notice,'acknowledgment left the noti
 -- know the wait, goes on as it was.
 assert(storage.fed_director.unarmed==true,'a new map waits for no turret')
 storage.fed_director.unarmed=nil
--- A mod that changed may have taken the units with it that animals wait to be exchanged for (campaign/adaptation).
-storage.fed_adaptation={leaving={},queue={{tick=0,rows={{name='fed-adapted-big-biter-gone-90'}}}},asked={},exchanged={},hatched={}}
+-- A save of 0.41 has no marks yet (campaign/adaptation).
+storage.fed_adaptation={leaving={},queue={{tick=0,rows={}}},asked={},exchanged={},hatched={}}
 configure()
-assert(not storage.fed_adaptation.queue[1],'an exchange for a unit of a removed mod waits on')
-storage.fed_adaptation=nil
+assert(storage.fed_adaptation.marks and not storage.fed_adaptation.queue,'the state of 0.41 was not taken over')
 handlers.on_player_joined_game{player_index=1}
 assert(not player.gui.screen.enemy_director_notice,'acknowledged notice reappeared after configuration or rejoin')
 assert(storage.fed_director.unarmed==nil,'an old save waits with its next attack')
@@ -131,6 +131,14 @@ assert(guest.gui.screen.enemy_director_notice,'host acknowledged notice for gues
 click(2,guest_notice.actions.read)
 handlers.on_player_joined_game{player_index=2}
 assert(not guest.gui.screen.enemy_director_notice,'acknowledged guest asked again')
+do
+  -- A player who leaves takes the line at the animal under his mouse with him.
+  local line={valid=true}
+  line.destroy=function() line.valid=false end
+  storage.fed_resistance_hints={line}
+  handlers.on_player_left_game{player_index=1}
+  assert(not line.valid and not storage.fed_resistance_hints[1],'the line of a player who left stays')
+end
 handlers.on_player_removed{player_index=2,name=defines.events.on_player_removed}
 handlers.on_player_joined_game{player_index=2}
 assert(guest.gui.screen.enemy_director_notice,'reused player index inherited old acknowledgment')
@@ -183,13 +191,15 @@ toggle.state=false
 handlers.on_gui_checked_state_changed{player_index=1,element=toggle}
 do
   local rows=tab('resistances').rows
-  rows.easy_1.selected_index=1
-  handlers.on_gui_selection_state_changed{player_index=1,element=rows.easy_1}
-  assert(iface.status().resistances.easy[1]==0,'the drop-down set nothing')
+  rows.easy_1.text='40'
+  handlers.on_gui_text_changed{player_index=1,element=rows.easy_1,text='40',tick=game.tick}
+  assert(iface.status().resistances.easy[1]==25,'a number was stored while it is typed')
+  handlers.on_gui_confirmed{player_index=1,element=rows.easy_1,tick=game.tick}
+  assert(iface.status().resistances.easy[1]==40,'the field set nothing')
   -- A change in the game's own menu shows in the open window.
   settings.global['fed-resistance-easy-1'].value=25
   handlers.on_runtime_mod_setting_changed{setting='fed-resistance-easy-1',player_index=1}
-  assert(rows.easy_1.items[rows.easy_1.selected_index]=='25%','the window missed the change in the menu')
+  assert(rows.easy_1.text=='25','the window missed the change in the menu')
 end
 do
   local help=tab('help')
@@ -252,7 +262,9 @@ step(630)
 assert(group and group.command.target==attacker and #group.members==6 and iface.status().credits==credits
   and iface.status().active_fronts==1,'the nest was not defended at once, or the defense was not booked, or it was paid')
 assert(iface.status().operation_count==1 and not latest('observe','operation'),'a model was asked about the attack')
+require('campaign.resistance').mark(units[2],'laser',50)
 handlers.on_entity_died{tick=game.tick,entity=units[2]}
+assert(not storage.fed_adaptation.marks[units[2].unit_number],'the mark of a dead animal stays')
 -- Every player defense that dies reaches the reconnaissance parties.
 do
   local missions=require('field.missions')
@@ -278,6 +290,30 @@ do
   local event={tick=game.tick,entity=units[1],final_damage_amount=1,original_damage_amount=2,final_health=9}
   handlers.on_entity_damaged(event)
   assert(seen==event,'a hit on a unit did not reach the waves')
+  -- An adapted animal gets back what it resists before anybody else hears of the hit, and whatever the rules are now.
+  local resistance=require('campaign.resistance')
+  local u=units[1]
+  local name,health,most=u.name,u.health,u.max_health
+  u.name,u.health,u.max_health='big-biter',100,100
+  resistance.mark(u,'laser',90)
+  local function laser(damage)
+    u.health=math.max(0,u.health-damage)
+    seen=nil
+    handlers.on_entity_damaged{tick=game.tick,entity=u,damage_type={name='laser'},final_damage_amount=damage,original_damage_amount=damage,final_health=u.health}
+  end
+  laser(500)
+  assert(math.abs(seen.final_damage_amount-50)<1e-6 and math.abs(seen.final_health-50)<1e-6 and math.abs(u.health-50)<1e-6,
+    'the waves hear of a deadly hit, or the animal died of it')
+  local map=storage.enemy_director
+  map.enabled=false
+  require('campaign.map_rules').init()
+  laser(100)
+  assert(not seen and math.abs(u.health-40)<1e-6,'an adapted animal is a plain one with the map switched off')
+  map.enabled=true
+  require('campaign.map_rules').init()
+  -- Another mod took the entity away in the same event.
+  handlers.on_entity_damaged{tick=game.tick,entity={valid=false},damage_type={name='laser'},final_damage_amount=1,original_damage_amount=1,final_health=1}
+  u.name,u.health,u.max_health=name,health,most
   wave_notes.hit=hit
 end
 -- A native patrol under turret fire keeps its order, and no model is asked

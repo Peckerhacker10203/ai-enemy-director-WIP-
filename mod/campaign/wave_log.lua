@@ -9,7 +9,7 @@
 --
 -- The log only reads what the wave layer decided; nothing of it decides anything. A corridor
 -- kind or a route field that another module adds shows as it is.
-local units=require('campaign.brood_units')
+local resistance=require('campaign.resistance')
 local log={waves=16,trails=16,candidates=3,corridors=7,way=8,names=8,events=8}
 
 local WAVES,TRAILS,CANDIDATES,CORRIDORS,WAY,NAMES,EVENTS=log.waves,log.trails,log.candidates,log.corridors,log.way,log.names,log.events
@@ -68,25 +68,25 @@ local function counted(names)
   return next(result) and result or nil
 end
 
--- The units of the wave by name, the adapted ones as their parents, as many names as a row holds, and how many units there are.
+-- The units of the wave by name, as many names as a row holds, and how many units there are.
 local function units_of(wave)
   local names,count={},0
   for _,unit in pairs(wave.members) do
     if unit.valid then
-      local name=units.parent(unit.name)
+      local name=unit.name
       names[name],count=(names[name] or 0)+1,count+1
     end
   end
   return counted(names),count
 end
 
--- The adapted units of the wave by what they resist, as "physical 90", "laser+physical 80" or "all 75".
+-- The marked units of the wave by what they resist, as "physical 90", "laser+physical 80" or "all 75".
 local function adapted_of(wave)
   local list
   for _,unit in pairs(wave.members) do
-    local row=unit.valid and units.row(unit.name)
-    if row and row.against then
-      local key=row.against..' '..row.step
+    local mark=unit.valid and resistance.of(unit)
+    if mark then
+      local key=mark.against..' '..mark.step
       list=list or {}
       list[key]=(list[key] or 0)+1
     end
@@ -185,21 +185,10 @@ function log.sent(wave,target,candidates,corridors,option,tick)
   wave.early,wave.weighed=nil,nil
 end
 
--- A member of the wave was exchanged for the unit of the other name. A wave that has not been sent counts
--- as it goes.
-function log.adapted(wave,old,name)
+-- The animals of the wave resist something else now. A wave that has not been sent counts as it goes.
+function log.adapted(wave)
   local row=find(wave.id)
-  if not row then return end
-  local adapted=row.adapted or {}
-  for unit,more in pairs{[old]=-1,[name]=1} do
-    local kind=units.row(unit)
-    if kind and kind.against then
-      local key=kind.against..' '..kind.step
-      local n=(adapted[key] or 0)+more
-      adapted[key]=n>0 and n or nil
-    end
-  end
-  row.adapted=next(adapted) and adapted or nil
+  if row then row.adapted=adapted_of(wave) end
 end
 
 -- The row an attack is filed under: the second half of a split wave counts for the first.

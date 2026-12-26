@@ -59,8 +59,7 @@ local function bite(attack)
 end
 
 -- The units the nests of Nauvis hatch and the Director's own, by name: what they stand, see
--- and walk through, and how they fight. An adapted unit is its parent but for one resistance, and
--- which there are follows from the turrets.
+-- and walk through, and how they fight.
 local function fighters()
   local hatched,rows={},{}
   for name,nest in pairs(prototypes_of{'unit-spawner'}) do
@@ -69,7 +68,7 @@ local function fighters()
     end
   end
   for name,p in pairs(prototypes_of{'unit'}) do
-    if (hatched[name] or units.own(name)) and not units.is_adapted(name) then
+    if hatched[name] or units.own(name) then
       local a,box=p.attack_parameters,p.collision_box
       rows[name]={p.get_max_health(),p.resistances or {},p.speed,p.vision_distance,p.collision_mask.layers,
         {box.right_bottom.x-box.left_top.x,box.right_bottom.y-box.left_top.y},

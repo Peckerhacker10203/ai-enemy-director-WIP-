@@ -96,30 +96,17 @@ local player=human(1,"gun-turret","firearm-magazine")
 game={tick=100,forces={enemy=enemy,player=player,neutral={index=3}},players={{force=player}},surfaces={nauvis=nauvis}}
 settings={global={["fed-difficulty"]={value="hard"},["fed-experience"]={value=true},["fed-adaptation"]={value=true}}}
 storage={}
--- The recognition of a unit, and the lists built with the one read of the catalog.
-equal(units.role("fed-adapted-big-spitter-laser-50"),"ranged","an adapted spitter fights at range")
-equal(units.role("fed-adapted-fed-biter-5-fire-90"),"melee","an adapted biter fights in melee")
+-- The recognition of a unit, and the list built with the one read of the catalog.
+equal(units.role("fed-biter-5"),"melee","the Nightmare biter fights in melee")
 equal(units.role("fed-scout-biter-5"),"recon","scouts serve reconnaissance")
 equal(units.role("fed-siege-spitter"),nil,"a retired unit")
-equal(units.parent("fed-adapted-big-spitter-laser-50"),"big-spitter","the parent of an adapted unit")
-equal(units.parent("big-spitter"),"big-spitter","the parent of a unit that is none")
-equal(units.price("fed-adapted-behemoth-biter-laser-50"),5,"an adapted unit costs what its parent does")
-equal(units.against("big-biter","laser",70),"fed-adapted-big-biter-laser-70","the unit of a step")
-equal(units.against("big-biter",units.set_of{"physical","laser"},90),"fed-adapted-big-biter-laser-and-physical-90","the highest step of a pair")
-equal(units.against("big-biter","all",79),"fed-adapted-big-biter-all-75","the most below the percent")
-equal(units.against("big-biter",nil,0),"big-biter","no set")
-assert(units.is_set("laser+physical") and units.is_set("all") and not units.is_set("physical+laser") and not units.is_set("plasma"),"the sets")
-assert(units.holds("laser+physical","laser") and units.holds("physical","physical") and not units.holds("laser+physical","fire")
-  and not units.holds("qa-laser","laser") and units.holds("all","laser") and not units.holds("all","plasma"),"the types of a set")
-equal(units.against("small-biter","laser",90),"fed-adapted-small-biter-laser-50","the highest step of a small one")
-equal(units.against("behemoth-spitter","plasma",90),"behemoth-spitter","a type nobody resists")
-equal(units.against("wriggler","laser",90),"wriggler","a unit of another mod")
-local list=units.adapted()
-assert(rawequal(units.adapted(),list),"every caller shares one list")
-for i=2,#list do assert(list[i-1]<list[i],"the list is sorted: "..list[i-1].." before "..list[i]) end
+equal(units.price("behemoth-biter"),5,"a price")
+equal(units.tier("small-spitter").." "..units.tier("fed-biter-5"),"1 5","the sizes")
+equal(units.tier("fed-scout-biter-5"),nil,"a scout has no size of a fighter")
+equal(units.tier("wriggler"),nil,"a unit of another mod")
 equal(reads,1,"fed-roles reads in one prototype set")
 prototypes={entity=prototypes.entity,mod_data=prototypes.mod_data}
-assert(not rawequal(units.adapted(),list),"a new prototype set builds a new list")
+equal(units.scout_name(1,true),"fed-scout-biter-5","the scout of a new prototype set")
 equal(reads,2,"fed-roles reads after a new prototype set")
 print("PASS fed-roles is read once per prototype set")
 
@@ -257,7 +244,7 @@ for tier=1,5 do
   assert(not groups.eligible(scout,nest),scout.name.." is never recruited")
   assert(not groups.eligible(scout,nest,{valid=true}),scout.name.." never joins a defense")
 end
-assert(groups.eligible(stocked("fed-adapted-big-biter-laser-50",30),nest),"a waiting adapted biter can join")
+assert(groups.eligible(stocked("fed-biter-5",30),nest),"a waiting Nightmare biter can join")
 assert(not units.is_scout("fed-scout-biter") and not units.is_scout("small-biter"),"the 0.20 name is gone")
 print("PASS scouts take the tier of the evolution and are never recruited")
 

@@ -6,8 +6,10 @@ local defences=require('compat.defences')
 local priorities=require('compat.turret_priorities')
 local technology=require('campaign.brood_technology')
 local adaptation=require('campaign.adaptation')
+local resistance=require('campaign.resistance')
 local resistance_settings=require('campaign.resistance_settings')
 local panel = require("interface.director_panel")
+local resistance_hint=require('interface.resistance_hint')
 local player_notice = require("interface.player_notice")
 local admin_commands = require("interface.admin_commands")
 local budget = require("campaign.wave_budget")
@@ -79,7 +81,7 @@ local function initialize()
   if not storage.fed_generation then storage.fed_generation = 1 end
   technology.invalidate()
   intelligence.migrate(storage.fed_combat)
-  adaptation.migrate()
+  adaptation.migrate(existing)
   -- The bases stand now, so the old brood joins theirs.
   cycle.migrate()
   waves.migrate()
@@ -165,12 +167,16 @@ on_event({defines.events.on_player_promoted, defines.events.on_player_demoted,
 
 on_event(defines.events.on_gui_click, function(event) panel.click(event, mode(map_rules.get())) end)
 on_event(defines.events.on_gui_closed, function(event) panel.closed(event) end)
+on_event(defines.events.on_selected_entity_changed,resistance_hint.selected)
+on_event(defines.events.on_player_left_game,function(event) resistance_hint.forget(event.player_index) end)
 on_event(defines.events.on_player_removed, function(event)
+  resistance_hint.forget(event.player_index)
   player_notice.forget(event.player_index)
   panel.forget(event.player_index)
 end)
 on_event(defines.events.on_gui_checked_state_changed, function(event) panel.checked(event, mode(map_rules.get())) end)
-on_event(defines.events.on_gui_selection_state_changed, function(event) panel.selected(event, mode(map_rules.get())) end)
+on_event(defines.events.on_gui_text_changed, function(event) panel.typed(event) end)
+on_event(defines.events.on_gui_confirmed, function(event) panel.confirmed(event, mode(map_rules.get())) end)
 on_event(defines.events.on_gui_selected_tab_changed, function(event) panel.selected_tab(event, mode(map_rules.get())) end)
 
 local live_settings = {
@@ -244,6 +250,9 @@ local function unnoticed(unit,cause)
   return not (ai and ai.parent_group)
 end
 on_event(defines.events.on_entity_damaged, function(event)
+  if not event.entity.valid then return end
+  -- What an adapted animal resists goes off first, so that all that follows sees the damage and the health that are left.
+  resistance.hit(event)
   if event.final_damage_amount<=0 then return end
   local o=map_rules.get()
   if not o or not o.enabled or o.recruitment~="free-units" or game.simulation then return end
@@ -310,6 +319,7 @@ on_event(defines.events.on_entity_died,function(event)
     if event.entity.type=="unit" then
       engagements.death(event.entity)
       brood.died(event.entity.unit_number)
+      resistance.forget(event.entity.unit_number)
     end
   end
 end,death_filters)

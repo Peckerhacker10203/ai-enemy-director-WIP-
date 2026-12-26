@@ -2,8 +2,8 @@
 -- (one, two, three and more). Shared by the settings stage, the runtime map rules and the window.
 local DEFAULTS={{'easy',{25,25,25}},{'medium',{50,50,25}},{'hard',{80,70,50}},{'nightmare',{90,80,75}}}
 
--- steps: a resistance is fixed in the prototype of an animal, so only these percents exist.
-local settings={steps={0,25,50,70,75,80,90},list={}}
+-- least, most: the percents a player can set.
+local settings={least=0,most=95,list={}}
 for _,row in ipairs(DEFAULTS) do
   local difficulty,percents=row[1],row[2]
   for types,default in ipairs(percents) do
