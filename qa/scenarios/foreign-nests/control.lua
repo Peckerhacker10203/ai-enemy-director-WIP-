@@ -124,10 +124,12 @@ local function learn(q,tick)
   if own and own.id==q.target.unit_number then own.seen=tick else table.insert(base.book.cards,1,card(q.target,base.members[1],tick)) end
 end
 
--- What hatched for the Director, and which foreign animals of it go with a wave.
+-- What hatched for the Director at the foreign nests, and which of it goes with a wave.
 local function count(q)
   for id,record in pairs(storage.fed_brood and storage.fed_brood.stock or {}) do
-    if record.unit.valid and not q.hatched[id] then q.hatched[id]=record.unit.name end
+    if not q.hatched[id] and record.unit.valid and record.home.valid and (record.home.name=='qa-hive' or record.home.name=='qa-spire') then
+      q.hatched[id]=record.unit.name
+    end
   end
   for _,wave in pairs(storage.fed_waves and storage.fed_waves.records or {}) do
     for id,unit in pairs(wave.members) do
