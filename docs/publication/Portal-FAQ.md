@@ -307,7 +307,7 @@ The Director goes by what a building, a turret, a tile, a nest or an animal is a
 
 On Factorio 2.0 we tested Auto Ghost Builder, Chest Auto Sort, Energy Combinator, Inserter Throughput, Logistic Network Channels, Not Enough Parameters and Schall Pickup Tower.
 
-The dependencies page on the mod portal shows the tested mods as **optional**, each for the edition it was tested on. Proto-biters and Water Spitters are not on it. None of them is needed. The game then loads the Director after them, so that it sees their buildings, turrets and animals as they end up. **Krastorio 2** and **Angel's mods** (Refining, Petrochem, Smelting, Bio Processing, Addons Storage) are optional in both editions, as are Bob's mods and Rampant Arsenal. Of Angel's mods we only read the code, and so for Krastorio 2, Bob's mods without Bob's Enemies, and Rampant Arsenal on Factorio 2.0.
+The dependencies page on the mod portal shows the tested mods as **optional**, each for the edition it was tested on. Proto-biters and Water Spitters are not on it, and Armoured Biters only for Factorio 2.0. None of them is needed. The game then loads the Director after them, so that it sees their buildings, turrets and animals as they end up. **Krastorio 2** and **Angel's mods** (Refining, Petrochem, Smelting, Bio Processing, Addons Storage) are optional in both editions, as are Bob's mods and Rampant Arsenal. Of Angel's mods we only read the code, and so for Krastorio 2, Bob's mods without Bob's Enemies, and Rampant Arsenal on Factorio 2.0.
 
 ### How we tested, and what we did not try
 
