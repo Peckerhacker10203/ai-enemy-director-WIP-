@@ -373,6 +373,13 @@ local function departed(way,kind,rows,ground)
   assert(wave.phase=='breach' and (wave.breach.pushed==true)==not gun)
   return wave,g,kind=='push' and {x=x+32,y=0} or {x=x,y=0},gun
 end
+-- Where the first reach or the hole begins within 30 tiles both groups set out together, the support group at its next
+-- look, and a slow one is late by what it needs longer to its range over the length.
+local function together(wave,length)
+  local ranged,range=wave.support.group.members,math.huge
+  for _,u in ipairs(ranged) do range=math.min(range,u.prototype.attack_parameters.range) end
+  return (length-range)/deadlines.pace(ranged)-length/deadlines.pace(wave.group.members)+30
+end
 for _,row in ipairs(SQUADS) do
   for _,run in ipairs{{30,'staged',60},{30,'area',60},{30,'hole',60},{30,18,60},{30,24,60},{60,'area',60},{60,'hole',60},{60,18,60},
       {60,24,60},{120,'area',120},{120,'hole',120},{120,18,120},{120,24,120},{30,'push',150},{120,'push',150}} do
@@ -382,6 +389,9 @@ for _,row in ipairs(SQUADS) do
     local late,entered=approach(g,wave.support.group,10,goal,gun,kind=='push' and 60+way)
     local name=row[1]..', '..way..' tiles, '..kind
     assert(late,name..': the support group never came in range')
+    if way<=30 and (kind=='push' or kind=='hole') or gun and way-gun.reach<=30 then
+      most=math.max(most,together(wave,way+(kind=='push' and 32 or 0)))
+    end
     assert(late<=most,name..': the support group came in range '..late..' ticks after the contact')
     if gun or kind=='push' then
       assert(entered.front and (not entered.support or entered.support>=entered.front),name..': the support group went in first')
@@ -430,10 +440,12 @@ end
 do
   local slow={{'biter',4,8},{'far',4,4}}
   local wave=departed(30,'staged',slow)
-  assert(wave.steps[1].type=='stop' and wave.step==2 and wave.steps[2].head,'the hold before the dispatch is gone')
-  -- To the turret at 190,0: 10 / 0.055 - 30 / 0.15 < 0; to its reach at 172,0:
-  -- 10 / 0.055 - 12 / 0.15 = 101.8.
-  assert(wave.steps[2].ticks==102 and not wave.steps[3].head,'the head start to a reach is '..wave.steps[2].ticks)
+  assert(wave.steps[1].type=='stop' and wave.step==2,'the hold before the dispatch is gone')
+  -- Its reach begins 12 tiles ahead, and nobody waits in sight of it.
+  assert(not wave.steps[2].head,'the front waits within 30 tiles of a reach')
+  -- To the reach 42 tiles ahead: 40 / 0.055 - 42 / 0.15 = 447.3.
+  wave=departed(60,18,slow)
+  assert(wave.steps[1].head and wave.steps[1].ticks==448 and not wave.steps[2].head,'the head start to a reach is '..tostring(wave.steps[1].ticks))
   -- A support group ahead of the front on the way needs less.
   wave=departed(120,'area',slow)
   move(wave.group,520)
@@ -536,12 +548,57 @@ do
   move(g,163)
   chain.follow(wave_registry.state(),wave,800)
   assert(support.command.type==C.attack_area and at(support.command,180),'a faster support group does not attack with the front in the reach')
-  -- Where the first reach begins within 30 tiles of where they leave, and where there is none, it attacks at once.
-  for _,row in ipairs{{30,'hole',{{'biter',1,8},{'spitter',1,4}}},{30,'area',{{'biter',1,8},{'spitter',1,4}}},
-      {47.5,18,{{'slow',1,8},{'spitter',2,4}}}} do
-    local way,kind,rows=row[1],row[2],row[3]
-    support=departed(way,kind,rows).support.group
-    assert(#support.log==1 and support.command.type==C.attack_area and support.command.distraction==D.by_enemy,kind..': the support group does not attack at once')
+  -- Where the first reach or the hole begins within 30 tiles of where they leave, it stays there until the front has gone
+  -- a tile, however late that is, in stops of 15 ticks. The last is a front hardly faster than its spitters.
+  for _,row in ipairs{{30,'hole',{{'biter',1,8},{'spitter',1,4}}},{47.5,18,{{'slow',1,8},{'spitter',2,4}}}} do
+    wave=departed(row[1],row[2],row[3])
+    g,support=wave.group,wave.support.group
+    for tick=25,625,15 do
+      assert(support.command.type==C.stop and support.command.ticks_to_wait==15 and support.command.distraction==D.by_damage,
+        row[2]..': the support group does not wait where it stands')
+      if tick==610 then move(g,60.9) elseif tick==625 then move(g,61.1) end
+      complete(support,tick)
+    end
+    assert(support.command.type==C.attack_area,row[2]..': the support group does not go with its front')
+  end
+  -- So it does while a head start is left that a save of 0.41 brings, and with another reach farther on.
+  seen[1].position.x=90
+  wave,g,support=before_guns{{'biter',1,8},{'spitter',1,4}}
+  table.insert(wave.steps,wave.step,{type='stop',ticks=600,distraction='by_damage',head=true})
+  complete(support,100)
+  assert(support.command.type==C.stop,'the support group goes alone through the first reach to its place before the second')
+  move(g,62)
+  complete(support,115)
+  assert(at(support.command,132),'the support group does not go on to its place before the second reach')
+  seen[1].position.x=150
+  -- Where there is no reach it attacks at once.
+  support=departed(30,'area',{{'biter',1,8},{'spitter',1,4}}).support.group
+  assert(#support.log==1 and support.command.type==C.attack_area and support.command.distraction==D.by_enemy,'the support group does not attack at once')
+  -- A front that fights on its way is not waited for, and nobody is sent past it: neither to the place before the next
+  -- reach nor to where it leaves from.
+  for _,x in ipairs{60,80} do
+    wave,g,support=before_guns{{'biter',1,8},{'spitter',1,4}}
+    move(g,x)
+    g.state=G.attacking_distraction
+    chain.follow(wave_registry.state(),wave,400)
+    assert(support.command.type==C.attack_area and at(support.command,math.max(60,x-11)) and support.command.distraction==D.by_enemy,
+      'the support group leaves a front that fights at '..x)
+  end
+  -- On a walk on which the front is deaf the support group is deaf too: a gun beside the way draws neither off. Once the
+  -- front attacks it gets the order again.
+  wave=departed(60,'area',{{'biter',1,8},{'spitter',1,4}})
+  g,support=wave.group,wave.support.group
+  for _,attack in ipairs{{type='attack_area',destination={x=560,y=0},radius=16,distraction='by_enemy'},
+      {type='attack',target_id=12,name='gun-turret',position={x=560,y=0},surface='nauvis',distraction='by_enemy'}} do
+    turret(12,560,0,true)
+    wave.steps,wave.step,wave.focus={{type='go_to',destination={x=540,y=0},radius=8,distraction='none'},attack},1,nil
+    chain.follow(wave_registry.state(),wave,700)
+    assert(support.command.type==C[attack.type] and support.command.distraction==D.none,'the support group is not deaf on the walk of its front')
+    local before=#support.log
+    wave.step=2
+    chain.follow(wave_registry.state(),wave,820)
+    assert(#support.log==before+1 and support.command.type==C[attack.type] and support.command.distraction==D.by_enemy,
+      'the support group stays deaf while the front attacks')
   end
   -- The running walk stays the same when only the ground it found differs.
   wave,g,support=before_guns{{'biter',1,8},{'spitter',1,4}}
@@ -557,6 +614,8 @@ do
   -- A turret of the plan that fell is none of its targets.
   wave=departed(30,'staged',{{'biter',1,8},{'spitter',1,4}})
   live[10]=nil
+  arrive(wave.group,590)
+  move(wave.group,162)
   chain.follow(wave_registry.state(),wave,600)
   assert(wave.support.group.command.type==C.attack_area and at(wave.support.group.command,200),'a fallen turret ends the way')
 end
@@ -634,7 +693,7 @@ for _,row in ipairs(SQUADS) do
     local late,entered=approach(g,wave.support.group,10,goal,gun)
     local name=row[1]..', '..way..' tiles, blocked before a reach of '..reach
     assert(entered.front and (not entered.support or entered.support>=entered.front),name..': the support group went in first')
-    assert(late and late<=(way==30 and 60 or 120),name..': the support group came in range '..tostring(late)..' ticks after the contact')
+    assert(late and late<=(way==30 and math.max(60,together(wave,way)) or 120),name..': the support group came in range '..tostring(late)..' ticks after the contact')
   end
 end
 print('PASS where the ground before a reach is blocked the support group waits farther back, never inside')
@@ -787,6 +846,12 @@ print('PASS while the front fights the support group attacks the area at that po
 do
   local wave,g,support=marching(true)
   assert(wave.focus and wave.focus.id==10 and g.command.target==live[10])
+  assert(support.command.type==C.stop)
+  -- One that is at its target without a step, as at a wall before it, has set out.
+  g.state=G.attacking_target
+  complete(support,330)
+  g.state=G.moving
+  move(g,162)
   local c=support.command
   assert(g.state==G.moving and c.type==C.attack and c.target==live[10] and c.distraction==D.none,'the support group does not attack the focused turret')
   local before=#support.log
@@ -916,7 +981,7 @@ do
   field(900)
   assert(support.command and support.command.type==C.go_to_location,'a support group without an order was left so')
   -- While the front fights it attacks the area round it. The engine ends such an attack after one round of blows: the
-  -- support group gets it again at once, but one that is over within 15 ticks only after a stop of 15.
+  -- support group gets it again at once, but one that is over within 15 ticks found nothing: it waits 60.
   g.state=G.attacking_target
   chain.follow(wave_registry.state(),wave,960)
   assert(support.command.type==C.attack_area)
@@ -924,12 +989,12 @@ do
   complete(support,975)
   assert(#support.log==before+1 and support.command.type==C.attack_area,'an attack on an area that is over is not given again at once')
   complete(support,989)
-  assert(support.command.type==C.stop and support.command.ticks_to_wait==15 and support.command.distraction==D.by_enemy,
+  assert(support.command.type==C.stop and support.command.ticks_to_wait==60 and support.command.distraction==D.by_enemy,
     'an attack that ends at once comes again and again')
-  complete(support,1004)
-  assert(support.command.type==C.attack_area,'the attack does not go on after the short stop')
+  complete(support,1049)
+  assert(support.command.type==C.attack_area,'the attack does not go on after the stop')
   -- One that failed waits as any other order.
-  complete(support,1040,'fail')
+  complete(support,1080,'fail')
   support=wave.support.group
   assert(support.command.type==C.stop and support.command.ticks_to_wait==60,'a failed attack comes again at once')
   -- The front died this tick and the poll has not seen it yet.
@@ -2265,9 +2330,9 @@ do
     assert((wave.group.command.type==C.attack_area)==(row[3]==3),'its order under fire')
   end
   -- One that was sent before waits only on a march: it has hit nothing yet, and no turret it knows is within 30 tiles beyond
-  -- its reach, here from x=142 on. The first time it waits there as well, but not in the reach.
+  -- its reach, here from x=142 on. The first time it waits also where it has hit something, but not within 30 tiles of a reach on its way.
   for _,row in ipairs{{120,nil,false,true},{141,nil,false,true},{143,nil,false,false},{120,890,false,false},
-      {143,nil,true,true},{120,890,true,true},{176,nil,true,false}} do
+      {141,nil,true,true},{143,nil,true,false},{120,890,true,true},{176,nil,true,false}} do
     local x,struck,first,waits=table.unpack(row,1,4)
     wave,g=sent(true)
     move(g,x)
@@ -2276,6 +2341,20 @@ do
     wave.struck=struck
     chain.depart(wave_registry.state(),wave,900,first)
     assert((wave.steps[1].head==true)==waits,x..(struck and ', it has struck' or '')..(first and ', the first time' or '')..': its head start')
+  end
+
+  -- A wave that leaves from where it met a line, before its staging point, waits only where that is safe. Here a gun
+  -- stands beside it.
+  for _,beside in ipairs{300,30} do
+    reset()
+    book({{id=50,name='assembling-machine-1',kind='assembling-machine',position={x=200,y=0},seen=0,purpose_rank=3}},
+      {turret(10,190,0,true),turret(11,5,beside,true)})
+    wave=gathered(squad(5,0,{{'biter',4,8},{'far',4,4}}),0)
+    local dispatch=require('campaign.wave_dispatch')
+    dispatch.strike(wave,60,dispatch.rules_now(60))
+    local waits=false
+    for _,step in ipairs(wave.steps) do waits=waits or step.head==true end
+    assert(wave.support and waits==(beside==300),'a gun '..beside..' tiles beside: its head start')
   end
 
   -- The support group leaves a fight for the attack on one thing, and for a walk only where it tears at walls.

@@ -81,8 +81,8 @@ end
 -- The wave leaves with what it has on its current steps and counts as
 -- dispatched: a wave too large for one group splits (wave_orders), the second
 -- group 60 ticks behind on the same steps and the same breach. The base's next cycle
--- starts under the rules.
-local function launch(wave,tick,rules)
+-- starts under the rules. One that leaves from where it met a line (here) stands before it, not at its staging point.
+local function launch(wave,tick,rules,here)
   wave_steps.log_sent(wave,tick)
   wave_meeting.sets_out(wave,tick)
   local w=wave.corridor and wave.corridor.weak_point
@@ -96,12 +96,12 @@ local function launch(wave,tick,rules)
   if second then
     wave_registry.recount(wave)
     wave_dispatch.share(wave,second)
-    wave_steps.leave(second,tick)
+    wave_steps.leave(second,tick,here)
   end
   wave.dispatch_slots=wave.slots
   if wave.way then wave.way.slots=wave.slots end
   cycle.on_dispatch(storage.fed_combat,wave,tick,rules)
-  wave_steps.leave(wave,tick)
+  wave_steps.leave(wave,tick,here)
 end
 
 -- The wave goes at its target's goal with what it has: an attack_area there.
@@ -247,8 +247,8 @@ end
 -- A holding wave goes with its next step: a wave the operation model turned or
 -- whose card left its base's book turns first (cycle.retarget; checked is true when
 -- the caller just did that), a wave that waited to merge takes the default plan of a
--- wave that goes, then it leaves.
-function wave_dispatch.go(wave,tick,rules,checked)
+-- wave that goes, then it leaves (here as for launch).
+function wave_dispatch.go(wave,tick,rules,checked,here)
   if not checked and not on_target(wave,tick) then return end
   if wave.merging then
     local steps=orders.plan_default(storage.fed_combat,wave,tick,true)
@@ -257,7 +257,7 @@ function wave_dispatch.go(wave,tick,rules,checked)
   end
   wave.phase='dispatched'
   wave.step=wave.step+1
-  launch(wave,tick,rules)
+  launch(wave,tick,rules,here)
 end
 
 -- A few animals do not go at a line that kills them. The first of the base's candidates, at most three, on
@@ -425,7 +425,7 @@ function wave_dispatch.strike(wave,tick,rules)
   wave.clutch,wave.arrival,wave.way=nil,nil,nil
   wave.aim=wave.target
   orders.hold(wave,orders.plan_here(storage.fed_combat,wave,tick))
-  wave_dispatch.go(wave,tick,rules,true)
+  wave_dispatch.go(wave,tick,rules,true,true)
 end
 
 -- Arrived at the staging point. A wave of the base holding there for the same
