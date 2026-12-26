@@ -1079,8 +1079,13 @@ do
   for tick=1075,1900,15 do
     game.tick=tick
     finished(op,u,here,here)
+    -- A walk that it finds once and that brings it nowhere, to a trail point or round, does not start its time anew.
+    local found=tick==1300 or tick==1360
+    trip_caution.clear=function(...) return found and (select('#',...)==5)==(tick==1300) end
     missions.update(w.s,tick,w.rules)
-    if not near(op.destination,here) then left=tick break end
+    assert(not found or not near(op.destination,here),'the scene needs a walk')
+    trip_caution.clear=function() return false end
+    if not (found or near(op.destination,here)) then left=tick break end
   end
   assert(left and left>=1600 and left<=1630,'a scout without a way stands until '..tostring(left))
   local t=op.field_notes.trail
