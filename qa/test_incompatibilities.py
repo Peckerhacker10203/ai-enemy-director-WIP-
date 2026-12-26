@@ -35,7 +35,7 @@ class IncompatibilityTests(unittest.TestCase):
 
     def test_no_mod_is_named_twice(self):
         self.assertEqual(len(archives.ADAPTED), 20)
-        for series, count in (("2.0", 9), ("2.1", 66)):
+        for series, count in (("2.0", 9), ("2.1", 69)):
             with self.subTest(series):
                 self.assertEqual(len(archives.TESTED[series]), count)
                 named = archives.OFFICIAL[series] + archives.ADAPTED + archives.TESTED[series] + archives.INCOMPATIBLE

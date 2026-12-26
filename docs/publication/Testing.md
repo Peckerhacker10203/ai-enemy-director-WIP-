@@ -195,7 +195,7 @@ Up to 0.41 the Director was checked with a small test mod of our own only. For 0
 
 **What came out.** All mods that we name passed. With Rampant, fixed the Director got no wave out, so it stays blocked. Three more mods did not run on 2.1.28, and did not without the Director either.
 
-**What this does not show.** It was one base, one seed and some minutes for each mod, with a build of 0.42 shortly before the release. The scene filled the bank and named the target. We did not try long games, many mods at once, or multiplayer. We did not measure how hard a game becomes, nor what the mods cost in UPS.
+**What this does not show.** It was one base, one seed and some minutes for each mod, with a build of 0.42 shortly before the release. The scene filled the bank and named the target. @@PACKS_AND_LONG_GAMES@@ We did not measure how hard a game becomes, nor what the mods cost in UPS.
 
 ## 1. Lua specs
 

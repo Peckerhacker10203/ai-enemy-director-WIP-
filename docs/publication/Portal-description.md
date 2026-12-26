@@ -152,7 +152,7 @@ Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rai
 
 [All tested mods, their limits and what we did not try](https://mods.factorio.com/mod/factorio-enemy-director/faq)
 
-Each was played with the Director for a few minutes on a small test base, alone or with the mods it needs. Krastorio 2 was played together with Frost, Explosive and Toxic Biters. Long games, many mods at once and multiplayer were not tried. The dependencies page names most of them as **optional**. None of them is needed.
+Each was played with the Director for a few minutes on a small test base, alone or with the mods it needs. Krastorio 2 was played together with Frost, Explosive and Toxic Biters. @@PACKS_AND_LONG_GAMES@@ The dependencies page names them as **optional**. None of them is needed.
 
 **Blocked:** both editions declare 52 mods incompatible. 51 of them control the enemy, among them **Rampant, fixed**, **Enemy Race Manager** and **Enemy AI Enhancement**: two controllers would give the same group different orders. The last one, **Factorio+**, rebuilds enemies and nests and adds ruins with a force of their own. With one of the 52 active, Factorio turns the Director off and the other mod keeps running.
 

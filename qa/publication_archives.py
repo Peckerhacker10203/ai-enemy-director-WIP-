@@ -39,7 +39,8 @@ TESTED = {
         "original-music-hd-reloaded", "priority-power", "Productivity", "pyalienlife", "pyalternativeenergy",
         "pycoalprocessing", "pyfusionenergy", "pyhightech", "pyindustry", "pymodpack", "pypetroleumhandling", "pyrawores",
         "RateCalculator", "RecipeBook", "show-max-underground-distance", "SimpleBotStart", "StatsGui", "Todo-List",
-        "Toxic_biters", "Toxic_biters_K2_compatibility", "VehicleSnap", "Waterfill_v17", "YARM")}
+        "Toxic_biters", "Toxic_biters_K2_compatibility", "VehicleSnap", "Waterfill_v17", "YARM", "ArmouredBiters",
+        "old_biters_remastered", "water_spitters")}
 # The mods both editions declare incompatible, in manifest order: other enemy AIs, and last one that rebuilds the enemies and
 # the nests of the game and adds ruins with a force of their own. Mods that only add enemies are not on the list.
 INCOMPATIBLE = (
