@@ -301,6 +301,8 @@ do
   for tier,word in ipairs{"Small","Medium","Big","Behemoth","Nightmare"} do same(locale["fed-tier"][tostring(tier)],word,"tier word "..tier) end
   assert(locale["entity-name"]["fed-role-corpse"]:find("__1__"),"corpse name")
   assert(locale["fed-role"].range:find("__1__"),"fed-role.range")
+  -- "resists physical 80%, laser 80%" and "resists all damage 75%"
+  same(locale["fed-adapted"].resists,"resists __1__","what an adapted animal resists")
   same(locale["fed-adapted"].part,"__1__ __2__%","one type of it")
   same(locale["fed-adapted"].all,"all damage __1__%","all types")
   for _,kind in ipairs{"physical","impact","fire","laser","poison","explosion","acid","electric"} do same(locale["fed-damage-type"][kind],kind,"a type of the game") end

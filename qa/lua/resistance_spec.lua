@@ -2,6 +2,7 @@
 -- how much of a hit a marked animal gets back, what the other handlers see of it, and when a mark goes.
 local fixture=dofile("qa/lua/data_fixture.lua")
 local resistance=require("campaign.resistance")
+local hint=require("interface.resistance_hint")
 local function same(actual,expected,what)
   assert(actual==expected,what..": got "..tostring(actual)..", want "..tostring(expected))
 end
@@ -171,6 +172,44 @@ do
   same(left().." "..#storage.fed_adaptation.numbers,"0 0","nobody is left")
   print("PASS marks go with their animals")
 
+  -- What a player reads at the animal under his mouse, he alone and as long as he looks at it.
+  local lines={}
+  rendering={draw_text=function(q)
+    local line=q
+    line.valid=true
+    line.destroy=function() line.valid=false end
+    lines[#lines+1]=line
+    return line
+  end}
+  local players={{},{}}
+  game.get_player=function(index) return players[index] end
+  local function look(index,unit) players[index].selected=unit hint.selected{player_index=index} end
+  local function text(node)
+    if type(node)~="table" then return tostring(node) end
+    if node[1]=="?" then return node[2][1]:match("%.(.*)") end
+    local list={}
+    for i=2,#node do list[#list+1]=text(node[i]) end
+    if node[1]=="" then return table.concat(list) end
+    return ({["fed-adapted.resists"]="resists %s",["fed-adapted.all"]="all damage %s%%",["fed-adapted.part"]="%s %s%%"})[node[1]]:format(table.unpack(list))
+  end
+  local target=marked("big-biter","laser+physical",80)
+  look(1,target)
+  look(2,marked("big-biter","all",75))
+  same(text(lines[1].text)..", "..text(lines[2].text),"resists physical 80%, laser 80%, resists all damage 75%","the lines")
+  same(lines[1].players[1]..#lines[1].players..lines[2].players[1],"112","who sees them")
+  assert(lines[1].target.entity==target,"the line stands elsewhere")
+  look(1,animal("big-biter",375))
+  assert(not lines[1].valid and lines[2].valid and #lines==2,"the line stays, or a plain animal has one")
+  look(2,nil)
+  assert(not lines[2].valid and not next(storage.fed_resistance_hints),"the line of who looks away stays")
+  look(1,{type="wall",unit_number=target.unit_number})
+  same(#lines,2,"a wall has a line")
+  look(1,target)
+  lines[3].valid=false
+  hint.forget(1)
+  same(next(storage.fed_resistance_hints),nil,"the line of a dead animal")
+  rendering=nil
+  print("PASS a player reads what the animal under his mouse resists")
   leave()
 end
 

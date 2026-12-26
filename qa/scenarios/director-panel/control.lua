@@ -5,6 +5,7 @@ local elements=require('interface.elements')
 local panel=require('interface.director_panel')
 local map_rules=require('campaign.map_rules')
 local resistance_settings=require('campaign.resistance_settings')
+local resistance=require('campaign.resistance')
 local mod_gui=require('mod-gui')
 local e=defines.events
 
@@ -293,6 +294,37 @@ local function open_and_close(player)
   assert(player.gui.screen.enemy_director_notice and not player.gui.screen.enemy_director_panel)
 end
 
+-- What an adapted animal resists stands above it while the player's mouse is on it. The game itself tells of the
+-- animal under the mouse.
+local function hover(player)
+  local s,at=player.surface,player.position
+  local rows={{'laser+physical',80},{'all',75}}
+  local function lines()
+    local list={}
+    for _,line in ipairs(rendering.get_all_objects(script.mod_name)) do
+      if line.type=='text' then list[#list+1]=line end
+    end
+    return list
+  end
+  for i,row in ipairs(rows) do
+    local place=assert(s.find_non_colliding_position('big-biter',{at.x+4*i,at.y},4,.5))
+    local animal=s.create_entity{name='big-biter',position=place,force='enemy'}
+    resistance.mark(animal,row[1],row[2])
+    player.update_selected_entity(animal.position)
+    assert(player.selected==animal,'the player does not look at the animal')
+    local shown=lines()
+    assert(#shown==1 and shown[1].target.entity==animal and #shown[1].players==1 and shown[1].players[1]==player,'the line of '..row[1])
+    log({'',row[1],' = ',shown[1].text})
+    if i==1 then
+      player.clear_selected_entity()
+      assert(#lines()==0,'the line stays')
+    else
+      animal.die()
+      assert(#lines()==0,'the line of a dead animal stays')
+    end
+  end
+end
+
 local production=script.get_event_handler(e.on_tick)
 script.on_event(e.on_tick,function(event)
   if production then production(event) end
@@ -312,6 +344,7 @@ script.on_event(e.on_tick,function(event)
   storage.qa_tree_help=content(player,'help') and read(window(player),true)
   helpers.write_file('panel-tree.json',helpers.table_to_json{overview=storage.qa_tree,settings=storage.qa_tree_settings,resistances=storage.qa_tree_resistances,help=storage.qa_tree_help})
   open_and_close(player)
+  hover(player)
   log('ENEMY-DIRECTOR-PASS director-panel')
   script.finish_test(true)
 end)
