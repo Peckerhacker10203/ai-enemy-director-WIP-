@@ -188,14 +188,15 @@ local function cleared(s)
 end
 
 -- The entry of a nest that a script exchanged for another one goes on with that: its base keeps the notebook.
+-- It keeps its turn in the queue.
 local function renew(s,e,nest)
-  local name,old=e.queue,e.id
-  unlink(s,e)
+  local old,q=e.id,s.queues[e.queue]
   local slot=s.index[old]
   e.id,e.nest,e.position=nest.unit_number,nest,{x=nest.position.x,y=nest.position.y}
   s.index[old],s.index[e.id]=nil,slot
+  if e.older then entry_of(s,e.older).newer=e.id else q.oldest=e.id end
+  if e.newer then entry_of(s,e.newer).older=e.id else q.newest=e.id end
   bases.renumber(bases.get(s,e.base),old,e.id)
-  append(s,name,e)
   return e
 end
 
@@ -203,18 +204,21 @@ end
 -- registry is full and nothing in it may be evicted. A refused sweep refuses
 -- every insert for REFUSAL_TICKS without sweeping again, so births and hits
 -- at unknown nests stay cheap while memory is full; the entry of a nest whose
--- death nobody reported then waits at most that long to be freed.
+-- death nobody reported then waits at most that long to be freed, and so does
+-- the nest that a script exchanged for another one.
 function registry.remember(s,nest,tick)
   local id=nest.unit_number
   if s.index[id] then return s.nests[s.index[id]] end
   queues(s)
+  local slot=#s.nests+1
+  local full=slot>(s.room or LIMIT) and not next(s.cleared or {})
+  local far=full and not factory_size.near(nest.position)
+  local refused=far and 'far_refused_until' or 'refused_until'
+  if full and s[refused] and tick<s[refused] then return end
   local vacated=bases.vacated(s,nest)
   if vacated then return renew(s,vacated,nest) end
-  local slot,old=#s.nests+1,cleared(s)
-  if not old and slot>(s.room or LIMIT) then
-    local far=not factory_size.near(nest.position)
-    local refused=far and 'far_refused_until' or 'refused_until'
-    if s[refused] and tick<s[refused] then return end
+  local old=cleared(s)
+  if full then
     old=victim(s,tick,far)
     if not old then
       s[refused]=tick+REFUSAL_TICKS
@@ -237,10 +241,11 @@ function registry.remember(s,nest,tick)
   return entry
 end
 
--- The nest that a script put in the place of the one that vanished: the nearest that nobody knows yet, or nil.
+-- The nest that a script put in the place of the one that vanished: the nearest that nobody knows yet, or nil. A nest that died
+-- left its base then (bases.remove) and has no heir.
 local function heir(s,e)
-  local p=not e.nest.valid and bases.place(s,e)
-  if not p then return end
+  if e.nest.valid or not bases.get(s,e.base) then return end
+  local p=bases.place(s,e)
   local best,nearest
   for _,nest in ipairs(game.surfaces.nauvis.find_entities_filtered{type='unit-spawner',force=game.forces.enemy,position=p,radius=bases.heir_radius}) do
     local d=(nest.position.x-p.x)^2+(nest.position.y-p.y)^2

@@ -236,10 +236,9 @@ function bases.assign(s,entry)
   return chosen
 end
 
--- Where the nest of the entry stood; before 0.42 only its base remembers a place, that of its first nest.
+-- Where the nest of the entry, a member of a base, stood; before 0.42 only its base remembers a place, that of its first nest.
 function bases.place(s,entry)
-  local base=bases.get(s,entry.base)
-  return entry.position or base and base.anchor
+  return entry.position or bases.get(s,entry.base).anchor
 end
 
 -- The entry of a nest that vanished without a death within heir_radius of the new one: a script put this one in its place.

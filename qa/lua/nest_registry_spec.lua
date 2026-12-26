@@ -101,6 +101,37 @@ do
       assert(not s.index[number] and s.nests[s.index[new.unit_number]].id==new.unit_number,'row '..i..': the entry')
     end
   end
+  -- A nest that died left its base and has no heir: its neighbour, which nobody knew, is one more nest.
+  local dead=spawn(100)
+  local number=dead.unit_number
+  bases.remove(s,number)
+  dead.valid=false
+  local neighbour=f.entity('unit-spawner','biter-spawner',10006,0,f.enemy)
+  registry.migrate(s)
+  assert(s.index[number] and not s.index[neighbour.unit_number],'a dead nest has an heir')
+  -- The heir keeps the turn of the old one: the queue goes by the tick of the witness.
+  local queued={}
+  for i=1,3 do
+    queued[i]=spawn(200+10*i)
+    registry.witness(s,queued[i].unit_number,i)
+  end
+  for i=3,1,-1 do
+    queued[i].valid=false
+    queued[i]=spawn(200+10*i,4)
+  end
+  local id=s.queues.seen.newest
+  for i=3,1,-1 do
+    local e=s.nests[s.index[id]]
+    assert(id==queued[i].unit_number and e.witnessed==i and (i==1 or s.nests[s.index[e.older]].newer==id),'an exchanged nest lost its turn')
+    id=e.older
+  end
+  -- While memory is full and a sweep was refused, a birth at an unknown nest reads no entry, though one was vacated beside it.
+  s.cleared,s.room,s.refused_until,s.far_refused_until=nil,1,60,60
+  queued[1].valid=false
+  local late=f.entity('unit-spawner','biter-spawner',2104,0,f.enemy)
+  assert(visits(s,function() assert(not registry.remember(s,late,30)) end)==0,'a refused birth reads the registry')
+  assert(registry.remember(s,late,60).nest==late,'the exchanged nest never came back')
+  s.room,s.refused_until,s.far_refused_until=nil,nil,nil
   -- The nest beside it that the base knows already does not take over.
   local old,mate=spawn(90),spawn(90,5)
   local base=bases.of(s,old)
