@@ -29,6 +29,7 @@ function trip_caution.guard(unit) return units.is_scout(unit.name) and scout_gua
 -- same walk is one to within 8 tiles of the same place from within 8 tiles of the same spot.
 -- A trip remembers its 16 newest.
 local led_room,passing_room,same_way,kept_strays=margin/2,6,8,16
+trip_caution.same_way=same_way
 
 -- How often the way home has changed for want of progress (progress).
 function trip_caution.changes(t) return t.homing and t.homing.changes or 0 end
@@ -221,11 +222,11 @@ function trip_caution.goes_home(t,home)
   end
 end
 
--- The party takes over the turrets of a scan. A wave on the march has no nest to return to.
+-- The party takes over the turrets of a scan. One on its dash (way_home) works out its way anew for a new one. A wave on the march has no nest to return to.
 function trip_caution.sight(notes,scan,home)
   local t=notes.trail or notes.caution
   local defenses=trip_caution.avoidable(t,notes,scan)
-  note_turrets(t.turrets,defenses,scan)
+  if note_turrets(t.turrets,defenses,scan) and t.dash then t.dash.anew=true end
   if #defenses>0 then line_notes.drop_ends(notes.line_ends,t.turrets) end
   if not home then return end
   local fresh={}

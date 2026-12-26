@@ -2207,6 +2207,9 @@ do
       end
       if case.hit then wave.hurt=tick end
       if tick==1200 and case.bites then hit(g.members[1],77,'assembling-machine',tick) end
+      if case.support then hit(wave.support.group.members[1],77,'assembling-machine',tick) end
+      -- Its units are gone, and nobody has settled the wave yet.
+      if tick==1500 and case.gone then for _,u in ipairs(g.members) do wave.members[u.unit_number]=nil end end
       wave_dig.watch(wave,tick)
       assert(wave.group==g or tick>=1515,'it did not get its 600 ticks: '..tick)
     end
@@ -2217,17 +2220,47 @@ do
   assert(fresh~=g and fresh.position.x==175 and fresh.started==1 and #wave.steps==2 and wave.step==1,'a wedged front stands on')
   assert(fresh.command.type==C.go_to_location and fresh.command.distraction==D.none and near(wave.steps[1].to.x,159)
     and at(wave.steps[2],260),'it does not step back from its goal: '..wave.steps[1].to.x)
-  complete(fresh,1600)
+  -- Whether it looks in each slot until then, wedged still. Returns the first tick at which the test holds.
+  local function stands(wave,from,to,test)
+    for tick=from,to,15 do
+      for _,u in ipairs(wave.group.valid and wave.group.members or {}) do u.commandable.moving_state=defines.moving_state.stuck end
+      wave_dig.watch(wave,tick)
+      if test() then return tick end
+    end
+  end
+  assert(not stands(wave,1530,2100,function() return wave.steps[wave.step].type~='go_to' or wave.group~=fresh end),
+    'a barred wave loses its step back')
+  complete(fresh,2100)
   assert(at(wave.group.command,260) and wave.phase=='dispatched','after its step back it does not go on')
   -- It gets there again.
-  for tick=1605,2205,15 do
-    for _,u in ipairs(fresh.valid and fresh.members or {}) do u.commandable.moving_state=defines.moving_state.stuck end
-    wave_dig.watch(wave,tick)
-    assert(wave.phase=='dispatched' or tick>=2130,'the second time it did not get its 600 ticks: '..tick)
+  local function homeward() return wave.phase~='dispatched' end
+  assert(stands(wave,2115,2700,homeward)==2130 and wave.phase=='home','a front that is wedged again at the same place goes on for ever')
+  -- On its way home it has its time anew, and ends where it stands.
+  assert(stands(wave,2145,2800,function() return wave.phase~='home' end)==2745 and not waves.is_wave(wave.group),
+    'on its way home it does not get its 600 ticks, or goes on for ever')
+  -- Between two places it goes to and fro only once.
+  wave,g=wedged{}
+  local tick,x=1515,175
+  for turn=1,3 do
+    complete(wave.group,tick+15)
+    x=x==175 and 183 or 175
+    move(wave.group,x)
+    tick=stands(wave,tick+30,tick+900,function() return wave.phase=='home' or wave.wedged.x==x end)
+    assert(tick and (wave.phase=='home')==(turn==2),'wedged at one place after the other it is '..wave.phase..' after turn '..turn)
+    if wave.phase=='home' then break end
   end
-  assert(wave.phase=='home','a front that is wedged again at the same place goes on for ever')
-  -- Not one that a unit of can still move, that is under fire or that bit meanwhile.
-  for name,case in pairs{one={one=defines.moving_state.moving},hit={hit=true},bites={bites=true}} do
+  -- On a way home round something the step back is a part of that way: when it fails, it goes the straight way.
+  raise_walls()
+  wave,g=marching(false)
+  base.book.defenses,wave.hurt={},nil
+  wave_steps.release(wave,'stale')
+  wave.steps,wave.step={{type='go_to',destination={x=60,y=40},radius=8,distraction='none',around=true}},1
+  wave_steps.advance(wave,900)
+  move(wave.group,100)
+  assert(stands(wave,915,1600,function() return #wave.steps==2 end) and wave.steps[1].around,'its step back is none of its way round')
+  -- Not one that a unit of can still move, that is under fire, that bit meanwhile or whose support group hits something,
+  -- and not a group that is empty.
+  for name,case in pairs{one={one=defines.moving_state.moving},hit={hit=true},bites={bites=true},support={support=true},gone={gone=true}} do
     wave,g=wedged(case)
     assert(wave.group==g and #wave.steps==1,name..': it steps back')
   end

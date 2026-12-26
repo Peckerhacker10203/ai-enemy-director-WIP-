@@ -5,6 +5,7 @@
 -- caution (field.trip_caution), with home, the place it walks to now on its way back. Both may have to
 -- dash out from between the turrets they know.
 local bases=require('field.bases')
+local deadlines=require('field.deadlines')
 local funnel=require('field.funnel')
 local plane=require('field.plane')
 local footing=require('field.footing')
@@ -146,27 +147,42 @@ end
 
 -- The scout stands between the reaches it knows, and no walk out of them is clear. After 600 ticks of that it
 -- goes all the same, by the way home that the fewest of them fire on (field.route), corner by corner: what it knows
--- is worth more at home than there, and nobody would come for it. t.pent is the tick since when it found no walk,
--- t.dash the corners still ahead of it. On its dash it judges its walks no more, for each would turn it back. True
--- when it goes.
-local function dashes(t,unit,home)
-  if t.dash then return true end
-  t.pent=t.pent or game.tick
-  if game.tick-t.pent<way_home.pent_ticks then return false end
+-- is worth more at home than there, and nobody would come for it. On its dash it judges its walks no more, for each
+-- would turn it back. A turret that it sees only then may stand on the rest of its way (trip_caution.sight): it works
+-- that out anew. t.pent={tick, x, y} is where it first found no walk, and holds while it stays within 8 tiles, also when
+-- it finds walks on which the engine leads it astray. t.dash holds the corners still ahead of it, with anew once such a
+-- turret joined.
+
+-- The corners of that way from where the scout stands. The trip gets time for it.
+local function corners(op,t,unit,home)
   local circles={}
   for i,turret in ipairs(t.turrets) do
     circles[i]={position=turret.position,reach=turret.actual or turret.reach,arc=turret.arc}
   end
   local found=route.find(unit.position,home,circles,0)
-  local corners=found and found.way or {}
-  table.remove(corners)
-  table.remove(corners,1)
-  t.dash=corners
+  local way=found and found.way or {unit.position,home}
+  op.deadline=math.max(op.deadline,deadlines.at(deadlines.length(way),deadlines.pace(op.group.members),game.tick))
+  table.remove(way)
+  table.remove(way,1)
+  return way
+end
+
+-- A scout without a walk has stood its 600 ticks: it dashes from now on.
+local function dashes(op,t,unit,home)
+  local here,since=unit.position,t.pent
+  if not since or dist2(since,here)>trip_caution.same_way^2 then
+    since={tick=game.tick,x=here.x,y=here.y}
+    t.pent=since
+  end
+  if game.tick-since.tick<way_home.pent_ticks then return false end
+  t.dash=corners(op,t,unit,home)
   return true
 end
 
 -- The next walk of the dash: to its next corner, and after the last one to the nest.
-local function dash(notes,t,home)
+local function dash(op,t,unit,home)
+  local notes=op.field_notes
+  if t.dash.anew then t.dash=corners(op,t,unit,home) end
   local corner=table.remove(t.dash,1)
   t.home=corner or point(home)
   notes.stage=corner and 'back' or 'home'
@@ -191,12 +207,12 @@ function way_home.homeward(s,op,unit)
   local notes=op.field_notes
   local t=notes.trail
   local here,home=unit.position,op.nest.position
-  if t.dash then return dash(notes,t,home) end
+  if t.dash then return dash(op,t,unit,home) end
   local retreat=trip_caution.inside(t,here)
   for i=t.back-1,0,-1 do
     local p=i>0 and t.legs[i] or home
     if (i==0 or dist2(here,p)>passed^2 and not trip_caution.inside(t,p)) and trip_caution.clear(t,here,p,retreat,i<1 and home) then
-      t.back,t.home,t.pent=i,point(p),nil
+      t.back,t.home=i,point(p)
       if i<1 then notes.stage='home' end
       return {position=point(p)}
     end
@@ -211,16 +227,19 @@ function way_home.homeward(s,op,unit)
     way=round_walk(t,unit,next_point,trip_caution.changes(t)>=1 and -1 or 1)
   end
   -- Without another way it tries again those the engine led it astray on.
-  if way then t.pent=nil
-  elseif dashes(t,unit,home) then return dash(notes,t,home)
-  else t.strayed=nil end
+  if not way then
+    if dashes(op,t,unit,home) then return dash(op,t,unit,home) end
+    t.strayed=nil
+  end
   t.home=way or point(here)
   return {position=point(t.home)}
 end
 
--- The walk home in flight is still acceptable from where the scout stands. On a dash each is.
+-- The walk home in flight is still acceptable from where the scout stands. On a dash each is, unless it
+-- saw a new turret.
 function way_home.home_clear(t,unit,goal,home)
-  return t.dash~=nil or trip_caution.clear(t,unit.position,goal,trip_caution.inside(t,unit.position),home)
+  if t.dash then return not t.dash.anew end
+  return trip_caution.clear(t,unit.position,goal,trip_caution.inside(t,unit.position),home)
 end
 
 -- A trail ends once, for its first reason: turned home for one of its own, out
@@ -310,12 +329,13 @@ function way_home.go_home(s,op,unit)
   local notes,home=op.field_notes,op.nest.position
   local c=notes.caution
   notes.standoff=nil
-  if c.dash then return dash(notes,c,home) end
+  if c.dash then return dash(op,c,unit,home) end
   trip_caution.goes_home(c,home)
   local p=way_home.passage(c,unit,home,true)
-  if p then c.pent=nil
-  elseif dashes(c,unit,home) then return dash(notes,c,home)
-  else c.strayed=nil end
+  if not p then
+    if dashes(op,c,unit,home) then return dash(op,c,unit,home) end
+    c.strayed=nil
+  end
   notes.stage=p and dist2(p,home)==0 and 'home' or 'back'
   c.home=p or point(unit.position)
   return {position=point(c.home)}
