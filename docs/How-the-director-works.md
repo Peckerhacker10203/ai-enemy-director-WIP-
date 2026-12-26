@@ -38,7 +38,7 @@ With **Attack at night only** on, waves of any size wait here for the dark, and 
 
 ![A recorded wave on a test map: 24 biters walk from their nest round the open end of a wall with gun turrets, stay out of their reach and take the target behind the line.](publication/gallery/round-the-end.png)
 
-- **Front and spitters arrive together.** Where its spitters are slow, the front waits once as the wave sets out, while it is still far from your guns, and never in sight of them. The spitters stop about 30 tiles before the first guns until the front is nearly there. Then they attack what the front attacks, from their own range, and do not follow it step by step. When the front fights sooner than planned, they come to it at once.
+- **Front and spitters arrive together.** Where its spitters are slow, the front waits once, at the place the wave sets out from, and not again on its way. The spitters stop about 30 tiles before the first guns until the front is nearly there. Then they attack what the front attacks, from their own range, and do not follow it step by step. When the front fights sooner than planned, they come to it at once.
 - **No stop before the guns.** When an order fails within 30 tiles of known guns, the next try comes at once.
 - **The front row first.** The wave takes the turrets in the order of its way: the one that costs it the least walking and shooting, then on from there. So it opens the front row before it goes at what stands behind it.
 - **The way that costs the least.** Of the ways it knows, the wave takes the one on which most of its units survive. If two are alike, it takes the one with less damage and less time under fire.
