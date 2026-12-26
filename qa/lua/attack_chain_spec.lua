@@ -808,6 +808,21 @@ do
 end
 print('PASS in a focus step the support group makes the same attack as the front')
 
+-- A front that hunts a player is followed: the support group neither hunts with it nor goes on alone to what comes after.
+do
+  local wave,g,support=marching()
+  local hunted=f.entity('character','character',185,30,f.player)
+  table.insert(wave.steps,wave.step,{type='attack',hunt=1,target_id=hunted.unit_number,name='character',position={x=185,y=30},
+    surface='nauvis',distraction='by_enemy'})
+  move(g,180)
+  field(420)
+  assert(support.command.type==C.go_to_location and at(support.command,169),'the support group leaves a front that hunts a player')
+  g.state=G.attacking_target
+  field(540)
+  assert(support.command.type==C.attack_area and at(support.command,169),'it does not fight with a front that hunts a player')
+end
+print('PASS the support group follows a front that hunts a player')
+
 -- So it does when the front razes what its strike left standing (ruling T37-9), with
 -- the same distraction.
 do

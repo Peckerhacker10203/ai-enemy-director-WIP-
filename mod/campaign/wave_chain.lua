@@ -247,7 +247,8 @@ local function attack_of(wave)
   if not orders.strikes(wave.steps[wave.step]) and not way(wave) then return end
   for i=wave.step,#wave.steps do
     for _,c in ipairs(wave.steps[i].commands or {wave.steps[i]}) do
-      if c.type=='attack' and not c.hunt and not orders.gone(c) then
+      if c.hunt then return end
+      if c.type=='attack' and not orders.gone(c) then
         return {type='attack',target_id=c.target_id,name=c.name,position=c.position,surface=c.surface,distraction=c.distraction}
       elseif c.type=='attack_area' then
         return {type='attack_area',destination=c.destination,aim=c.destination,radius=c.radius,distraction='by_enemy'}
