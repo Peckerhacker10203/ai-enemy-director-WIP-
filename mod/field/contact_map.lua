@@ -64,8 +64,17 @@ end
 
 -- The force fights the other one.
 local function fights(own, other)
-  return own ~= other and other ~= game.forces.neutral and
-    not own.get_friend(other) and not own.get_cease_fire(other)
+  return own ~= other and not own.get_friend(other) and not own.get_cease_fire(other) and other ~= game.forces.neutral
+end
+
+-- The enemy fights the force of the entity. Every shot of a battle asks, so each force is looked at once in a tick, by its
+-- number: the objects of the forces are made anew whenever they are read.
+local asked_tick,asked=-1
+local function opposed(e)
+  if asked_tick~=game.tick then asked_tick,asked=game.tick,{} end
+  local index=e.force_index
+  if asked[index]==nil then asked[index]=fights(game.forces.enemy,e.force) end
+  return asked[index]
 end
 
 function observations.hostile(observer, target)
@@ -77,9 +86,7 @@ end
 -- A turret, wall or gate of a force hostile to the enemy, standing or dying:
 -- its loss is a breach (spec 5.2.6).
 local line={turret=true,['ammo-turret']=true,['electric-turret']=true,['fluid-turret']=true,wall=true,gate=true}
-function observations.player_defense(e)
-  return line[defences.line_type(e)] and fights(game.forces.enemy,e.force) or false
-end
+function observations.player_defense(e) return line[defences.line_type(e)] and opposed(e) or false end
 
 function observations.at_nest(nest, target)
   return observations.hostile(nest, target) and distance2(nest.position,target.position) <= origin_sight^2
@@ -336,9 +343,16 @@ for _,types in ipairs{industries,line_types} do
   for _,kind in ipairs(types) do objectives[kind]=true end
 end
 
+-- Whether the kind of the entity is a building, read once: prototypes never change while a map runs.
+local buildings={}
+local function is_building(entity)
+  local name=entity.name
+  if buildings[name]==nil then buildings[name]=entity.prototype and entity.prototype.is_building or false end
+  return buildings[name]
+end
+
 function observations.is_objective(entity)
-  return entity and entity.valid and entity.unit_number and
-    (objectives[entity.type] or (entity.prototype and entity.prototype.is_building))
+  return entity and entity.valid and entity.unit_number and (objectives[entity.type] or is_building(entity))
 end
 
 -- The unit fights the force of the building, which its hit may just have
@@ -371,10 +385,9 @@ function observations.role_of(e) return observations.role(defences.line_type(e))
 
 -- The forces that the unit fights.
 local function hostile_forces(observer)
-  local forces={}
+  local forces,own={},observer.force
   for _,force in pairs(game.forces) do
-    if force~=observer.force and force~=game.forces.neutral and not observer.force.get_friend(force) and
-        not observer.force.get_cease_fire(force) then forces[#forces+1]=force end
+    if fights(own,force) then forces[#forces+1]=force end
   end
   return forces
 end
@@ -434,11 +447,17 @@ local function defends(force)
   return force==game.forces.player or fought and fought[force.index] or #force.players>0
 end
 
--- A turret hit a unit: from now on its force counts as one that defends itself.
+-- A turret hit a unit: from now on its force counts as one that defends itself. Each force is asked once in a tick.
+local fired_tick,fired=-1
 function observations.fired(s,turret)
-  if s and turret and turret.valid and observations.player_defense(turret) and not defends(turret.force) then
+  if not (s and turret and turret.valid and observations.player_defense(turret)) then return end
+  if fired_tick~=game.tick then fired_tick,fired=game.tick,{} end
+  local index=turret.force_index
+  if fired[index] then return end
+  fired[index]=true
+  if not defends(turret.force) then
     s.fought=s.fought or {}
-    s.fought[turret.force.index]=true
+    s.fought[index]=true
   end
 end
 

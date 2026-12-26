@@ -235,28 +235,33 @@ local damage_filters={{filter='type',type='unit-spawner'},{filter='type',type='r
   {filter='type',type='wall'},{filter='type',type='gate'},{filter='type',type='unit'},{filter='type',type='inserter'}}
 for _,kind in ipairs(weapons.facilities) do damage_filters[#damage_filters+1]={filter='type',type=kind} end
 for _,kind in ipairs(weapons.other_building_types()) do damage_filters[#damage_filters+1]={filter='type',type=kind} end
--- Nothing records a hit on a unit without a group, in no party and no wave, unless another
--- unit or a worm dealt it. Fire on a crowd raises such a hit for every unit in every tick.
-local function unnoticed(unit,cause)
-  local kind=cause and cause.valid and cause.type
-  if kind=="unit" or kind=="turret" then return false end
-  local ai=unit.commandable
-  return not (ai and ai.parent_group)
-end
-on_event(defines.events.on_entity_damaged, function(event)
-  if event.final_damage_amount<=0 then return end
-  local o=map_rules.get()
-  if not o or not o.enabled or o.recruitment~="free-units" or game.simulation then return end
-  local victim=event.entity
-  if victim.surface.name~="nauvis" or victim.type=="unit" and unnoticed(victim,event.cause) then return end
 -- A hit that takes nothing is not told of: a line of flame turrets bathes its own walls in fire, dozens of such hits in
 -- each tick, and for every one the game makes five objects that Lua clears away later, thousands of them at once.
 for i=#damage_filters,1,-1 do
   table.insert(damage_filters,i+1,{filter='final-damage-amount',comparison='>',value=0,mode='and'})
 end
+-- Nothing records a hit on a unit without a group, in no party and no wave, unless another
+-- unit or a worm dealt it. Fire on a crowd raises such a hit for every unit in every tick.
+local function unnoticed(group,cause)
+  if group then return false end
+  local kind=cause and cause.valid and cause.type
+  return kind~="unit" and kind~="turret"
+end
+-- The index of Nauvis, the same on every map.
+local NAUVIS=1
+on_event(defines.events.on_entity_damaged, function(event)
+  if event.final_damage_amount<=0 then return end
+  local o=map_rules.get()
+  if not o or not o.enabled or o.recruitment~="free-units" or game.simulation then return end
+  local victim=event.entity
+  if victim.surface_index~=NAUVIS then return end
+  -- The group of the unit is read once for all who ask for it: this runs for every shot of a battle.
+  local ai=victim.type=="unit" and victim.commandable
+  local group=ai and ai.parent_group
+  if victim.type=="unit" and unnoticed(group,event.cause) then return end
   local s=storage.fed_combat
   if not o.reference then
-    engagements.battle_damage(event)
+    engagements.battle_damage(event,group)
     colonies.on_damage(event)
   end
   if event.entity.type == "unit-spawner" then
@@ -269,8 +274,8 @@ end
   else
     if event.entity.type=='unit' then
       contacts.fired(s,event.cause)
-      missions.wounded(s,event)
-      wave_notes.hit(event)
+      missions.wounded(s,event,group)
+      wave_notes.hit(event,group)
       wave_hunt.shot(event.cause)
     else wave_watch.hit(event) end
     local trip=missions.attacker(s,event.cause)

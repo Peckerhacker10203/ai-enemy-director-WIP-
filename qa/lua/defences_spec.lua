@@ -407,7 +407,7 @@ do
     return list
   end}
   local function put(name,kind,x,owner)
-    local e={unit_number=100+#standing,name=name,type=kind,prototype=of(name) or {name=name,type=kind},position={x=x,y=0},force=owner,
+    local e={unit_number=100+#standing,name=name,type=kind,prototype=of(name) or {name=name,type=kind},position={x=x,y=0},force=owner,force_index=owner.index,
       surface=surface,valid=true,destructible=true,health=100}
     standing[#standing+1]=e
     return e

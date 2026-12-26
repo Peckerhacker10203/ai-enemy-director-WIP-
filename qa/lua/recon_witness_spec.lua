@@ -105,10 +105,10 @@ do
   w.die(w.f.entity('turret','small-worm-turret',90,0,w.f.enemy),610)
   w.die(w.f.entity('radar','radar',90,0,w.f.player),610)
   w.die(wall(90,0,game.forces.neutral),610)
-  local ally={name='ally'}
+  local ally={name='ally',index=4}
   w.f.enemy.get_friend=function(f) return f==ally end
   w.die(wall(90,0,ally),610)
-  local truce={name='truce'}
+  local truce={name='truce',index=5}
   w.f.enemy.get_cease_fire=function(f) return f==truce end
   w.die(wall(90,0,truce),610)
   local elsewhere=wall(90,0)

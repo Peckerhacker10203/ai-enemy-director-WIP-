@@ -547,6 +547,7 @@ do
   leaves(wave)
   assert(wave.plan=='suppress' and came_in(wave,8),'a wave that leaves from behind the hole for a turret is not inside')
   book.fire=nil
+  turret.valid=false
 
   -- What walks back out of the hole is outside.
   known()
@@ -560,7 +561,6 @@ do
   leaves(wave)
   for _=1,4 do poll() end
   assert(wave.phase=='dispatched' and not wave.inside and wave.track,'a wave that walked back out of the hole is inside')
-  turret.valid=false
   for _,w in ipairs(wall) do w.valid=false end
 
   -- Nothing stands any more where the wave walks past on its way to its staging point: an

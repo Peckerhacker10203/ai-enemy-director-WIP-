@@ -543,11 +543,10 @@ function missions.attacker(s,cause)
 end
 
 -- The first damage a mission's carrier takes is written into its field notes, and so is the turret that
--- hit it (intelligence.shot_by), also one that did from beyond the reach its base knows (defences.hit).
-function missions.wounded(s,event)
+-- hit it (intelligence.shot_by), also one that did from beyond the reach its base knows (defences.hit). The group is
+-- that of the unit.
+function missions.wounded(s,event,group)
   local unit,turret=event.entity,event.cause
-  local ai=unit.commandable
-  local group=ai and ai.parent_group
   local op=group and s and s.missions and s.missions[group.unique_id]
   local notes=op and op.group==group and op.scout==unit and op.field_notes
   if not notes then return end

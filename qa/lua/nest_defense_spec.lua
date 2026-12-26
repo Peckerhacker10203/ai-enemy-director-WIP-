@@ -484,7 +484,7 @@ do
   help.tend(1600)
   equal(w.party.phase,'help','the party left before the fight was over')
   -- A party that is shot at stays, whether a nest is hit or not.
-  combat.battle_damage{entity=w.group.members[1],cause=w.attacker,tick=1590}
+  combat.battle_damage({entity=w.group.members[1],cause=w.attacker,tick=1590},w.group)
   help.tend(1605)
   equal(w.party.phase,'help','a party in a fight turned home')
   -- So does one that hits somebody itself.
@@ -524,7 +524,7 @@ do
   equal(w.party.phase,'home','a party that found nobody did not turn home')
   -- Whoever it meets on the way counts as the fight.
   w=party_of()
-  combat.battle_damage{entity=w.group.members[1],cause=w.attacker,tick=1400}
+  combat.battle_damage({entity=w.group.members[1],cause=w.attacker,tick=1400},w.group)
   help.tend(1515)
   equal(w.party.phase,'help','a party in a fight on its way turned home')
   help.tend(1521)
@@ -538,7 +538,7 @@ do
   local w=party_of()
   help.suspend()
   local cause=setmetatable({},{__index=function(_,key) error('read '..key..' of the cause of a hit') end})
-  combat.battle_damage{entity=w.units[1][1],cause=cause,tick=800}
+  combat.battle_damage({entity=w.units[1][1],cause=cause,tick=800},w.units[1][1].commandable.parent_group)
 end
 print('PASS a hit costs nothing while nobody helps')
 

@@ -66,7 +66,7 @@ game.surfaces={nauvis=surface}
 local next_id=100
 local function entity(kind,x,force,extra)
   next_id=next_id+1
-  local e={type=kind,name=kind,surface=surface,force=force,unit_number=next_id,position={x=x,y=0},valid=true,active=true,
+  local e={type=kind,name=kind,surface=surface,force=force,force_index=force.index,unit_number=next_id,position={x=x,y=0},valid=true,active=true,
     destructible=true,health=300,max_health=300}
   for k,v in pairs(extra or {}) do e[k]=v end
   world[#world+1]=e
@@ -600,7 +600,7 @@ do
   dark.status=2
   local function own() return wave.notes.defenses[1] end
   local function hit(tick)
-    notes.hit{entity=unit,cause=dark,tick=tick,damage_type={name='laser'},original_damage_amount=5,final_damage_amount=5}
+    notes.hit({entity=unit,cause=dark,tick=tick,damage_type={name='laser'},original_damage_amount=5,final_damage_amount=5},g)
   end
   base.book.defenses={{id=dark.unit_number,name=dark.name,type=dark.type,position={x=805,y=0},reach=9,seen=900,silent=900}}
   hit(1000)
@@ -687,7 +687,9 @@ do
     return entity(kind,x,force or player,{name=name,prototype={is_building=true,attack_parameters={range=18,cooldown=cooldown}}})
   end
   local function hit(cause,tick,damage,victim)
-    notes.hit{entity=victim or unit,cause=cause,tick=tick,damage_type={name='physical'},original_damage_amount=damage,final_damage_amount=damage/2}
+    local ai=(victim or unit).commandable
+    notes.hit({entity=victim or unit,cause=cause,tick=tick,damage_type={name='physical'},original_damage_amount=damage,final_damage_amount=damage/2},
+      ai and ai.parent_group)
   end
   local left,right=turret('ammo-turret','gun-turret',810,6),turret('ammo-turret','gun-turret',812,6)
   -- Two guns fire 5 raw damage every 6 ticks: 50 per second each, whoever of

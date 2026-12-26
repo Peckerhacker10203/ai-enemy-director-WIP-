@@ -24,12 +24,9 @@ end
 -- Scouts serve reconnaissance only: defense and colony jobs never take
 -- them.
 function groups.eligible(unit, nest, defending_against)
-  if not (unit.valid and brood.role(unit.name) and unit.force == nest.force and unit.active)
-    or brood.is_scout(unit.name) then
-    return false
-  end
+  if not (unit.valid and brood.role(unit.name) and unit.active) or brood.is_scout(unit.name) then return false end
   local ai = unit.commandable
-  if not ai or ai.parent_group or not unit.ai_settings.join_attacks then return false end
+  if not ai or ai.parent_group or unit.force ~= nest.force or not unit.ai_settings.join_attacks then return false end
   -- The engine gives an animal of the stock that came home to a spawner there. While it waits at its nest as it was
   -- told it still is the stock's: else it would hold its place there and never leave again.
   local stocked=brood.origin(unit)

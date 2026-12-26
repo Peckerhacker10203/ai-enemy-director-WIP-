@@ -19,8 +19,9 @@ local function spot(row) return string.format('%.17g,%.17g',row.position.x,row.p
 local function cell_of(p) return math.floor(p.x/CELL),math.floor(p.y/CELL) end
 local function cell_key(surface,x,y) return surface..':'..x..':'..y end
 
+-- What the registry holds was a nest of the enemy when it came in, and stays one as long as it stands.
 local function entry_of(s,nest)
-  if not (s and s.index and contacts.is_nest(nest)) then return end
+  if not (s and s.index and nest and nest.valid) then return end
   local e=s.nests[s.index[nest.unit_number] or 0]
   if e and e.nest==nest then return e end
 end

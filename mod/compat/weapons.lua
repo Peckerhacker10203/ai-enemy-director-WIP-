@@ -152,7 +152,8 @@ function weapons.profile(p,name,kind)
   end
   return describe(p,name,kind)
 end
-function weapons.of(e) return weapons.profile(e.prototype,e.name,e.type) end
+-- That of an entity. The memo is asked by its name alone: every shot asks for the turret that fired it.
+function weapons.of(e) return profiles[e.name] or weapons.profile(e.prototype,e.name,e.type) end
 -- The reach a walking unit meets. Vanilla artillery does not auto-target
 -- walking units, so its range is no threat to them; it stays a seen defense.
 function weapons.walker_reach(profile,quality)

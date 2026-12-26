@@ -27,10 +27,16 @@ function deadlines.group_pace(speed)
   return speed*GROUP_PACE
 end
 
--- The group pace of a party of the given units.
+-- The group pace of a party of the given units. Each kind of unit is asked once.
 function deadlines.pace(units)
-  local speed=math.huge
-  for _,unit in ipairs(units) do speed=math.min(speed,unit.prototype.speed) end
+  local speeds,speed={},math.huge
+  for _,unit in ipairs(units) do
+    local name=unit.name
+    if not speeds[name] then
+      speeds[name]=unit.prototype.speed
+      speed=math.min(speed,speeds[name])
+    end
+  end
   return deadlines.group_pace(speed)
 end
 

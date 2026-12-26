@@ -155,9 +155,10 @@ local function away(outside_home,e) return not outside_home or dist(outside_home
 
 -- The dated sighting of a turret with the profile, silent when it shows that it cannot fire (defences.silent).
 local function sighted(e,p,tick)
-  local reach=defences.reach(p,e.name,e.quality and e.quality.range_multiplier)
+  local quality=e.quality
+  local reach=defences.reach(p,e.name,quality and quality.range_multiplier)
   return {id=e.unit_number,name=e.name,type=e.type,position=point(e.position),
-    reach=reach,quality=e.quality and e.quality.name,
+    reach=reach,quality=quality and quality.name,
     arc=weapons.edges(p,e.direction),dead=reach>0 and defences.dead(p) or nil,
     silent=defences.silent(e) and tick or nil,seen=tick}
 end

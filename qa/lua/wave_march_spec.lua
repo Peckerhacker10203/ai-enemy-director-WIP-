@@ -100,7 +100,7 @@ end
 -- A member of the group is hit by the building or by somebody.
 local function shoot(wave,cause,tick,group)
   local u=(group or wave.group).members[1]
-  notes.hit{entity=u,cause=cause,tick=tick,original_damage_amount=5,final_damage_amount=5,damage_type={name='physical'}}
+  notes.hit({entity=u,cause=cause,tick=tick,original_damage_amount=5,final_damage_amount=5,damage_type={name='physical'}},group or wave.group)
 end
 local function lose(wave,n,tick)
   for _=1,n do

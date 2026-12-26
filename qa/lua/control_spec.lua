@@ -121,7 +121,7 @@ click(1,buttons.enemy_director_open)
 click(1,assert(player.gui.screen.enemy_director_panel.titlebar.notice, 'notice link missing from title bar'))
 notice=assert(player.gui.screen.enemy_director_notice,'first player could not reopen notice')
 click(1,notice.actions.read)
-local guest={index=2,valid=true,admin=false,force=player.force,gui={screen=gui(nil,{},2)}}
+local guest={index=2,valid=true,admin=false,force=player.force,force_index=1,gui={screen=gui(nil,{},2)}}
 local original=game.get_player
 game.get_player=function(i) return i==2 and guest or original(i) end
 handlers.on_player_joined_game{player_index=2}
@@ -203,15 +203,15 @@ do
 end
 local live=dofile('qa/lua/live_object.lua')
 local nest=live('LuaEntity',{unit_number=1,valid=true,name='biter-spawner',type='unit-spawner',active=true,prototype={},
-  surface=surface,position={x=0,y=0},force=enemy})
+  surface=surface,surface_index=1,position={x=0,y=0},force=enemy})
 local function radar(id,x)
   return live('LuaEntity',{unit_number=id,valid=true,type='radar',name='radar',health=250,destructible=true,
-    position={x=x,y=0},surface=surface,force={index=3}})
+    position={x=x,y=0},surface=surface,surface_index=1,force={index=3}})
 end
 local targets={radar(101,21),radar(102,29)}
 local units={}
 for i=1,12 do units[i]=live('LuaEntity',{valid=true,type='unit',name='small-biter',unit_number=i+10,force=enemy,active=true,
-  commandable={spawner=nest,set_command=function() end},ai_settings={join_attacks=true},surface=surface,position={x=2,y=0},
+  commandable={spawner=nest,set_command=function() end},ai_settings={join_attacks=true},surface=surface,surface_index=1,position={x=2,y=0},
   prototype={speed=0.2,vision_distance=30,attack_parameters={range=1,cooldown=0},collision_box={left_top={x=-0.2,y=-0.2},right_bottom={x=0.2,y=0.2}}}}) end
 local cars={}
 surface.find_entities_filtered=function(q)
@@ -222,7 +222,7 @@ local group
 local formed=16
 surface.create_unit_group=function(q)
   formed=formed+1
-  group=live('LuaCommandable',{unique_id=formed,valid=true,is_script_driven=true,members={},surface=surface,force=enemy,position=q.position},
+  group=live('LuaCommandable',{unique_id=formed,valid=true,is_script_driven=true,members={},surface=surface,surface_index=1,force=enemy,position=q.position},
     {unique_id=true})
   local made=group
   made.add_member=function(u) u.commandable.parent_group=made made.members[#made.members+1]=u end
@@ -265,7 +265,7 @@ do
   for _,row in ipairs(filters.on_entity_died) do passes[row.type or row.name]=row.filter=='type' end
   for _,kind in ipairs{'turret','ammo-turret','electric-turret','fluid-turret','wall','gate'} do
     assert(passes[kind],kind..' deaths are filtered out')
-    handlers.on_entity_died{tick=game.tick,entity={type=kind,valid=true,force=player.force,surface=surface,position={x=900,y=900}}}
+    handlers.on_entity_died{tick=game.tick,entity={type=kind,valid=true,force=player.force,force_index=1,surface=surface,surface_index=1,position={x=900,y=900}}}
     assert(seen[kind],'the death of a '..kind..' did not reach the parties')
   end
   missions.defense_died=defense_died
@@ -283,7 +283,7 @@ end
 -- A native patrol under turret fire keeps its order, and no model is asked
 -- (spec 5.9.3).
 do
-  local gun={unit_number=301,valid=true,type='ammo-turret',name='gun-turret',surface=surface,force=player.force,health=400,
+  local gun={unit_number=301,valid=true,type='ammo-turret',name='gun-turret',surface=surface,surface_index=1,force=player.force,force_index=1,health=400,
     destructible=true,position={x=14,y=0},prototype={name='gun-turret',type='ammo-turret',attack_parameters={range=18}}}
   local patrol=units[12]
   local before,own=#wire,patrol.commandable.parent_group
@@ -588,7 +588,7 @@ do
   setup()
   storage.fed_director.grace_until=0
   local function group_of(id,unit)
-    local g={unique_id=id,valid=true,members={unit},position={x=20,y=0},surface=surface,force=enemy,state=3}
+    local g={unique_id=id,valid=true,members={unit},position={x=20,y=0},surface=surface,surface_index=1,force=enemy,state=3}
     g.set_command=function(c) g.command=c end
     g.destroy=function() g.valid,g.command=false,nil end
     unit.commandable.parent_group=g
@@ -601,7 +601,7 @@ do
   local function paused(tick) return budget.defense_only(storage.fed_director,budget.rules(map_rules.get()),tick) end
   local function building(kind,force)
     return {unit_number=991,valid=true,type=kind,name=kind,health=0,max_health=300,destructible=true,position={x=22,y=0},
-      surface=surface,force=force or player.force}
+      surface=surface,surface_index=1,force=force or player.force,force_index=(force or player.force).index}
   end
   -- Three hits more than a second apart, the last one lethal.
   local function strikes(cause,target,from)
@@ -613,7 +613,7 @@ do
   end
   assert(not strikes(units[1],building('wall'),1000),'a wave of native units started the pause')
   -- The Director bought all but one unit of the wave, and the defenders.
-  local native={unit_number=992,valid=true,type='unit',name='small-biter',position={x=20,y=0},surface=surface,force=enemy,
+  local native={unit_number=992,valid=true,type='unit',name='small-biter',position={x=20,y=0},surface=surface,surface_index=1,force=enemy,
     commandable={parent_group=w.group}}
   w.members[992]=true
   w.group.members[2]=native
@@ -701,7 +701,7 @@ do
   for _,kind in ipairs{'unit','unit-spawner','turret','ammo-turret','electric-turret','fluid-turret','wall','gate','electric-pole','generator','solar-panel'} do
     assert(types[kind],'the death event does not take '..kind)
   end
-  local g={unique_id=904,valid=true,members={units[1]},position={x=2,y=0},surface=surface,force=enemy,state=1}
+  local g={unique_id=904,valid=true,members={units[1]},position={x=2,y=0},surface=surface,surface_index=1,force=enemy,state=1}
   g.set_command=function(c) g.command=c end
   g.destroy=function() g.valid,g.command=false,nil end
   units[1].commandable.parent_group=g
@@ -709,9 +709,9 @@ do
   w.phase,w.sent,w.dispatch_slots='dispatched',true,1
   w.steps={{type='attack_area',destination={x=20,y=0},radius=16,distraction='by_enemy'}}
   wave_steps.advance(w,0)
-  handlers.on_entity_died{tick=game.tick,entity={unit_number=989,valid=true,type='electric-pole',name='big-electric-pole',position={x=20,y=0},surface=surface,force=player.force},cause=units[1]}
+  handlers.on_entity_died{tick=game.tick,entity={unit_number=989,valid=true,type='electric-pole',name='big-electric-pole',position={x=20,y=0},surface=surface,surface_index=1,force=player.force,force_index=1},cause=units[1]}
   assert(w.cut==game.tick,'the wave does not learn that it felled a pole')
-  local gun={unit_number=990,valid=true,type='ammo-turret',name='gun-turret',position={x=20,y=0},surface=surface,force=player.force}
+  local gun={unit_number=990,valid=true,type='ammo-turret',name='gun-turret',position={x=20,y=0},surface=surface,surface_index=1,force=player.force,force_index=1}
   handlers.on_entity_died{tick=game.tick,entity=gun,cause=units[1]}
   step(44)
   assert(w.phase=='dispatched','the breach was called outside phase 3')
@@ -758,7 +758,7 @@ do
   defines.distraction={none=0,by_enemy=1,by_damage=4}
   enemy.get_evolution_factor=function() return 0 end
   setup()
-  local second={unit_number=2,valid=true,name='biter-spawner',type='unit-spawner',active=true,surface=surface,position={x=20,y=0},force=enemy,
+  local second={unit_number=2,valid=true,name='biter-spawner',type='unit-spawner',active=true,surface=surface,surface_index=1,position={x=20,y=0},force=enemy,
     health=350}
   for i,u in ipairs(units) do
     u.valid=true
@@ -804,7 +804,7 @@ do
   assert(party.phase=='home' and party.group.command.type==defines.command.go_to_location,'the helpers stayed after the fight')
 
   local gun={unit_number=700,valid=true,type='artillery-turret',name='artillery-turret',health=2000,destructible=true,position={x=0,y=200},
-    surface=surface,force=player.force}
+    surface=surface,surface_index=1,force=player.force,force_index=1}
   handlers.on_entity_damaged{tick=game.tick,entity=nest,cause=gun,final_damage_amount=40,final_health=160}
   assert(#s.bases[base].book.cards==1 and s.bases[base].book.cards[1].id==700,'the base did not learn where the shell came from')
   handlers.on_entity_damaged{tick=game.tick,entity=nest,final_damage_amount=40,final_health=120}
@@ -843,11 +843,11 @@ do
     module[name]=function(...) seen[#seen+1]=name return original(...) end
   end
   local function unit(id,group)
-    return {unit_number=id,name='small-biter',type='unit',valid=true,force=enemy,surface=surface,position={x=0,y=0},health=5,max_health=15,
+    return {unit_number=id,name='small-biter',type='unit',valid=true,force=enemy,surface=surface,surface_index=1,position={x=0,y=0},health=5,max_health=15,
       prototype={vision_distance=30,speed=.2},commandable={valid=true,parent_group=group},ai_settings={}}
   end
   local function thing(id,kind,force)
-    return {unit_number=id,name=kind,type=kind,valid=true,force=force or player.force,surface=surface,position={x=1,y=0},health=5,
+    return {unit_number=id,name=kind,type=kind,valid=true,force=force or player.force,force_index=(force or player.force).index,surface=surface,surface_index=1,position={x=1,y=0},health=5,
       max_health=350,destructible=true,prototype={name=kind,type=kind,is_building=true}}
   end
   local function hit(entity,cause,damage)
@@ -860,11 +860,18 @@ do
   local group={unique_id=77,valid=true,members={}}
   assert(hit(unit(5))==0 and hit(unit(5),thing(6,'fluid-turret'))==0,'fire on a unit in no group kept the modules busy')
   assert(hit(unit(5,group))>0,'a hit on a unit in a group was left out')
+  -- Whoever asks for the group of the unit that was hit: the engine makes it once.
+  local victim,asked=unit(5,group),0
+  local ai=victim.commandable
+  victim.commandable=nil
+  setmetatable(victim,{__index=function(_,key) if key=='commandable' then asked=asked+1 return ai end end})
+  hit(victim,thing(6,'fluid-turret'))
+  assert(asked==1,'the group of a unit is read '..asked..' times for one hit')
   assert(hit(unit(5),unit(7))>0 and hit(unit(5),thing(8,'turret',enemy))>0,'a hit by a unit or a worm was left out')
   assert(hit(thing(900,'wall'),unit(7))>0,'a hit on a wall was left out')
   assert(hit(thing(900,'wall'),unit(7),0)==0,'a hit without damage kept the modules busy')
   local far=thing(901,'wall')
-  far.surface={name='gleba',index=2}
+  far.surface,far.surface_index={name='gleba',index=2},2
   assert(hit(far,unit(7))==0,'a hit on another planet kept the modules busy')
   reads=0
   handlers.on_entity_spawned{tick=game.tick,entity=unit(9),spawner=nest}
@@ -1092,7 +1099,7 @@ do
   assert(trip.field_notes.hit,'a trip does not know that its scout was hit')
   -- A turret of a force without players counts for the scans from its first hit on.
   local hidden=building(802,'turret',20)
-  hidden.force={index=9,players={}}
+  hidden.force,hidden.force_index={index=9,players={}},9
   hit(trip.scout,hidden)
   assert(storage.fed_combat.fought[9],'the force of a turret that hit a unit is still taken for a part of a machine')
   -- The part of a fence that falls is known by its name (compat/defences).
