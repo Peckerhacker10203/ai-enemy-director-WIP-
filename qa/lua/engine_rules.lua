@@ -70,7 +70,8 @@ end
 local SEARCH=set('area position radius name type ghost_name ghost_type direction force quality limit invert collision_mask')
 function rules.search(q)
   only(q,SEARCH,'a search')
-  assert(q.area or q.position or type(q.type)=='table' and set(table.concat(q.type,' '))['ammo-turret'],'a search of the whole surface')
+  local kinds=q.ghost_type or q.type
+  assert(q.area or q.position or type(kinds)=='table' and set(table.concat(kinds,' '))['ammo-turret'],'a search of the whole surface')
   assert(not (q.area and (q.position or q.radius)),'a search in an area and round a point')
   if q.position then place(q.position,'the middle of a search') end
   if q.radius then assert(finite(q.radius) and q.radius>=0,'the radius of a search') end

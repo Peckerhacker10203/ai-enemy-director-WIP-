@@ -114,8 +114,15 @@ do
     {{"big-biter","","small-biter"},"big-biter - small-biter"},{{},""},{{"big-biter","big-biter"},"big-biter big-biter",true}}
   local guns,shows={},{}
   for i,row in ipairs(rows) do guns[i],shows[i]=listed(row[1],row[3]) end
-  game={surfaces={{find_entities_filtered=function(q) same(#q.type,3) return guns end},{find_entities_filtered=function() return {} end}}}
+  -- The ghost of a turret has a list of its own.
+  local ghost,ghost_shows=listed{"big-biter","big-biter"}
+  game={surfaces={{find_entities_filtered=function(q)
+    if q.type=="entity-ghost" then same(#q.ghost_type,3) return {ghost} end
+    same(#q.type,3)
+    return guns
+  end},{find_entities_filtered=function() return {} end}}}
   priorities.tidy()
   for i,row in ipairs(rows) do same(shows[i](),row[2]) end
+  same(ghost_shows(),"big-biter")
 end
 return true

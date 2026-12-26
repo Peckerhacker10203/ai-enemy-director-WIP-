@@ -455,7 +455,7 @@ do
   base.heard={tick=0,lessons={plasma=3}}
   local wave=wave_of(rep('big-biter',12))
   adaptation.leaves(wave,HERE,0)
-  adaptation.migrate()
+  adaptation.migrate(true)
   is(adaptation.status().waiting,12,'who waits')
   is(plan(FAR),'physical 50: physical 100 50','what is left of the lessons')
 end
@@ -476,14 +476,22 @@ do
   other.id,other.group.unique_id=502,502
   registry.state().records={[501]=wave,[502]=other}
   game.tick=5000
-  adaptation.migrate()
+  adaptation.migrate(true)
   is(adaptation.status().waiting,3,'who waits')
   is(tostring(storage.fed_adaptation.queue),'nil','the queue of 0.41')
   for tick=5000,5200 do adaptation.work(tick) end
   is(counted(wave)..', '..counted(other),'big-biter laser 90: 3, big-biter: 3','the wave that is out, and one that will set out')
   is(adaptation.status().exchanged.physical[90],3,'the count of the save')
-  adaptation.migrate()
+  adaptation.migrate(true)
   is(tidied..' '..adaptation.status().waiting..' '..counted(wave),'1 0 big-biter laser 90: 3','a second time')
+  -- A map that is new to the mod has nothing of 0.41: the lists of its turrets are the player's own.
+  storage.fed_adaptation=nil
+  adaptation.migrate(false)
+  is(tidied..' '..type(storage.fed_adaptation.marks),'1 table','a new map')
+  -- A save of 0.41 in which no wave had left yet may hold such lists.
+  storage.fed_adaptation=nil
+  adaptation.migrate(true)
+  is(tidied,2,'a save of 0.41 before its first wave')
   priorities.tidy=tidy
   game.tick=0
 end

@@ -83,7 +83,7 @@ function variants.hits.setup(q)
   local s=clear()
   local types=prototypes.mod_data['fed-damage-types'].data
   q.m.types,q.m.usual=types.kinds,types.hits
-  expect(q,#types.kinds==(script.active_mods['space-age'] and 6 or 5) and types.hits['qa-plasma']==12,'the damage types')
+  expect(q,#types.kinds==(script.active_mods['space-age'] and 7 or 6) and types.hits['qa-plasma']==12,'the damage types')
   local rows,worst,hits=prototypes.mod_data['qa-twins'].data.rows,0,0
   for _,row in ipairs(rows) do
     local plain,twin=couple(s,row,0,0)
@@ -458,7 +458,17 @@ function variants.kept.setup(q)
   for i,name in ipairs(AIMS) do list.set_priority_target(i,name) end
   turret_priorities.apply(list)
   local empty=s.create_entity{name='gun-turret',position={6,50},force='player'}
-  q.guns,q.listed={list,empty},#list.priority_targets
+  local fallen=s.create_entity{name='entity-ghost',inner_name='gun-turret',position={12,50},force='player'}
+  for i=1,#list.priority_targets do fallen.set_priority_target(i,list.get_priority_target(i)) end
+  q.guns,q.listed={list,empty,fallen},#fallen.priority_targets
+  -- One of each kind that resists the acid of the other mod, but for those that resist its own damage as well: no list
+  -- can name them.
+  q.acid={}
+  for name,p in pairs(prototypes.get_entity_filtered{{filter='type',type='unit'}}) do
+    if name:find('^fed%-adapted%-big%-biter%-') and name:find('acid',1,true) and not name:find('plasma',1,true) then
+      q.acid[#q.acid+1]=s.create_entity{name=name,position={-150+3*#q.acid,40},force='enemy'}
+    end
+  end
   adaptation.leaves(wave,'nauvis/5,0',game.tick)
 end
 function variants.kept.update(q)
@@ -468,8 +478,9 @@ function variants.kept.update(q)
     if u.name:find('^fed%-adapted%-') then adapted[#adapted+1]=u.name end
     numbers[#numbers+1]=u.unit_number
   end
+  expect(q,#q.acid>=12,#q.acid..' kinds resist acid')
   expect(q,#adapted==60 and q.listed>200,#adapted..' animals and '..q.listed..' entries of the kinds of 0.41')
-  storage.qa_renamed={wave=q.wave,group=q.group,numbers=numbers,guns=q.guns,slots=q.slots,names=q.names}
+  storage.qa_renamed={wave=q.wave,group=q.group,numbers=numbers,guns=q.guns,slots=q.slots,names=q.names,acid=q.acid}
   if checkpoint~='kept' then return finish(q) end
   q.done=true
   game.server_save('qa-kept')
@@ -491,6 +502,11 @@ function variants.renamed.setup(q)
   expect(q,plain==60 and #kept.group.members==60 and wave.slots==kept.slots,plain..' of 60 are the plain animals they came from')
   q.m.aims=aims(kept.guns[1])
   expect(q,table.concat(q.m.aims,' ')==table.concat(AIMS,' ')..' fed-biter-5 fed-spitter-5','the turret aims at '..table.concat(q.m.aims,' '))
+  expect(q,table.concat(aims(kept.guns[3]),' ')==table.concat(q.m.aims,' '),'the ghost of a turret aims at '..#kept.guns[3].priority_targets)
+  local alive=0
+  for _,u in ipairs(kept.acid) do if u.valid and u.name=='big-biter' then alive=alive+1 end end
+  q.m.acid=alive
+  expect(q,alive==#kept.acid,alive..' of '..#kept.acid..' that resisted acid are left')
   expect(q,#kept.guns[2].priority_targets==0,'the turret without a list has one')
   expect(q,not storage.fed_adaptation.queue,'the queue of 0.41 stays')
 end

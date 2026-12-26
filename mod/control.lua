@@ -81,7 +81,7 @@ local function initialize()
   if not storage.fed_generation then storage.fed_generation = 1 end
   technology.invalidate()
   intelligence.migrate(storage.fed_combat)
-  adaptation.migrate()
+  adaptation.migrate(existing)
   -- The bases stand now, so the old brood joins theirs.
   cycle.migrate()
   waves.migrate()
