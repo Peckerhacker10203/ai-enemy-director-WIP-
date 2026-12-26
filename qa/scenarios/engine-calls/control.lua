@@ -6,6 +6,7 @@
 --   priors  the damage of each turret's prior against the damage it deals
 --   arcs    which way a unit sees a flamethrower turret face, against where it fires
 --   groups  a vanilla attack group and its units: orders, members, spawner
+--   deaf    spitters on an attack on an area that lies behind a turret beside their way
 --   fight   a commanded wave with its support group against walls and turrets
 --   repair  waves that stop attacking a turret repaired as fast as they hit it, and go on
 --   walled  a wave whose turret stands behind walls that take it long to tear down
@@ -687,6 +688,49 @@ end
 local function focus_step(t)
   return {type='attack',target_id=t.unit_number,name=t.name,position={x=t.position.x,y=t.position.y},surface=t.surface.name,
     distraction='none'}
+end
+
+-- deaf ----------------------------------------------------------------------
+
+-- The support group of a front that is deaf on its walk has its attack deaf as well (wave_chain), on one thing or on an
+-- area: it comes past a turret beside the way and strikes at the goal. An attack by_enemy is drawn off by that turret.
+-- No turret has ammunition.
+local deaf={limit=6000}
+variants.deaf=deaf
+
+function deaf.setup(q)
+  q.lanes={}
+  -- One ground for all: a second one would take the units of the first away.
+  local s=prepare({x=4000,y=4000},-32,-64,160,464)
+  for i,name in ipairs{'target','area','by_enemy'} do
+    local o={x=4000,y=3800+200*i}
+    local group=group_at(s,o,{'small-spitter','small-spitter','small-spitter','small-spitter','small-spitter','small-spitter'})
+    local lane={name=name,beside=build(s,'gun-turret',at(o,60,12)),goal=build(s,'gun-turret',at(o,120,0))}
+    group.set_command(name=='target' and {type=defines.command.attack,target=lane.goal,distraction=defines.distraction.none}
+      or {type=defines.command.attack_area,destination=at(o,120,0),radius=16,
+        distraction=defines.distraction[name=='area' and 'none' or name]})
+    group.start_moving()
+    q.lanes[i]=lane
+  end
+end
+
+function deaf.update(q,tick)
+  local open=false
+  for _,lane in ipairs(q.lanes) do
+    for _,name in ipairs{'beside','goal'} do
+      local e=lane[name]
+      if not (e.valid and e.health==e.max_health) then lane.first=lane.first or name end
+    end
+    open=open or lane.goal.valid
+    q.m[lane.name]={first=lane.first,beside=lane.beside.valid,goal=lane.goal.valid}
+  end
+  if open then return end
+  q.m.ticks=tick-q.start
+  for _,name in ipairs{'target','area'} do
+    expect(q,q.m[name].first=='goal' and q.m[name].beside,'a turret beside the way draws a deaf attack off: '..name)
+  end
+  expect(q,q.m.by_enemy.first=='beside','a turret beside the way draws nobody off, so the case tells nothing')
+  finish(q)
 end
 
 -- fight ---------------------------------------------------------------------

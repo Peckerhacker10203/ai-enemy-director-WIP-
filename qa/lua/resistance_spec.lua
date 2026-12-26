@@ -62,7 +62,7 @@ end
 local function strike(unit,amount,kind,tick)
   local own=unit.prototype.resistances[kind] or {decrease=0,percent=0}
   local rest=amount-own.decrease
-  if amount<1 then rest=amount/(own.decrease+1) elseif rest<1 then rest=1/(2-rest) end
+  if rest<1 then rest=amount<1 and amount/(own.decrease+1) or 1/(2-rest) end
   local final=rest*(1-own.percent)
   unit.health=math.max(0,unit.health-final)
   local event={entity=unit,damage_type={name=kind},original_damage_amount=amount,final_damage_amount=final,final_health=unit.health,tick=tick or 100}
@@ -124,6 +124,16 @@ do
     near(unit.health,1000-row[5],"what is left")
     near(event.final_health,unit.health,"what the event says is left")
   end
+  -- A mod may make an animal weak against a type, so that a hit takes more than it is: as measured on both engines.
+  for _,row in ipairs{{-2,.05,2.05},{-1,.4,1.4},{-.5,.9,1.4},{-.5,.4,.8},{-.5,3,3.5}} do
+    prototypes.entity["big-biter"].resistances.fire={decrease=row[1],percent=0}
+    prototypes={entity=prototypes.entity,mod_data=prototypes.mod_data,damage=prototypes.damage}
+    local unit=marked("big-biter","fire",50)
+    near(strike(unit,row[2],"fire").final_damage_amount,row[3]/2,"a hit of "..row[2].." on a weakness of "..row[1])
+    near(unit.health,1000-row[3]/2,"what is left")
+  end
+  prototypes.entity["big-biter"].resistances.fire=nil
+  prototypes={entity=prototypes.entity,mod_data=prototypes.mod_data,damage=prototypes.damage}
   -- An animal without a mark keeps the engine's word.
   local plain=animal("big-biter",375)
   local event=strike(plain,24,"physical")
@@ -212,6 +222,35 @@ do
   print("PASS a player reads what the animal under his mouse resists")
   leave()
 end
+
+-- The migration names every kind that 0.41 can have made for the types of the game: each alone, each pair, and all, at each
+-- step, for every animal. A mod's turret may deal any of them. It makes each the animal it came from.
+do
+  local file=assert(io.open("mod/migrations/0.42.0.json"))
+  local heirs,rows={},0
+  for old,new in file:read("*a"):gmatch('%["([^"]+)", "([^"]+)"%]') do
+    assert(not heirs[old],old.." twice")
+    heirs[old],rows=new,rows+1
+  end
+  file:close()
+  local GAME={"acid","electric","explosion","fire","impact","laser","physical","poison"}
+  local sets={"all"}
+  for i,one in ipairs(GAME) do
+    sets[#sets+1]=one
+    for j=i+1,#GAME do sets[#sets+1]=one.."-and-"..GAME[j] end
+  end
+  local wanted=0
+  for _,name in ipairs(PARENTS) do
+    for _,set in ipairs(sets) do
+      for _,step in ipairs(name:find("^small") and {25,50} or {25,50,70,75,80,90}) do
+        wanted=wanted+1
+        same(heirs["fed-adapted-"..name.."-"..set.."-"..step],name,"the heir of "..name.." "..set.." "..step)
+      end
+    end
+  end
+  same(rows,wanted,"the rows of the migration")
+end
+print("PASS every adapted animal of 0.41 has an heir")
 
 -- The types of another mod come in by themselves, those of the most turrets first. The set of all holds every type. A
 -- type nobody defines and a minor part of a shot are none. The mod gone, its type is resisted no more.

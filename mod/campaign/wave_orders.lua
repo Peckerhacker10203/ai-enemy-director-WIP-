@@ -47,7 +47,6 @@ local order=require('campaign.target_order')
 local units=require('campaign.brood_units')
 local wave_cards=require('campaign.wave_cards')
 local roster=require('campaign.wave_roster')
-local native_economy=require('campaign.native_economy')
 local orders={leg_ticks=3000,walk_radius=8,attack_radius=order.attack_radius,hold_ticks=600,split_slots=150,split_delay=60,
   raze_near=64,before=32}
 
@@ -88,9 +87,6 @@ end
 function orders.issue(wave,step)
   local c=command(step)
   if step.dig and orders.all_ranged(wave.group) then c.distraction=defines.distraction.by_enemy end
-  local walk={wave.group.position}
-  for _,part in ipairs(step.commands or {step}) do walk[#walk+1]=part.destination or part.position end
-  native_economy.walk(wave.group,walk)
   wave.group.set_command(c)
   wave.issued=c.type
 end
@@ -735,17 +731,17 @@ function orders.worn(wave)
 end
 
 -- Whether the walk the wave is on brings all of its front out of the fire of the turrets it knows within the tiles, or
--- ends within them. With its support group whether that one's does, which leads behind the front. Looked at every
--- 2 tiles.
+-- ends within them. With its support group whether that one's does: to its attack, or its walk and then that of the
+-- front. Looked at every 2 tiles.
 function orders.leaves(s,wave,tiles,support)
   local group=support and support.group or wave.group
   local seen,spread=order.seen(s,wave),roster.spread_of(#group.members)
   local from,walked,places=group.position,0,{}
-  if support then
-    if support.step and support.step.type=='go_to' then places[1]=support.step.to or support.step.destination end
-    places[#places+1]=wave.group.position
-  end
-  for i=wave.step,#wave.steps do
+  local own=support and support.step
+  if own then places[1]=own.to or own.destination or own.position end
+  local attacks=orders.strikes(own)
+  if support and not attacks then places[#places+1]=wave.group.position end
+  for i=wave.step,attacks and 0 or #wave.steps do
     local walk=wave.steps[i].commands and wave.steps[i].commands[1] or wave.steps[i]
     if walk.type~='go_to' then break end
     places[#places+1]=walk.to or walk.destination

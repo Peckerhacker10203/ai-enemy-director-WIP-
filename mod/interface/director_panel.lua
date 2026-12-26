@@ -17,7 +17,7 @@ local version = 4
 -- The content of a tab is 512 units high, so that no tab needs a scroll bar. Where the screen
 -- has no room for that it is what the frame, the title and the tabs (112 units) leave of it.
 local content_height, frame_height, least_height = 512, 112, 120
--- A number that nobody types on is stored after so many ticks.
+-- A number that nobody types on is stored after so many ticks, with the next update of the open window.
 local still_ticks = 300
 
 local tabs = {
@@ -110,13 +110,18 @@ local function change(player, tags, value)
   if player.admin and value ~= settings.global[tags.fed_setting].value then world.change(tags.fed_setting, value) end
 end
 
--- The number typed is stored, the nearest one that the field takes. An empty field changes nothing.
-local function store_typed(player)
+-- The number typed is stored, the nearest one that the field takes. An empty field changes nothing. entry: what the
+-- player types on now, if he does. It is noted first, as the change updates the window at once.
+local function store_typed(player, entry)
   local field = typing(player.index)
-  if not field then return end
-  storage.fed_panel_typing[player.index] = nil
-  local value = field.valid and tonumber(field.text)
-  if value then change(player, field.tags, math.max(field.tags.fed_least, math.min(field.tags.fed_most, value))) end
+  if entry or field then
+    storage.fed_panel_typing = storage.fed_panel_typing or {}
+    storage.fed_panel_typing[player.index] = entry
+  end
+  local value = field and field.valid and tonumber(field.text)
+  if value and not (entry and entry.field == field) then
+    change(player, field.tags, math.max(field.tags.fed_least, math.min(field.tags.fed_most, value)))
+  end
 end
 
 -- Only the tab the player sees is updated; the others are when they are chosen.
@@ -187,14 +192,17 @@ function actions.check(player)
   if player.admin and options.enabled and not options.reference and not game.simulation then bridge.probe() end
 end
 
--- The player and the element of an event on an element of their own. The game tells of no field that is left, so
--- what was typed is stored as the player does something elsewhere.
-local function source(event)
+-- The player and the element of an event on an element of their own.
+local function own(event)
   local player, element = game.get_player(event.player_index), event.element
-  if player and element and element.valid and element.player_index == player.index then
-    if element ~= typing(player.index) then store_typed(player) end
-    return player, element
-  end
+  if player and element and element.valid and element.player_index == player.index then return player, element end
+end
+
+-- The same. The game tells of no field that is left, so what was typed is stored as the player does something elsewhere.
+local function source(event)
+  local player, element = own(event)
+  if player and element ~= typing(player.index) then store_typed(player) end
+  return player, element
 end
 
 function ui.click(event, status)
@@ -220,10 +228,9 @@ end
 
 -- A field for a number holds the least and the most it takes in its tags.
 function ui.typed(event)
-  local player, element = source(event)
+  local player, element = own(event)
   if not player or not element.tags.fed_most then return end
-  storage.fed_panel_typing = storage.fed_panel_typing or {}
-  storage.fed_panel_typing[player.index] = {field = element, tick = event.tick}
+  store_typed(player, {field = element, tick = event.tick})
 end
 
 function ui.confirmed(event, status)

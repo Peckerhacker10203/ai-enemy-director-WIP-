@@ -350,9 +350,10 @@ local function left_behind(wave,unit,tick)
 end
 
 -- An attack that nothing holds and that does not come on: the way there is open, no turret fires at the
--- front, and still that neither moved nor hit anything for 300 ticks. Where the goal is farther than 28 tiles the engine may
--- look for a way for up to 1,010 (native_economy), so the front has 1,200 there. The engine never ends an attack on an area where only
--- rails or a train are left which nobody there reaches (2.1.28), and units may be stuck in the fight of their group.
+-- front, and still that neither moved nor hit anything for 300 ticks. Where the goal is farther than 28 tiles the engine
+-- may look for a way for up to 1,010 (600 tiles of wood, 2.1.28), so the front has 1,200 there. The engine never ends an
+-- attack on an area where only rails or a train are left which nobody there reaches (2.1.28), and units may be stuck in
+-- the fight of their group.
 local function lapsed(wave,step,unit,gained,tick)
   if step.type~='attack' and not orders.by_area(step) then return false end
   local p,goal=unit.position,orders.goal(step)

@@ -7,37 +7,39 @@
 --   runners included, stays in the wave's own group, the front, which keeps
 --   every order of the wave and walks at its slowest member's pace. At most
 --   one support group per wave and 64 chains; a wave above that goes whole.
--- * Arriving together. The way runs from where the wave leaves through its
---   walks to the first thing it attacks, for a breach push its way through the passage.
---   The front's faster pace would bring it there alone, so the wave leaves
---   with a head start of its support group: the front first waits in stops
---   of at most 600 ticks, 2,400 in all, worked out from both paces and the
---   way. A front in the reach of a turret it knows does not wait, and one that is hit waits no
---   longer (wave_dig). It does not run at what it only sees. The support group walks the way to its stand-off before that first
---   target, and 2 tiles before the reach of a seen turret, or the hole of a
---   push, it waits until the front has entered it. One that is not slower
---   than the front walks no farther than the front stands. Where that ground
---   is blocked it takes none inside a seen reach the front has not entered,
---   but looks up to 32 tiles back along the way.
+-- * Arriving together. The way runs from where the wave leaves through its walks to the first thing it attacks, for a
+--   breach push its way through the passage. The front enters the reach of a turret first. So the support group waits
+--   30 tiles before the first reach of a turret the wave knows, or the hole of a push, until the front is so near to
+--   it that it enters first, however much faster it walks. Where the first reach begins within 30 tiles of where they
+--   leave, it stays there until the front has set out, in stops of 15 ticks. From then on, and at once where there is
+--   no such place, nothing holds it back. One that is faster than the front walks no farther than that stands, until it
+--   has entered the reach. Where that ground is blocked it takes none inside a known reach that begins farther on, but
+--   looks up to 32 tiles back along the way. Nobody waits for a front that fights: the support group fights there.
+-- * The head start. The front's faster pace would bring it to a far target alone. So as a wave is sent for the first
+--   time the front waits in stops of at most 600 ticks, 2,400 in all, worked out from both paces and the way to 2 tiles
+--   before the first reach or hole, else to the stand-off before the target. Where that reach begins within 30 tiles it
+--   does not wait: it would stand in sight of the guns, and to a gun 12 tiles into whose reach they come the spitters
+--   need hardly more time than it. A wave that leaves from where it met a line, or was sent before, waits only while it
+--   has hit nothing and no turret it knows is within 30 tiles beyond its reach: what is sent on to a further target
+--   stands among the player's buildings. A front in the reach of a turret it knows does not wait, and one that is hit
+--   waits no longer (wave_dig). It does not run at what it only sees.
 -- * One wave. The support group is no wave of its own: its units stay the
 --   wave's tracked members, so its slots, losses, sightings of a dead
 --   defense and the outcome are the wave's (wave_roster finds the wave of
 --   either group).
--- * Following. Every 120 ticks the support group gets its order again. Once
---   the front has its first target, that is the point on the approach that
---   lies the stand-off behind the front: the shortest range of the support
---   group's living members less 2 tiles, at most back at the start of the
---   approach. While the front fights (attacking_target or
---   attacking_distraction) it attacks the area there instead (radius the
---   stand-off, by_enemy). Where the straight walk to its place would bring it nearer to
---   the reach of a seen turret than 8 tiles and its spread, or than the place itself lies, and nearer than the
---   way of the wave does, its order is a leg to
---   the farthest corner of that way it can walk straight to, and the next one follows
---   there: the engine would lead it through the line by the shortest way, and alone it
---   would draw the first shot. On its walks it is as deaf as its front (wave_orders.walk_distraction). In a focus step
---   (5.2.14) it makes the same attack
---   once the front attacks the turret inside its reach, so the front still
---   arrives first, and keeps to it while the turret stands.
+-- * The same attack. Every 120 ticks the support group gets its order again. Once nothing holds it back it makes the
+--   attack of the front itself, while that still walks there: on the turret of a focus step (5.2.14), else the first
+--   attack the front has before it. It shoots from its own range, so it needs no place behind the front. As long as the
+--   front is deaf on its walk (orders.marches) so is this attack: a gun beside the way would draw the group off.
+-- * Following. Only while the front walks on to a further target, or hunts a player, the support group follows it: to
+--   the point on the approach that lies the stand-off behind the front, the shortest range of the support group's
+--   living members less 2 tiles, at most back at the start of the approach. While the front fights on such a walk
+--   (attacking_target or attacking_distraction) it attacks the area there instead (radius the stand-off, by_enemy).
+-- * Its own walk. Where the straight walk to its place would bring it nearer to the reach of a known turret than 8
+--   tiles and its spread, or than the place itself lies, and nearer than the way of the wave does, its order is a leg
+--   to the farthest corner of that way it can walk straight to, and the next one follows there: the engine would lead it
+--   through the line by the shortest way, and alone it would draw the first shot. On its walks it is as deaf as its
+--   front (wave_orders.walk_distraction).
 -- * An order that changes nothing is not given again: the same attack, an
 --   area within the 2 tiles of slack the stand-off leaves, a walk within its
 --   own radius.
@@ -48,9 +50,10 @@
 --   turrets in its range first.
 -- * Razing. Where the front takes one building after another the support group begins at the last of them (other_end).
 -- * Completions (5.2.2): each gives the next order in the same event: the one
---   that follows the front now, or, when that is the order just done or
---   failed, a stop of 60 ticks, before a reach only until the front enters
---   it (at least 15). A failed order is given again after the stop.
+--   that is due now, or, when that is the order just done or
+--   failed, a stop of 60 ticks, before a reach only until the front opens the way
+--   (at least 15). A failed order is given again after the stop. The engine ends an attack on an area
+--   after one round of blows: that is given again at once, but after 60 ticks when it was over within 15.
 -- * Out of a place without room. A group that has not moved yet is made in the middle of another one, where
 --   perhaps no body fits, and then all its orders may fail. So the first order that fails forms it
 --   anew where its largest have room (make_room), as the front does (wave_groups.failed).
@@ -63,7 +66,7 @@
 -- Shapes: wave.support={id=unique_id, group=, from=where the front last
 -- left for an attack, step=the last order given (a wave_orders step with
 -- aim=the point it was worked out for; nil once it failed), issued=its
--- command's type, followed=the last follow step's tick, failed=the tick an
+-- command's type, given=the tick it was given, followed=the last follow step's tick, failed=the tick an
 -- order last failed, or nil, passed=the last corner of the way it came to, moved=true from
 -- the new group a failed order made until an order succeeds, or nil}. A step of the wave
 -- with head=true is a stop
@@ -80,11 +83,12 @@ local deadlines=require('field.deadlines')
 local exposure=require('field.walk_exposure')
 local seen_turret=require('field.seen_turret')
 local limits=require('field.command_limits')
-local chain={limit=64,follow_ticks=120,slack=2,head_ticks=600,head_stops=4,lead_radius=1,gate_ticks=15,
+local chain={limit=64,follow_ticks=120,slack=2,head_ticks=600,head_stops=4,lead_radius=1,gate=30,gate_ticks=15,set_out=1,
   back_step=4,back_steps=8}
 
 local SLACK,WALK_RADIUS,WAIT=chain.slack,orders.walk_radius,limits.spacing
-local HEAD_TICKS,HEAD_STOPS,LEAD_RADIUS,GATE_TICKS=chain.head_ticks,chain.head_stops,chain.lead_radius,chain.gate_ticks
+local HEAD_TICKS,HEAD_STOPS,LEAD_RADIUS=chain.head_ticks,chain.head_stops,chain.lead_radius
+local GATE,GATE_TICKS,SET_OUT=chain.gate,chain.gate_ticks,chain.set_out
 local BACK_STEP,BACK_STEPS=chain.back_step,chain.back_steps
 
 local function dist(a,b) return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2) end
@@ -198,39 +202,85 @@ local function entries(wave,points,hole)
   return list
 end
 
--- Where the support group walks to while the front is on its way to its first
--- target: the way's points, the length along it and how far the front has
--- come; and, before a reach, the ticks until the front enters it. Nil once the
--- front is there. The front is looked for up to the end of its current walk only: one that left its way
--- may stand nearest to a stretch it has not begun, and its spitters would go there alone.
-local function lead(wave,ranged)
+-- Where the support group waits for the front while that is on its way to its first target: 30 tiles before the
+-- first reach, or the hole of a push, until the front is so near to it that it enters first, however much faster it
+-- walks. The way's points and the length along it; and the ticks until the support group sets out. Where the first
+-- reach begins nearer than that, it stays where it is until the front has gone a tile (stays). Nil when nothing
+-- holds the support group back. The front is looked for up to the end of its current walk only: one that left its way
+-- may stand nearest to a stretch it has not begun, and its spitters would go there alone. A support group that is the
+-- faster one walks no farther than the front stands until that has entered the reach.
+local function gate(wave,ranged)
   local points,_,hole,leg=way(wave)
   if not points then return end
   local front=wave.group
-  local length=deadlines.length(points)
   local walked=locate({table.unpack(points,1,leg or #points)},front.position)
-  if walked>=length then return end
-  local pace=deadlines.pace(front.members)
-  local limit,gate=length-stand_off(ranged)
+  local pace,own=deadlines.pace(front.members),deadlines.pace(ranged)
+  local ahead,limit=own>pace and 0 or (GATE-SLACK)*pace/own
+  -- One that attacks its target without a step, as a wall before it, has set out as well.
+  local out=walked>=SET_OUT or wave.focus and front.state==defines.group_state.attacking_target
   for _,entry in ipairs(entries(wave,points,hole)) do
-    if entry>walked and entry-SLACK<limit then limit,gate=entry-SLACK,entry end
+    if own<=pace and not out and entry<=GATE then return {stays=true},0 end
+    if entry-ahead>walked and (own>pace or entry>GATE) then limit=math.min(limit or math.huge,entry) end
   end
-  if deadlines.pace(ranged)>=pace and walked<limit then limit=walked end
-  return {points=points,length=limit,walked=walked},gate and (gate-walked)/pace
+  if not limit then return end
+  return {points=points,length=own>pace and walked or limit-GATE},(limit-ahead-walked)/pace
+end
+
+-- What the support group razes while the front razes its focus (orders.left_standing): the building it is at, else
+-- the last of the plan that stands and that no seen turret covers. The front begins at the other end, and what it is
+-- at falls before the spitters are there: a group whose target is gone goes at what stands beside it, a wall as a rule.
+local function other_end(wave)
+  local running,seen,last=wave.support.step
+  for i=#wave.steps,wave.step+1,-1 do
+    local step=wave.steps[i]
+    if step.raze and seen_turret.find(step.target_id,step) then
+      if running and running.target_id==step.target_id then return step end
+      seen=seen or order.seen(storage.fed_combat,wave)
+      last=last or not turret_cover.in_reach(seen,step.position) and step or nil
+    end
+  end
+  return last or wave.focus
+end
+
+-- What the front attacks now, or first once it has done its walk: the support group makes the same attack, deaf as
+-- long as its front is: else what stands beside the way would draw it off. Nil on a walk to a further target, on which
+-- it follows the front, and for the hunt of a player.
+local function attack_of(wave)
+  local focus=wave.focus
+  if focus then
+    local at=focus.raze and other_end(wave) or focus
+    local attack={type='attack',target_id=at.target_id or at.id,name=at.name,position=at.position,surface=at.surface,
+      distraction=focus.distraction or 'none',dig=focus.dig}
+    return not orders.gone(attack) and attack or nil
+  end
+  if not orders.strikes(wave.steps[wave.step]) and not way(wave) then return end
+  local deaf=orders.marches(wave) and 'none'
+  for i=wave.step,#wave.steps do
+    for _,c in ipairs(wave.steps[i].commands or {wave.steps[i]}) do
+      if c.hunt then return end
+      if c.type=='attack' and not orders.gone(c) then
+        return {type='attack',target_id=c.target_id,name=c.name,position=c.position,surface=c.surface,
+          distraction=deaf or c.distraction}
+      elseif c.type=='attack_area' then
+        return {type='attack_area',destination=c.destination,aim=c.destination,radius=c.radius,
+          distraction=deaf or 'by_enemy'}
+      end
+    end
+  end
 end
 
 -- Ground near the point that the unit can stand on.
 local function ground(name,p) return game.surfaces.nauvis.find_non_colliding_position(name,p,WALK_RADIUS,1) end
 
--- Ground for the support group ahead on the way, outside every seen reach the
--- front has not entered: near its place there, else farther back along the
+-- Ground for the support group ahead on the way, outside every seen reach that
+-- begins beyond its place or beside the way: near its place there, else farther back along the
 -- way in 4-tile steps, at most 32 tiles and to its start; nil when all of it
 -- is blocked.
 local function ground_ahead(wave,name,ahead)
   local closed={}
   for _,t in ipairs(order.seen(storage.fed_combat,wave)) do
     local entry=exposure.entry(t,ahead.points)
-    if not entry or entry>ahead.walked then closed[#closed+1]=t end
+    if not entry or entry>ahead.length then closed[#closed+1]=t end
   end
   local function open(q)
     for _,t in ipairs(closed) do
@@ -294,41 +344,20 @@ local function corner_before(wave,ranged,to)
   end
 end
 
--- What the support group razes while the front razes its focus (orders.left_standing): the building it is at, else the
--- last of the plan that stands and that no seen turret covers. The front begins at the other end, and what it is at falls
--- before the spitters are there: a group whose target is gone goes at what stands beside it, a wall as a rule.
-local function other_end(wave)
-  local running,seen,last=wave.support.step
-  for i=#wave.steps,wave.step+1,-1 do
-    local step=wave.steps[i]
-    if step.raze and seen_turret.find(step.target_id,step) then
-      if running and running.target_id==step.target_id then return step end
-      seen=seen or order.seen(storage.fed_combat,wave)
-      last=last or not turret_cover.in_reach(seen,step.position) and step or nil
-    end
-  end
-  return last or wave.focus
-end
-
--- The order that follows the front as it stands now; nil when either group
--- is gone. The point is ground the wave's largest unit can stand on, else
--- the front's own position. Also returns the ticks until the front opens the
--- way on, when the support group waits before a reach.
+-- The order for the support group as the front stands now; nil when either group
+-- is gone: the wait for the front at its place before a reach or where it stands,
+-- the attack of the front, or the walk behind it. The point is ground the wave's
+-- largest unit can stand on, else the front's own position. Also returns the ticks
+-- until the front opens the way on, when the support group waits for it. A front
+-- that fights is not waited for: the support group fights where that does.
 local function follow_up(wave,ranged)
-  local front,support=wave.group,wave.support
-  local fights=roster.fights(front)
-  local ahead,opens=lead(wave,ranged)
-  local focus=wave.focus
-  if focus then
-    local at=focus.raze and other_end(wave) or focus
-    local id=at.target_id or at.id
-    local running=support.step and support.step.target_id==id
-    local attack={type='attack',target_id=id,name=at.name,position=at.position,surface=at.surface,
-      distraction=focus.distraction or 'none',dig=focus.dig}
-    if (running or (fights and not opens)) and not orders.gone(attack) then return attack end
-  end
-  local d=stand_off(ranged)
-  if fights then ahead=nil end
+  local front=wave.group
+  local ahead,opens=gate(wave,ranged)
+  local attack=not ahead and attack_of(wave)
+  if attack then return attack end
+  local d,fights=stand_off(ranged),roster.fights(front)
+  if fights then ahead=nil
+  elseif ahead and ahead.stays then return {type='stop',ticks=GATE_TICKS,distraction='by_damage'},opens end
   local name,p,q=roster.largest(wave)
   if ahead then p,q=point_at(ahead.points,ahead.length),ground_ahead(wave,name,ahead)
   else
@@ -348,6 +377,7 @@ local function following(wave)
   local ranged=units_in(wave,support.group)
   if #ranged==0 or #units_in(wave,wave.group)==0 then return end
   local step,opens=follow_up(wave,ranged)
+  if step.type=='stop' then return step,opens end
   local corner=corner_before(wave,ranged,step.destination or step.position)
   if not corner then return step,opens end
   local leg=orders.leg({group=support.group,members=wave.members},corner,orders.walk_distraction(wave))
@@ -403,7 +433,7 @@ local function give(s,wave,step)
   local support=wave.support
   local moved=roster.fights(support.group) and (support.torn~=nil or step.type=='attack')
   if moved then pull_out(s,wave) end
-  support.step,support.torn=step,nil
+  support.step,support.torn,support.given=step,nil,game.tick
   orders.issue(support,step)
   if moved then support.group.start_moving() end
 end
@@ -433,10 +463,10 @@ function chain.split(s,wave,tick)
   return wave.support
 end
 
--- The front's head start stops, before the wave's current step: what the
--- support group needs longer than the front to its stand-off before the
--- first target, or to 2 tiles before a seen reach or a hole the front
--- enters, less what the front waits anyway.
+-- The front's head start stops, before the wave's current step: what the support group needs longer than the front to
+-- 2 tiles before the first reach or hole that the front enters, else to its stand-off before the first target, less
+-- what the front waits anyway. None where that reach or hole begins within 30 tiles, for there the support group stays
+-- until the front sets out (gate).
 local function head_start(wave)
   local ranged=units_in(wave,wave.support.group)
   local points,stops,hole=way(wave)
@@ -444,10 +474,10 @@ local function head_start(wave)
   if turret_cover.in_reach(order.seen(storage.fed_combat,wave),wave.group.position) then return end
   local fast,slow=deadlines.pace(wave.group.members),deadlines.pace(ranged)
   local walked,off=locate(points,wave.support.group.position)
-  local length=deadlines.length(points)
-  local function longer(to,contact) return (to-walked+off)/slow-contact/fast end
-  local ticks=longer(length-stand_off(ranged),length)
-  for _,entry in ipairs(entries(wave,points,hole)) do ticks=math.max(ticks,longer(entry-SLACK,entry)) end
+  local length,first=deadlines.length(points),nil
+  for _,entry in ipairs(entries(wave,points,hole)) do first=math.min(first or math.huge,entry) end
+  if first and first<=GATE then return end
+  local ticks=((first and first-SLACK or length-stand_off(ranged))-walked+off)/slow-(first or length)/fast
   ticks=math.min(math.ceil(ticks-stops),HEAD_TICKS*HEAD_STOPS)
   while ticks>0 do
     table.insert(wave.steps,wave.step,{type='stop',ticks=math.min(ticks,HEAD_TICKS),distraction='by_damage',head=true})
@@ -461,13 +491,24 @@ function chain.turn(s,wave,tick)
   chain.follow(s,wave,tick)
 end
 
--- The wave leaves for an attack on its current step: as a chain when it can,
--- and a chain with its head start. True when it split.
-function chain.depart(s,wave,tick)
+-- Whether a wave that was sent before, on a march, may still wait for its support group: it has hit nothing yet, and
+-- no turret it knows is within 30 tiles beyond its reach. One that goes on to another target stands among the player's
+-- buildings.
+local function waits_for(wave)
+  if wave.struck then return false end
+  for _,t in ipairs(order.seen(storage.fed_combat,wave)) do
+    if turret_cover.off(t,wave.group.position)<GATE then return false end
+  end
+  return true
+end
+
+-- The wave leaves for an attack on its current step, the first time it is sent or a later one: as a chain when it
+-- can, and a chain with its head start, a later time only where it is safe (waits_for). True when it split.
+function chain.depart(s,wave,tick,first)
   local formed=chain.split(s,wave,tick)
   if not wave.support then return false end
   if not formed then chain.turn(s,wave,tick) end
-  head_start(wave)
+  if first or waits_for(wave) then head_start(wave) end
   return formed~=nil
 end
 
@@ -507,11 +548,14 @@ function chain.completed(s,wave,event)
   if done and not (failed or current) then support.moved=nil end
   local moved=failed and not current and done and not orders.gone(done) and make_room(s,wave)
   local tick,step,opens=event.tick,following(wave)
-  if step and (current or not same(support.step,step)) then give(s,wave,step)
+  -- An attack on an area is over after one round of blows, whatever still stands there; one that was over at once
+  -- found nothing.
+  local again=not failed and orders.strikes(step) and tick-(support.given or 0)>=GATE_TICKS
+  if step and (current or again or not same(support.step,step)) then give(s,wave,step)
   else
     if failed then support.step,support.failed=nil,tick end
     local ticks=opens and math.max(GATE_TICKS,math.min(WAIT,math.ceil(opens))) or WAIT
-    orders.issue(support,{type='stop',ticks=ticks,distraction=step and step.type=='go_to' and 'by_damage' or 'by_enemy'})
+    orders.issue(support,{type='stop',ticks=ticks,distraction=step and not orders.strikes(step) and 'by_damage' or 'by_enemy'})
   end
   if moved then support.group.start_moving() end
   return true

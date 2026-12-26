@@ -320,10 +320,11 @@ local function take_over(s,tick)
   priorities.tidy()
 end
 
--- A mod may have gone, and its type of damage with it: the engine knows neither.
-function adaptation.migrate()
+-- A mod may have gone, and its type of damage with it: the engine knows neither. existing: whether the Director played
+-- on this map before. An older version may have done so without any state here, before its first wave left.
+function adaptation.migrate(existing)
   local s=storage.fed_adaptation
-  if not (s and s.marks) then take_over(state(),game.tick) end
+  if existing and not (s and s.marks) then take_over(state(),game.tick) end
   resistance.migrate()
   local known=storage.fed_combat and storage.fed_combat.bases
   for _,id in ipairs(ordered.keys(known)) do

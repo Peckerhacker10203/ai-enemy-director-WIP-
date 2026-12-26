@@ -13,7 +13,7 @@ LIGHTS = {"working": "#5fd35f", "yellow": "#ffb21c", "blue": "#4f8cff", "not_wor
 DIFFICULTY, EXPLORING, FIRST_ATTACK = "How strong the enemy is", "What it does past your pollution", "0 means no waiting"
 BOXES = {"fed-dynamic-pauses": "A break after it hit you hard", "fed-night-attacks": "Waves set out in the dark",
          "fed-outpost-nests": "It settles where it won an outpost", "fed-factory-growth": "The more land, the more attacks",
-         "fed-experience": "Bases use old reports of their scouts", "fed-native-pathing": "Units go round, not through",
+         "fed-experience": "Bases use old reports of their scouts", "fed-native-pathing": "Less standing around on the way",
          "fed-native-map-pacing": "The game's own attacks come faster"}
 STEPS = "Set each field from 0 to 90%. The green light marks the difficulty in use."
 

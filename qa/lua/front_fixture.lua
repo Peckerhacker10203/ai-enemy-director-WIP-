@@ -17,7 +17,8 @@ return function()
   -- The vanilla unit group settings (data/base/prototypes/map-settings.lua).
   game={forces={enemy=enemy,neutral={is_chunk_visible=unseen},player=player},tick=0,surfaces={nauvis=map},connected_players={player},is_multiplayer=function() return false end,
     map_settings={unit_group={min_group_radius=5,max_group_radius=30,min_group_gathering_time=3600,max_group_gathering_time=36000,
-      max_unit_group_size=200},path_finder={general_entity_collision_penalty=10}}}
+      max_unit_group_size=200},path_finder={max_steps_worked_per_tick=1000,max_work_done_per_tick=8000,
+        max_clients_to_accept_any_new_request=10,max_clients_to_accept_short_new_request=100}}}
   -- What the data stage reads of the base game's gun turret and its first magazine (turret_priors).
   local priors={data={turrets={},kinds={},made={['firearm-magazine']={'firearm-magazine'}},magazines={}}}
   -- A turret that fires the magazine, or one of the damage given.
