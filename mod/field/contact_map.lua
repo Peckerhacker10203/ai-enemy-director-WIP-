@@ -15,9 +15,27 @@ function observations.sector(position)
   return "nauvis/"..math.floor(position.x/32)..","..math.floor(position.y/32)
 end
 
+-- The forces of the enemy and of nobody, read once in a tick: who asks for them asks thousands of times a second, and
+-- the game makes a new object each time.
+local read_of,forces_tick,enemy_force,neutral_force
+local function sides()
+  if read_of~=game or forces_tick~=game.tick then
+    local forces=game.forces
+    read_of,forces_tick,enemy_force,neutral_force=game,game.tick,forces.enemy,forces.neutral
+  end
+  return enemy_force,neutral_force
+end
+
 function observations.is_nest(n)
-  return n and n.valid and families.is_nest(n.name) and n.force == game.forces.enemy and
+  return n and n.valid and families.is_nest(n.name) and n.force == sides() and
     n.surface.name == "nauvis"
+end
+
+-- The nest may act: one of the enemy that lives, where animals fight.
+function observations.acts(n)
+  if not (observations.is_nest(n) and n.active) then return false end
+  local surface=n.surface
+  return not surface.peaceful_mode and not surface.no_enemies_mode
 end
 
 -- The air a nest stands in: the most polluted of the 3x3 chunks around its own.
@@ -64,7 +82,8 @@ end
 
 -- The force fights the other one.
 local function fights(own, other)
-  return own ~= other and not own.get_friend(other) and not own.get_cease_fire(other) and other ~= game.forces.neutral
+  local _,neutral=sides()
+  return own ~= other and other ~= neutral and not own.get_friend(other) and not own.get_cease_fire(other)
 end
 
 -- The enemy fights the force of the entity. Every shot of a battle asks, so each force is looked at once in a tick, by its
@@ -73,7 +92,7 @@ local asked_tick,asked=-1
 local function opposed(e)
   if asked_tick~=game.tick then asked_tick,asked=game.tick,{} end
   local index=e.force_index
-  if asked[index]==nil then asked[index]=fights(game.forces.enemy,e.force) end
+  if asked[index]==nil then asked[index]=fights(sides(),e.force) end
   return asked[index]
 end
 

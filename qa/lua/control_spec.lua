@@ -758,7 +758,7 @@ do
   defines.distraction={none=0,by_enemy=1,by_damage=4}
   enemy.get_evolution_factor=function() return 0 end
   setup()
-  local second={unit_number=2,valid=true,name='biter-spawner',type='unit-spawner',active=true,surface=surface,surface_index=1,position={x=20,y=0},force=enemy,
+  local second={unit_number=2,valid=true,name='biter-spawner',type='unit-spawner',active=true,surface=surface,surface_index=1,position={x=20,y=0},force=enemy,force_index=2,
     health=350}
   for i,u in ipairs(units) do
     u.valid=true

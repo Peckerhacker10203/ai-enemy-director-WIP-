@@ -103,9 +103,9 @@ end
 -- it home (spec 5.7.1).
 function engagements.report_contact(event)
   local scout,target=event.cause,event.entity
-  if not observations.is_objective(target) or not scout or not scout.valid or scout.type~="unit"
-    or scout.force~=game.forces.enemy or not scout.commandable or not observations.hostile(scout,target)
-    or roster.of(scout) then return end
+  -- Most of those who hit something belong to a wave: they are told first, that takes the fewest objects of the game.
+  if not observations.is_objective(target) or not scout or not scout.valid or scout.type~="unit" or roster.of(scout)
+    or scout.force~=game.forces.enemy or not scout.commandable or not observations.hostile(scout,target) then return end
   local ai=scout.commandable
   local op=ai.parent_group and storage.fed_combat and storage.fed_combat.operations[ai.parent_group.unique_id]
   local nest=ai.spawner or (op and op.nest)
@@ -207,9 +207,9 @@ function engagements.defend(s,rules,tick,nest,attacker,model)
 end
 
 function engagements.owns_attacker(cause, target)
-  if not (cause and cause.valid and cause.type == "unit" and target and target.valid) then return false end
-  local group = cause.commandable and cause.commandable.parent_group
   local s = storage.fed_combat
+  if not (s and next(s.operations) and cause and cause.valid and cause.type == "unit" and target and target.valid) then return false end
+  local group = cause.commandable and cause.commandable.parent_group
   local op = group and s and s.operations[group.unique_id]
   if op and (not op.recruits or op.recruits[cause.unit_number]) and
     op.target_id == target.unit_number and groups.owned(op) then return op end

@@ -104,9 +104,7 @@ local function clone(row)
   return copy
 end
 
-local function live(n)
-  return contacts.is_nest(n) and n.active and not n.surface.peaceful_mode and not n.surface.no_enemies_mode
-end
+local live=contacts.acts
 
 local function generated(surface,p)
   return not surface.is_chunk_generated or surface.is_chunk_generated(chunk(p))

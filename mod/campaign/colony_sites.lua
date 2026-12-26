@@ -78,9 +78,7 @@ end
 function sites.copy(p) return {x=p.x,y=p.y} end
 function sites.distance(a,b) return (a.x-b.x)^2+(a.y-b.y)^2 end
 
-function sites.usable(n)
-  return contacts.is_nest(n) and n.active and not n.surface.no_enemies_mode and not n.surface.peaceful_mode
-end
+sites.usable=contacts.acts
 
 function sites.expanding()
   local expansion=game.map_settings and game.map_settings.enemy_expansion
