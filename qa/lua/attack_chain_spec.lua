@@ -2376,6 +2376,33 @@ do
   gun.valid=false
   print('PASS a strike that hits walls goes in at one place and razes what it came for')
 
+  -- The front fights beside its goal and makes headway there, and its spitters hit nothing at the goal: after the first
+  -- attack of theirs that ends so they fight where the front does, until that has another order.
+  live={}
+  raise_walls()
+  wave,g,support=striking(192)
+  g.state=G.attacking_target
+  local function aim() return wave.support.step.aim end
+  local function follow(tick) game.tick=tick chain.follow(wave_registry.state(),wave,tick) end
+  follow(1000)
+  assert(wave.support.step.type=='attack_area' and aim().x==200 and aim().y==0,'the scene needs spitters at the goal')
+  move(g,230,40)
+  hit(support.members[1],77,'assembling-machine',1100)
+  complete(wave.support.group,1300)
+  assert(aim().x==200 and aim().y==0,'spitters that hit something at the goal leave it')
+  complete(wave.support.group,1600)
+  local function beside() return wave.support.step.type=='attack_area' and (aim().x-230)^2+(aim().y-40)^2<=20^2 end
+  assert(beside(),'spitters that hit nothing at the goal stay there, at '..aim().x..','..aim().y)
+  hit(wave.support.group.members[1],77,'assembling-machine',1700)
+  follow(1720)
+  complete(wave.support.group,1900)
+  assert(beside(),'their first hit beside the front sends them back to the goal')
+  wave.steps[2]=orders.strike_at(wave,{x=260,y=0})
+  wave_steps.next_step(wave,2000)
+  follow(2000)
+  assert(aim().x==260,'they do not make the next attack of the front')
+  print('PASS spitters that hit nothing at the goal fight where their front does')
+
   -- What a strike left standing gets attacks of its own, but not a rail: a group that is told to attack one it does not
   -- reach yet never sets out (2.1.28).
   raise_walls()
