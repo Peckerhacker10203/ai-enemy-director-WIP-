@@ -20,7 +20,6 @@ local route=require('field.route')
 local budget=require('campaign.wave_budget')
 local ordered=require('field.ordered')
 local work=require('campaign.work_phases')
-local native_economy=require('campaign.native_economy')
 local missions={}
 
 local function near(a,b,radius)
@@ -36,7 +35,6 @@ local function march(op,point)
   if op.scout.valid then
     op.walk_from={x=op.scout.position.x,y=op.scout.position.y}
   end
-  native_economy.walk(op.group,{op.group.position,op.command_point})
   op.group.set_command{type=defines.command.go_to_location,destination=op.command_point,radius=2,
     distraction=defines.distraction.none}
   op.group.start_moving()

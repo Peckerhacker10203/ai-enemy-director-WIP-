@@ -291,11 +291,12 @@ function wave_steps.inside(wave,tick,leaves)
 end
 
 -- The wave leaves on its current step, as a chain when it has melee and
--- ranged members, with a head start of its support group.
+-- ranged members, the first time with a head start of its support group.
 function wave_steps.leave(wave,tick)
+  local first=not wave.sent
   wave_steps.dispatched(wave)
   wave_steps.inside(wave,tick,true)
-  if chain.depart(wave_registry.state(),wave,tick) then wave_registry.recount(wave) end
+  if chain.depart(wave_registry.state(),wave,tick,first) then wave_registry.recount(wave) end
   wave_steps.advance(wave,tick)
 end
 
