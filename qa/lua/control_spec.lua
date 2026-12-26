@@ -130,6 +130,14 @@ assert(guest.gui.screen.enemy_director_notice,'host acknowledged notice for gues
 click(2,guest_notice.actions.read)
 handlers.on_player_joined_game{player_index=2}
 assert(not guest.gui.screen.enemy_director_notice,'acknowledged guest asked again')
+do
+  -- A player who leaves takes the line at the animal under his mouse with him.
+  local line={valid=true}
+  line.destroy=function() line.valid=false end
+  storage.fed_resistance_hints={line}
+  handlers.on_player_left_game{player_index=1}
+  assert(not line.valid and not storage.fed_resistance_hints[1],'the line of a player who left stays')
+end
 handlers.on_player_removed{player_index=2,name=defines.events.on_player_removed}
 handlers.on_player_joined_game{player_index=2}
 assert(guest.gui.screen.enemy_director_notice,'reused player index inherited old acknowledgment')

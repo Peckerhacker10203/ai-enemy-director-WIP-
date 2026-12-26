@@ -168,6 +168,7 @@ on_event({defines.events.on_player_promoted, defines.events.on_player_demoted,
 on_event(defines.events.on_gui_click, function(event) panel.click(event, mode(map_rules.get())) end)
 on_event(defines.events.on_gui_closed, function(event) panel.closed(event) end)
 on_event(defines.events.on_selected_entity_changed,resistance_hint.selected)
+on_event(defines.events.on_player_left_game,function(event) resistance_hint.forget(event.player_index) end)
 on_event(defines.events.on_player_removed, function(event)
   resistance_hint.forget(event.player_index)
   player_notice.forget(event.player_index)
