@@ -2757,14 +2757,14 @@ do
   local settled=wave.group
   fights(wave,1335,2000,function(tick) hit(wave.group.members[1],at_wall.unit_number,'wall',tick) end)
   assert(wave.group==settled and #wave.breakin.shut==2,'a barred wave looks for a way in')
-  wave_watch.hit{cause=settled.members[1],entity={valid=true,unit_number=5,type='furnace',position={x=190,y=0},prototype={}},final_damage_amount=5,final_health=0,tick=2005}
+  wave_watch.hit{cause=settled.members[1],entity={valid=true,unit_number=5,type='furnace',force=f.player,position={x=190,y=0},prototype={}},final_damage_amount=5,final_health=0,tick=2005}
   assert(not wave.breakin,'it never breaks in again')
 
   -- What falls on the way in is not behind the line.
   wave,g=before_walls(180)
   fights(wave,315,375)
   wave.breakin={shut={{x=0,y=0}},failed=1,open={}}
-  wave_watch.hit{cause=wave.group.members[1],entity={valid=true,unit_number=wave.focus.id,type='solar-panel',position={x=180,y=0},prototype={}},
+  wave_watch.hit{cause=wave.group.members[1],entity={valid=true,unit_number=wave.focus.id,type='solar-panel',force=f.player,position={x=180,y=0},prototype={}},
     final_damage_amount=5,final_health=0,tick=380}
   assert(wave.breakin and wave.focus.dig,'a panel in the line gives it two ways more')
   -- A walk is left out for what comes after it.

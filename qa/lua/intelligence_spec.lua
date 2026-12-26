@@ -3,7 +3,7 @@ local loaded, intel = pcall(require, 'field.intelligence')
 assert(loaded and type(intel.propose)=='function', 'paid field intelligence is missing')
 local enemy = {index=2,get_friend=function() return false end, get_cease_fire=function() return false end}
 local player = {index=1}
-game = {forces={enemy=enemy,neutral={}}}
+game = {forces={enemy=enemy,player=player,neutral={}}}
 storage = {}
 prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}}}
 defines = {entity_status={working=1},command={attack=1,go_to_location=2}}

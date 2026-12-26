@@ -250,7 +250,7 @@ end
 -- covering its objective in the same scan. Defenses are no cards: every seen
 -- weapon becomes a dated defense sighting of the turret scan. Entities stay
 -- out of the notes. A scan too full to show every building is crowded. A
--- building within 36 tiles of home is no card, nor is one that nobody can select.
+-- building within 36 tiles of home is no card, nor is one that nobody can select or that belongs to no players.
 -- Where the turrets were read in this update already (read_guns), that scan serves; those it shows beyond the view
 -- count for the buildings in it that they cover.
 local function inspect(unit,tick,origin,wanted,observe_shift,outside_home,defenses,turrets)
@@ -264,7 +264,7 @@ local function inspect(unit,tick,origin,wanted,observe_shift,outside_home,defens
     local kind=contacts.kind_of(look,e)
     if kind.objective and (kind.target or kind.wall) and contacts.in_look(look,e) then
       if kind.wall then cover[#cover+1]=e
-      elseif away(outside_home,e) then
+      elseif contacts.owned_in(look,e) and away(outside_home,e) then
         if industry[kind.type] and e.status==defines.entity_status.working then productive=true end
         found[#found+1]=e
       end
@@ -796,15 +796,15 @@ local function field_hit(book,anchor,n,id,name,kind,position,health,seen,deliver
 end
 
 function intel.impact(s,n,target,tick)
-  -- A hit on a wall or turret is no card, nor is one on what nobody can select.
-  if contacts.role_of(target)=='defense' or contacts.helper(target) then return end
+  -- A hit on a wall or turret is no card, nor is one on what nobody can select or what belongs to no players.
+  if contacts.role_of(target)=='defense' or contacts.helper(target) or not contacts.of_players(target.force) then return end
   local book,base=bases.book(s,n)
   if not book then return end
   field_hit(book,base.anchor,n,target.unit_number,target.name,target.type,target.position,target.health,tick,tick,tick)
   registry.witness(s,n.unit_number,tick)
 end
 
--- A building shot at the nest from beyond its sight (a hit at a nest from nearer by is an
+-- A building of players shot at the nest from beyond its sight (a hit at a nest from nearer by is an
 -- alarm): the base learns where the shot came from, as a card of the first purpose that its
 -- next wave takes in the usual order. The gun itself is all the risk the nest knows of, so
 -- the card is marked (shelled) and never an outpost, which would go before every sector.
@@ -831,7 +831,7 @@ end
 
 function intel.shelled(s,event)
   local n,gun,tick=event.entity,event.cause,event.tick
-  if not (gun and gun.valid and shooters[gun.type] and gun.unit_number and live(n) and contacts.hostile(n,gun))
+  if not (gun and gun.valid and shooters[gun.type] and gun.unit_number and live(n) and contacts.prey(n,gun))
     or contacts.at_nest(n,gun) or not registry.remember(s,n,tick) then return end
   local book,base=bases.book(s,n)
   if not book then return end

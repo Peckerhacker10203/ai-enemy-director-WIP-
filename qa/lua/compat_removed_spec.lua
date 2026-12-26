@@ -6,7 +6,7 @@ local rules=require('compat.rules')
 local contacts=require('field.contact_map')
 local own={get_friend=function() return false end,get_cease_fire=function() return false end}
 local player={}
-game={forces={enemy=own,player=player,neutral={}}}
+game={forces={enemy=own,player=player,neutral={}},surfaces={nauvis={find_entities_filtered=function() return {} end}}}
 local combat_mods={base='2.1.28',['space-age']='2.1.28',bobwarfare='2.1.0',RampantArsenalFork='1.1.1',
   ['combat-mechanics-overhaul']='0.7.2',bobvehicleequipment='2.1.1'}
 script.active_mods=combat_mods

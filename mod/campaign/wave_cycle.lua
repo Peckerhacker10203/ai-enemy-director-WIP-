@@ -800,7 +800,7 @@ end
 -- none: else turrets set down at a nest would start the pause.
 function cycle.strikes(unit,target)
   local wave=roster.of(unit)
-  local raids=wave~=nil and wave.phase~='defending' and contacts.strikes(unit,target)
+  local raids=wave~=nil and wave.phase~='defending' and contacts.strikes(unit,target) and contacts.of_players(target.force)
   return raids and units.origin(unit)~=nil,raids
 end
 

@@ -102,6 +102,16 @@ function observations.hostile(observer, target)
   return fights(observer.force, target.force)
 end
 
+-- The force belongs to players: the player force, or one that has players, away or not. What the enemy goes for and what
+-- counts as their land is theirs. Other hostile forces, a mod's ruins for example, are a danger or stand in the way,
+-- never a target.
+function observations.of_players(force) return force==game.forces.player or #force.players>0 end
+
+-- The observer may take the entity for a target.
+function observations.prey(observer, target)
+  return observations.hostile(observer, target) and observations.of_players(target.force)
+end
+
 -- A turret, wall or gate of a force hostile to the enemy, standing or dying:
 -- its loss is a breach (spec 5.2.6).
 local line={turret=true,['ammo-turret']=true,['electric-turret']=true,['fluid-turret']=true,wall=true,gate=true}
@@ -151,7 +161,7 @@ local cover_code={G=1,L=2,F=3,W=4}
 -- every look, and each question to the game takes its time. It holds for the look alone.
 function observations.look_from(observer,sight)
   local p=observer.position
-  return {x=p.x,y=p.y,far=sight^2,surface=observer.surface,force=observer.force,foes={},kinds={}}
+  return {x=p.x,y=p.y,far=sight^2,surface=observer.surface,force=observer.force,foes={},owners={},kinds={}}
 end
 
 -- The look shows the building as one of a force the observer fights (observations.hostile). A search of the
@@ -164,6 +174,14 @@ function observations.in_look(look,e)
   local index=force.index
   if look.foes[index]==nil then look.foes[index]=fights(look.force,force) end
   return look.foes[index]
+end
+
+-- The building of a look belongs to players (observations.of_players).
+function observations.owned_in(look,e)
+  local force=e.force
+  local index=force.index
+  if look.owners[index]==nil then look.owners[index]=observations.of_players(force) end
+  return look.owners[index]
 end
 
 -- What a kind of building is. objective: is_objective; target: one that is no part of a defence and that a player can
@@ -398,6 +416,17 @@ local function hostile_forces(observer)
 end
 
 observations.hostile_forces=hostile_forces
+
+-- Those of them that belong to players: whose buildings are targets.
+local function player_forces(observer)
+  local forces={}
+  for _,force in ipairs(hostile_forces(observer)) do
+    if observations.of_players(force) then forces[#forces+1]=force end
+  end
+  return forces
+end
+
+observations.player_forces=player_forces
 -- The parts of a fence that a look counts at most, and the power plants of mods that it finds.
 local fences_read,plants_read=48,12
 
@@ -416,13 +445,13 @@ local function other_types()
   return sparse_types,belt_types,plants
 end
 
--- The other buildings in view, twelve at most, the belts last, and on top of them the fences there and the
+-- The other buildings of players in view, twelve at most, the belts last, and on top of them the fences there and the
 -- power plants of mods: those do not take the places of the others. The plants are looked for by their names,
 -- else a mod's wind turbine drowns among belts and pipes.
 function observations.infrastructure(observer,radius)
   local types,last,plants=other_types()
   if not types then return {} end
-  local forces=hostile_forces(observer)
+  local forces=player_forces(observer)
   if #forces==0 then return {} end
   local fences,beside=defences.fences(),0
   if fences[1] then
@@ -444,12 +473,11 @@ function observations.infrastructure(observer,radius)
   return found
 end
 
--- Whether the force defends itself: one with players, away or not, the player force, or one whose
--- turret hit a unit once (storage.fed_combat.fought). Mods keep turrets that are only part of a machine in
--- forces of their own.
+-- Whether the force defends itself: one of players, or one whose turret hit a unit once (storage.fed_combat.fought).
+-- Mods keep turrets that are only part of a machine in forces of their own.
 local function defends(force)
   local fought=storage.fed_combat and storage.fed_combat.fought
-  return force==game.forces.player or fought and fought[force.index] or #force.players>0
+  return fought and fought[force.index] or observations.of_players(force)
 end
 
 -- A turret hit a unit: from now on its force counts as one that defends itself. Each force is asked once in a tick.
@@ -515,11 +543,11 @@ local function walls_around(surface,p,radius,forces,limit)
   return count
 end
 
--- The buildings a scout makes out from afar: machines, power, labs and roboports, 48 at most, with the power
+-- The buildings of players that a scout makes out from afar: machines, power, labs and roboports, 48 at most, with the power
 -- plants of mods and the poles of a power line on top of them. No belts, small poles or walls: of those it tells
 -- whose it saw, if any (walls_of). Like a look at what is near it is partial once it holds 48 things.
 function observations.far_buildings(observer,radius)
-  local forces=hostile_forces(observer)
+  local forces=player_forces(observer)
   if #forces==0 then return {} end
   local found=visible_entities(observer,radius,works,48,forces)
   local _,_,plants=other_types()
@@ -573,7 +601,7 @@ function observations.line_at(surface,p,radius,types)
   return found
 end
 
--- The unit sees a wall or gate of a player stand in the hole again.
+-- The unit sees a wall or gate stand in the hole again.
 local in_hole=.75
 function observations.closed(unit,p)
   if distance2(p,unit.position)>units.sight(unit)^2 then return false end
@@ -620,10 +648,10 @@ function observations.lured(cards,lures)
   return set,alone
 end
 
--- The building nearest to the place, no farther off than the radius, that a wave of the nest may be sent at: one that a player can
--- select and that is no part of a defence. A machine goes before a radar or a pole, those before a pipe or a chest, and a belt is none. Ties go to the lower unit number.
+-- The building of players nearest to the place, no farther off than the radius, that a wave of the nest may be sent at:
+-- one that a player can select and that is no part of a defence. A machine goes before a radar or a pole, those before a pipe or a chest, and a belt is none. Ties go to the lower unit number.
 function observations.building_near(nest,p,radius)
-  local surface,forces=nest.surface,hostile_forces(nest)
+  local surface,forces=nest.surface,player_forces(nest)
   if not forces[1] then return end
   local look=observations.look_from({position=p,surface=surface,force=nest.force},radius)
   local best,nearest

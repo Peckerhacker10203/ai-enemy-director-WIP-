@@ -135,7 +135,60 @@ do
 end
 print('PASS the plants of mods are looked for by their names, and helpers take no places')
 
+-- The ruins of a mod stand on a force without players. Nothing of them is a target, whoever tells of it, and none hides the
+-- buildings behind. A team of players counts, also with nobody online. A turret of ruins that fired stays a danger.
 local survey=require('field.industry_survey')
+do
+  local contacts,bases=require('field.contact_map'),require('field.bases')
+  local intel,engagements=require('field.intelligence'),require('field.engagements')
+  local ruins,team={index=8,players={}},{index=9,players={{connected=false}}}
+  game.forces.ruins,game.forces.team=ruins,team
+  local function building(kind,name,x,y,force)
+    local e=f.entity(kind,name,x,y,force)
+    e.prototype.is_building=true
+    e.status=defines.entity_status.working
+    return e
+  end
+  local unit=f.entity('unit','small-biter',3000,0,f.enemy)
+  unit.surface.daytime,unit.surface.ticks_per_day=.5,1000
+  local panel,wall=building('solar-panel','solar-panel',3005,0,ruins),building('wall','stone-wall',3006,0,ruins)
+  local gun=building('ammo-turret','gun-turret',3010,0,ruins)
+  gun.prototype.attack_parameters={range=18}
+  for i=1,12 do building('beacon','beacon',3004,3+i/2,ruins) end
+  building('lab','lab',3004,4,ruins)
+  building('electric-pole','small-electric-pole',3003,0,ruins)
+  building('mining-drill','burner-mining-drill',3004,-1,ruins)
+  building('resource','iron-ore',3004,-1,game.forces.neutral)
+  local s=engagements.state()
+  storage.fed_combat=s
+  local function look() return intel.wave_scan({cards={},defenses={}},unit,5,{x=0,y=0}) end
+  local defenses,cards=look()
+  assert(#cards==0 and #defenses==0,#cards..' ruins are targets')
+  assert(#contacts.far_buildings(unit,80)==0,'ruins are seen from afar')
+  assert(not contacts.building_near(n,{x=3005,y=0},8),'an admin may name a ruin')
+  assert(not survey.landmark(unit) and not survey.shift_note(unit,contacts.scout_contacts(unit,32),5),'ruins tell of an industry')
+  bases.book(s,n).cards={}
+  intel.impact(s,n,panel,6)
+  assert(#bases.book(s,n).cards==0,'a hit on a ruin is a card')
+  intel.shelled(s,{entity=n,cause=gun,tick=6})
+  assert(#bases.book(s,n).cards==0,'the gun of a ruin that shells a nest is a target')
+  assert(#contacts.line_at(unit.surface,wall.position,1,{'wall'})==1 and #contacts.hostile_forces(unit)==3,
+    'the wall of a ruin does not stand in the way')
+  contacts.fired(s,gun)
+  defenses=look()
+  assert(#defenses==1 and defenses[1].id==gun.unit_number,'the turret of a ruin that fired is no danger')
+  local lab,beacon=building('lab','lab',3008,4,team),building('beacon','beacon',3009,8,team)
+  defenses,cards=look()
+  assert(#cards==2 and cards[1].id+cards[2].id==lab.unit_number+beacon.unit_number and contacts.far_buildings(unit,80)[1]==lab
+    and contacts.building_near(n,{x=3005,y=0},8)==lab,'the buildings of a team that is away are no targets, or ruins hide them')
+  local pole=building('electric-pole','small-electric-pole',3003,1,team)
+  local note,site=survey.shift_note(unit,contacts.scout_contacts(unit,32),5),survey.landmark(unit)
+  assert(note and note.id==lab.unit_number and site and site.pole==pole.unit_number,'nor does it tell of an industry')
+  unit.surface.daytime,unit.surface.ticks_per_day=nil,nil
+  game.forces.ruins,game.forces.team=nil,nil
+end
+print('PASS ruins of a mod are no target, but a wall in the way and a danger where they shoot')
+
 local book={}
 local phase={daytime=.5,ticks_per_day=1000}
 local function visit(id,seen,daytime,state)

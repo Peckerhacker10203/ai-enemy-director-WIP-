@@ -1,7 +1,7 @@
 -- How much land the players hold, and how much stronger the enemy is for it (fed-factory-growth).
 --
--- * Measure: the chunks of Nauvis with a building of a force the enemy fights, whatever it is: a rail through the
---   land takes it as a factory does. Vehicles, robots, characters and ghosts are no buildings.
+-- * Measure: the chunks of Nauvis with a building of players (contact_map.of_players), whatever it is: a rail
+--   through the land takes it as a factory does. Ruins of a mod take none. Vehicles, robots, characters and ghosts are no buildings.
 -- * The count goes round over all chunks of the surface, CHUNKS of them in each slot of 15 ticks, and never
 --   ends. The sum changes with each chunk it comes to. So a building moves it by one chunk at most, and a
 --   save that is counted for the first time climbs from factor 1 within its first round of some minutes.
@@ -89,7 +89,7 @@ function factory.update(options)
   local open={}
   if not surface then return open end
   if not (s.chunks and s.chunks.valid) then s.chunks=surface.get_chunks() end
-  local forces=contacts.hostile_forces{force=game.forces.enemy}
+  local forces=contacts.player_forces{force=game.forces.enemy}
   if not forces[1] then return open end
   for _=1,CHUNKS do
     local chunk=s.chunks()

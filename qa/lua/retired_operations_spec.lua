@@ -6,7 +6,7 @@
 package.path='mod/?.lua;'..package.path
 local enemy={get_friend=function() return false end,get_cease_fire=function() return false end}
 local player={}
-game={forces={enemy=enemy,neutral={}},tick=0}
+game={forces={enemy=enemy,player=player,neutral={}},tick=0}
 prototypes={entity={['small-biter']={collision_mask={layers={player=true}}}}}
 defines={command={attack=1,go_to_location=2,wander=3,stop=9},distraction={none=0,by_enemy=1}}
 storage={}

@@ -2,6 +2,7 @@
 -- units of the nests, the walls and the hatching preset of this mod. A patch of Factorio or
 -- another mod that changes none of them leaves the knowledge as it is.
 local bases=require('field.bases')
+local contacts=require('field.contact_map')
 local ordered=require('field.ordered')
 local trail=require('field.trail')
 local weapons=require('compat.weapons')
@@ -123,9 +124,24 @@ local function removed(card)
   return card.name and card.kind~='unknown' and prototypes and prototypes.entity and not prototypes.entity[card.name]
 end
 
+-- The force of the card's building, nil when nobody can tell any more. A hit that was reported names none, so what stands
+-- on its spot is asked.
+local function owner(card)
+  if card.force_index then return game.forces[card.force_index] end
+  for _,e in ipairs(game.surfaces.nauvis.find_entities_filtered{position=card.position,radius=1}) do
+    if e.unit_number==card.id then return e.force end
+  end
+end
+
+-- A building that belongs to no players: saves before 0.43 hold the ruins of mods among their targets.
+local function ruin(card)
+  local force=owner(card)
+  return force~=nil and not contacts.of_players(force)
+end
+
 local function sweep(cards)
   for i=#cards,1,-1 do
-    if removed(cards[i]) then table.remove(cards,i) end
+    if removed(cards[i]) or ruin(cards[i]) then table.remove(cards,i) end
   end
 end
 
@@ -158,8 +174,8 @@ local function sweep_rates(holder)
   sweep_reaches(holder)
 end
 
--- A building whose prototype went with its mod is no target, whatever else stayed the same.
-local function forget_removed()
+-- A building whose prototype went with its mod is no target, whatever else stayed the same, and a ruin is none.
+local function forget_no_targets()
   local combat=storage.fed_combat
   for _,book in ipairs(combat and bases.books(combat) or {}) do
     sweep(book.cards)
@@ -171,7 +187,7 @@ local function forget_removed()
       sweep(party.field_notes.cards)
       sweep_reaches(party.field_notes)
     end
-    if spec and spec.payload and removed(spec.payload) then spec.payload=nil end
+    if spec and spec.payload and (removed(spec.payload) or ruin(spec.payload)) then spec.payload=nil end
   end
   for _,wave in pairs(storage.fed_waves and storage.fed_waves.records or {}) do
     if wave.notes then
@@ -202,7 +218,7 @@ end
 function rules.install(next_profile,existing)
   local prior=storage.fed_compatibility
   storage.fed_compatibility=next_profile
-  forget_removed()
+  forget_no_targets()
   if prior and not changed(prior,next_profile) or not prior and not existing then return false end
   storage.fed_generation=(storage.fed_generation or 0)+1
   storage.fed_brood_observations=nil
