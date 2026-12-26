@@ -4,15 +4,15 @@ No. The mod is complete without it: its own rules gather the waves, choose the t
 
 A host program for Windows adds one small model, Liquid d1-2B. It may answer two questions: where a wave strikes, and what a group that defends a nest does. In 16 test wars with 0.40 it was asked at most five times a war, and we could not show that it makes the enemy more dangerous. It stays in the mod so that it can be tested further.
 
-## What is new in 0.41?
+## What is new in 0.42?
 
-- **The enemy adapts to your weapons.** What kills its waves teaches a base. Every animal of its next waves resists the damage that your defense there deals: up to 90% on Nightmare, 80% on Hard, 50% on Medium and 25% on Easy, and less the more types of damage you use. See "How does the enemy adapt to my weapons?".
-- **It grows with your factory.** From 30 chunks with buildings on, more land means more waves, more scouts and more animals. There is no upper end: at 2,500 chunks the enemy is 25 times as strong on Nightmare and 3 times on Easy. See "How does the enemy grow with my factory?".
-- **Biters and spitters in five sizes, and the scout.** The Nightmare biter is new. The special units of before (tank, runner, swarm, artillery, laser- and fire-resistant) and their startup setting are gone.
-- **Waiting animals do not stand in a block.** They spread out around their nests, and waiting waves walk about. A few animals wait for company before they go at a line they cannot beat.
-- **Commands for admins.** `/enemy-director` tells the state and gives orders: attack a place, hunt a player, send a scout, pause, give credits and more. See "Which commands do admins have?".
-- **Space Age, Quality and Elevated Rails** are named as optional mods. The Director plays on Nauvis with each of them.
-- **New settings.** **Adapt to your weapons** and **Enemy grows with your factory**, both on. The new tab **Resistances** also lets you set the highest resistance for each difficulty.
+- **Mods with enemies of their own are led, too.** Their nests found bases and send scouts, and their animals join the waves and learn resistances. Tested with Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids, Proto-biters and Water Spitters. Bob's Enemies is no longer blocked.
+- **More than 70 other mods were tested,** each together with the Director, one by one. The mod portal shows those that ran as optional. See "Does the Director work with other mods?".
+- **Attacks run through.** The front of a wave no longer stops in sight of your guns to wait for its spitters. The spitters attack at once when the front does, and large attacks find their ways sooner.
+- **Adapted animals keep their plain names.** A big biter is a big biter in the target lists of your turrets and in the statistics, whatever it resists. Point the mouse at it, and a line above it says what that is. See "How does the enemy adapt to my weapons?".
+- **Any percent from 0 to 95.** The highest resistances on the tab **Resistances** are number fields now.
+- **Fewer short stutters on large factories.** The script makes less garbage and spreads its long steps over several ticks.
+- **Nobody stands around alone.** Scouts that find no safe way home and groups stuck between trees free themselves.
 
 [Full changelog](https://github.com/Davidoo1709/ai-enemy-director-WIP-/blob/main/mod/changelog.txt)
 
@@ -22,7 +22,7 @@ The button with the mod's symbol opens it. It has four tabs.
 
 - **Overview**: what the colonies do now, how much they have saved for the next attack, how many waves and scouts are out, how many animals grow in the nests, and the last four attacks with their target and how they went. Only admins see this. Other players see whether the Director is on, the difficulty and the state of the model.
 - **Settings**: the difficulty, exploring, the minute of the first attack and seven options. Only admins can change them.
-- **Resistances**: the tick that turns the adapted enemies on and off, and a table with the highest resistance for each difficulty, against one, two, and three or more types of damage. A green light marks the difficulty in use. Only admins can change them.
+- **Resistances**: the tick that turns the adapted enemies on and off, and a table with the highest resistance in percent for each difficulty, against one, two, and three or more types of damage. A green light marks the difficulty in use. Only admins can change them.
 - **Model and help**: the state of the model, the steps to add it, the combat test and the support report.
 
 ## What does an attack look like?
@@ -52,7 +52,7 @@ On Hard and Nightmare the colony also notices when you attack a nest for longer.
 
 ## How does the enemy adapt to my weapons?
 
-When a wave is beaten, its base learns which type of damage killed it: from the survivors, or, when nobody came back, from the turrets it knows on the way. Every animal of its next waves resists what your defense there deals, more with each step: 25, 50, 70, 75, 80 and 90%. If you use guns and lasers, each animal resists both. The rest of it is as before: look, health, speed and damage. Its name says what it resists, such as "Big biter (resists physical 80%, laser 80%)" or "Big biter (resists all damage 75%)".
+When a wave is beaten, its base learns which type of damage killed it: from the survivors, or, when nobody came back, from the turrets it knows on the way. Every animal of its next waves resists what your defense there deals, more with each step: 25, 50, 70, 75, 80 and 90%. If you use guns and lasers, each animal resists both. The rest of it is as before: look, health, speed and damage. Its name is as before, too. Point the mouse at an animal that adapted, and a line above it says what it resists, such as "resists physical 80%, laser 80%" or "resists all damage 75%". Only you see that line.
 
 | | Easy | Medium | Hard | Nightmare |
 | --- | ---: | ---: | ---: | ---: |
@@ -64,12 +64,13 @@ When a wave is beaten, its base learns which type of damage killed it: from the 
 
 - **Every step takes fewer beaten waves than the one before,** so a defense of one kind fails faster and faster. But a base climbs one step after the other, so you see it coming: the highest step takes almost four minutes on Nightmare and almost ten on Hard, at the least. On Hard and Nightmare the bases that a messenger reaches learn from each other, so there it goes quicker still.
 - **A new weapon works in full at first.** The base has to learn it from beaten waves: when it does 15% of the killing at a place, the base begins with it, and from 50% on (or the highest step, if that is lower) its waves resist it as well. The one exception: against three types and more the animals resist all damage, so also a fourth type that is new.
-- **It goes by damage types and not by names.** In the base game these are physical, laser, fire and explosion, and Space Age adds electric. Types that a mod adds count as well, if a turret or ammunition deals them. Against a rare pair of types from mods the animals resist all damage instead of the two.
+- **It goes by damage types and not by names.** In the base game these are physical, laser, fire and explosion, and Space Age adds electric. Types that a mod adds count as well, if a turret or ammunition deals them.
 - **It is bounded.** The table holds for every wave that hatches or sets out. An animal that already resists more keeps it until it dies. Small animals never resist more than 50%. More than 50% comes only while you can build a turret that deals another type.
+- **Animals of other mods** learn in the same way. Those with more health than a Nightmare biter learn less, the more health they have.
 - **Bullets and lasers** also lose a small fixed part of each hit, except at the highest steps.
 - **A base remembers** the last eight beaten waves, however long ago they were. A changed defense is answered anew once new waves have died at it.
 
-A turret with a manual target list that ignores everything else does not fire at the adapted animals. Select it and run `/enemy-director-target-families`, or bind **Include enemy variants in selected turret priorities**. It adds them behind your own priorities.
+**Target lists of turrets** need nothing from you: an adapted animal is the same kind as before. On Nightmare there is one exception. A list that names a behemoth and ignores all others does not name the Nightmare size. Select the turret and run `/enemy-director-target-families`, or bind **Add the Nightmare enemies to selected turret priorities**. It adds them behind your own priorities.
 
 ## How do I beat adapted enemies?
 
@@ -99,7 +100,7 @@ From twice the strength on, the bases of Hard also strike together, and those of
 Yes, an admin can do both during play, on the tab **Resistances** of the mod's window.
 
 - **Turn them off:** take away the tick at **Adapt to your weapons**. No new adapted animals come, and those that live stay as they are.
-- **Change them:** the table has a field for each difficulty and for one, two, and three or more types of damage. Choose 0, 25, 50, 70, 75, 80 or 90%. There is nothing between these steps. With 0% nothing resists in that case. The tooltip of a field tells its default.
+- **Change them:** the table has a field for each difficulty and for one, two, and three or more types of damage. Type any whole number from 0 to 95 and press Enter. A number is also taken when you click elsewhere or close the window, and after five seconds without typing. With 0 nothing resists in that case. The tooltip of a field tells its default. A base still climbs in steps of 25, 50, 70, 75, 80 and 90%, and your number is where it stops. If that is above 90, the last step goes up to it.
 
 Only the row of the difficulty in use counts, and the green light marks it. The same twelve values stand in Factorio's Mod settings for the map.
 
@@ -165,7 +166,6 @@ You can change the difficulty during play.
 | Attacks while you are away at a nest | no | no | yes | yes |
 | Nests at won outposts | no | no | yes | yes |
 | Rest after an attack that cost you many machines | 10 min | 6 min | as after any heavy attack | as after any heavy attack |
-| Walks round up to this much wall | vanilla | about 64 tiles | about 160 tiles | about 300 tiles |
 
 **Places.** The size of a wave counts places. On Factorio 2.1 a small or medium animal takes one, a big one two and a behemoth three, as in the game's own groups. On Factorio 2.0 every animal takes one, so the same difficulty sends about twice as many large animals there.
 
@@ -178,8 +178,8 @@ You can change the difficulty during play.
 More settings change the native enemies and the map. The first two start at the values of the base game.
 
 - **Also speed up the game's own attacks** (map setting, admins) changes what an attack costs in pollution and how long the enemy waits between expansions: Easy 125% of the save's own values, Medium 100%, Hard 80%, Nightmare 60%. Turn it off and save before you remove the mod.
-- **Native biter and spitter hatching interval (startup)**: the same percentages for how often nests hatch. With Nightmare chosen here, ordinary nests hatch the Nightmare sizes, too.
-- **Walk round rocks and walls** (map setting, admins, on by default): the pathfinder pays more for going through a rock or a building, so units walk round short walls and rocks. A closed ring is still attacked. While a party of the Director looks for its way through woods, or has found no way for 10 seconds, the old price is back for up to 20 seconds at a time. The setting applies to every enemy unit, also those of other mods. Switch it off before you remove the mod.
+- **Native biter and spitter hatching interval (startup)**: the same percentages for how often nests hatch. With Nightmare chosen here, ordinary nests hatch the Nightmare sizes, too. It holds for the nests of other mods as well.
+- **Large attacks find their way sooner** (map setting, admins, on by default): when many groups set out together, the game looks for their ways one after another, and the others wait. With this on it looks for more of them at a time. It takes a little more computing time while groups look for a way, and it counts for every unit on the map, also those of other mods. Values that are higher already stay. Switch it off before you remove the mod. Up to 0.41 a setting in its place made walls and rocks dearer to walk through. A save gets its own price back.
 - **Exploring beyond your pollution** (map setting, admins): **Scouts and attacks** (default), **Scouts** or **Off**. It is a ceiling above the difficulty. With **Scouts**, a colony needs a group that your pollution raised before it begins to attack. With **Off**, scouts stay with the pollution as before.
 - **First own attack not before minute** (map setting, admins, 0 by default): the Director sends no attack of its own before that minute of the map.
 - **Attack at night only** (map setting, admins, off by default): waves set out in the dark only, and by day they gather. An open hole still draws them out by day, and those that are out fight on. Expect fewer attacks: in our test wars with 0.40 the enemy destroyed less with it on one of two bases, and about as much on the other. It does nothing where night never comes.
@@ -189,7 +189,14 @@ More settings change the native enemies and the map. The first two start at the 
 
 ## How do I update, and what happens to my save?
 
-Back up the save first. It goes on in 0.41, but it cannot go back to an older version. Update the game mod in the Mods menu, and the Windows host with the new ZIP if you use it: mod and host must have the same version.
+Back up the save first. It goes on in 0.42, but it cannot go back to an older version. Update the game mod in the Mods menu, and the Windows host with the new ZIP if you use it: mod and host must have the same version.
+
+**From 0.41.** Everything the bases know stays, waves under way go on, and scouts and credits stay, too.
+
+- **Adapted animals** become plain ones of the same kind, and what the waves that are out resist is worked out anew. An animal that resists a damage type of another mod, alone or beside one other type, vanishes on load. Those that resist the types of the game and of Space Age, or all damage, stay.
+- **Target lists of turrets** that name the adapted animals of 0.41 are cleaned up: each kind stands there once. Lists inside blueprints are not. Set them anew.
+- **With nests of another mod** on the map, the bases forget what they know once, on the first load.
+- **Animals that a mod made stronger,** as Krastorio 2 does, cost the colonies more credits than before.
 
 **From 0.40.** Everything the bases know stays, waves under way go on, and scouts and credits stay, too.
 
@@ -211,7 +218,7 @@ When you change the Factorio series, open a copy of the save.
 
 ## Can I remove the mod from a save?
 
-Yes. Back up the save. If **Also speed up the game's own attacks** is on, turn it off and save. Do the same with **Walk round rocks and walls**: it is on by default, and the higher price of going through a building stays in the map when the mod is removed while the setting is on. Switching it off first gives the saved price back. Then remove the mod. Its scouts disappear with it, the attack groups on the way finish their orders, and the base game forms new ones as always.
+Yes. Back up the save. If **Also speed up the game's own attacks** is on, turn it off and save. Do the same with **Large attacks find their way sooner**: it is on by default, and the larger search of the game stays in the map when the mod is removed while the setting is on. Switching it off first gives the saved values back. Then remove the mod. Its scouts disappear with it, the attack groups on the way finish their orders, and the base game forms new ones as always.
 
 One known limit: a small group of spitters can stay where its last order ended. It attacks what comes near, but it does not go home.
 
@@ -221,8 +228,8 @@ One known limit: a small group of spitters can stay where its last order ended. 
 
 **Playing solo or hosting with the model?** Use the Windows x64 host package for your Factorio series. It includes the matching game mod.
 
-- **Factorio 2.0.77** · [Game mod 0.41.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.41.20/factorio-enemy-director_0.41.20.zip) · [Windows host 0.41.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.41.20/factorio-enemy-director-host_0.41.20.zip)
-- **Factorio 2.1.28 and later 2.1 patches** · [Game mod 0.41.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.41.21/factorio-enemy-director_0.41.21.zip) · [Windows host 0.41.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.41.21/factorio-enemy-director-host_0.41.21.zip)
+- **Factorio 2.0.77** · [Game mod 0.42.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.42.20/factorio-enemy-director_0.42.20.zip) · [Windows host 0.42.20](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.42.20/factorio-enemy-director-host_0.42.20.zip)
+- **Factorio 2.1.28 and later 2.1 patches** · [Game mod 0.42.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.42.21/factorio-enemy-director_0.42.21.zip) · [Windows host 0.42.21](https://github.com/Davidoo1709/ai-enemy-director-WIP-/releases/download/v0.42.21/factorio-enemy-director-host_0.42.21.zip)
 
 ## How do I set up the model?
 
@@ -243,7 +250,7 @@ If you want the model, close Factorio on the hosting PC, start it through the ex
 
 ## Why does nothing happen on my map?
 
-Open the mod's window. The tab **Overview** says when the Director is off or paused on this map, or when the aliens are peaceful. The game records **AI Enemy Director for new maps** and **Recruitment on new maps** when it first meets the mod on a map, also on an existing save. To change them, set them before you create a map, or load a backup from before the mod was added. The Director needs hostile nests on Nauvis and peaceful mode off. If a mod replaces the nests of the base game, it finds none; see the question about other mods.
+Open the mod's window. The tab **Overview** says when the Director is off or paused on this map, or when the aliens are peaceful. The game records **AI Enemy Director for new maps** and **Recruitment on new maps** when it first meets the mod on a map, also on an existing save. To change them, set them before you create a map, or load a backup from before the mod was added. The Director needs hostile nests on Nauvis and peaceful mode off. Nests of other mods count when they hatch animals that join attacks for pollution.
 
 ## What should I expect on Default or Death world?
 
@@ -261,32 +268,61 @@ Yes, on Nauvis. All three are named as optional mods, on Factorio 2.1 also Recyc
 
 ## Does the Director work with other mods?
 
-Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rails. Adapted to mods for industry, logistics, terrain and weapons: checked with synthetic tests, not played together with them. Mods with enemies or enemy AI of their own are not supported.
+Works on Nauvis with the base game, and with Space Age, Quality and Elevated Rails. Mods with enemies of their own are led, too: Armoured Biters, Bob's Enemies, Frost, Explosive and Toxic Biters, Arachnids and Proto-biters were tested. More than 70 other mods for industry, logistics, weapons and comfort were tested together with it, one by one. Mods with an enemy AI of their own stay blocked.
 
-**As a rule, a mod that leaves the enemies alone should work.**
+The Director goes by what a building, a turret, a tile, a nest or an animal is and does, and not by a list of names. A bigger chest is a chest to the enemy, a new solar panel is power, and a nest whose animals join attacks for pollution is a base. So a mod that nobody tested should work as well, as long as it gives the enemy no orders of its own.
 
-- **No matter to the Director:** interface mods, calculators, libraries, recipe viewers and the like.
-- **Judged by what they are:** another warehouse, solar panel, power plant, machine, belt, ore, wall or turret. A bigger chest is a chest to the enemy, and a new solar panel is power.
-- **Not supported:** mods with enemies, nests or an enemy AI of their own.
+### Mods with enemies
 
-The Director goes by what a building, a turret or a tile is and does, and not by a list of names. We adapted it by reading the code of these mods and checked it with synthetic tests: their traits, rebuilt in a small test mod of our own. **We have not played the Director together with any of them.**
+| Mod | Version, and Factorio | What to know |
+| --- | --- | --- |
+| Armoured Biters | 2.1.0 on 2.1, 2.0.2 on 2.0 | |
+| Bob's Enemies | 3.0.1 on 2.1, 2.1.0 on 2.0 | Late in the game its animals have many times the health of a behemoth. A wave then holds fewer animals, and more waves leave. Expect a very hard game. |
+| Frost Biters | 2.3.0 on 2.1 | |
+| Explosive Biters | 2.4.0 on 2.1 | Its animals hurt each other, and the mod then sends them away. They come back to their wave. |
+| Toxic Biters | 2.1.0 on 2.1 | Its infected ships are bases, too. The bosses that a boss ship hatches itself run ahead of the wave the Director sends. |
+| Arachnids on normal enemy force | 1.2.1 on 2.1 | |
+| Arachnids | 1.2.0 on 2.1 | |
+| Proto-biters | 1.1.1 on 2.1 | |
+| Water Spitters | 0.4.0 on 2.1 | A nest that stands on water sends no scouts, as ours cannot walk there. |
+| Krastorio 2 with Frost, Explosive and Toxic Biters | 2.1.5 on 2.1 | Played with the K2 compatibility mods of all three. The animals of these mods hurt each other. |
+| Alien Loot Economy | 3.0.5 on 2.1 | Every animal drops its loot, also adapted ones, scouts and the Nightmare size. |
 
-| Mod | Version we read |
+- **What they do:** their nests found bases, hatch clutches and send scouts. Their animals walk in the waves, cost credits by their health and damage, and learn resistances.
+- **Giants:** an animal with more than 45,000 health still hatches at its nest and can come with the groups of the game. The colonies buy none.
+- **Heavy animals** take more places in a wave, up to ten.
+- **Flying animals** are not led. They stay in the groups of the game.
+
+### Other mods we tested
+
+| Kind | On Factorio 2.1 |
 | --- | --- |
-| Krastorio 2 | 2.1.5 |
-| Bob's industrial mods and Bob's Warfare | the releases for Factorio 2.0 (Warfare 2.1.0, Power 2.1.0) |
-| Angel's mods, without Angel's Exploration | the releases for Factorio 2.0 (Refining 2.0.4, Industries 1.1.0) |
-| Rampant Arsenal (Fork) | 1.0.4 |
-| Laser Fence | 2.0.4 |
-| Pyanodon, in part | Alien Life 3.1.9, Industry 3.1.6 and single files of Alternative Energy |
+| Overhauls | Pyanodons (Alien Life, Alternative Energy, Coal Processing, Fusion Energy, High Tech, Industry, Petroleum Handling, Raw Ores and the Modpack), Bob's mods (Assembling, Electronics, Greenhouse, Inserters, Logistics, Mining, Modules, Ores, Plates, Power, Revamp, Technology, Character classes, Personal Equipment, Vehicle Equipment) |
+| Weapons and fighting | Bob's Warfare, Rampant Arsenal (Fork), Combat mechanics overhaul, Bullet Trails, Grappling Gun |
+| Land and water | Alien Biomes, Waterfill, Cargo Ships with Oil Rig and Floating Electric Pole |
+| Industry | Elevated pipes, Flare Stack, Flow Control, Fluid Must Flow, Priority Power, Disco Science, Total Productivity for belts, landfill & everything |
+| Logistics | AAI Loaders, AAI Signal Transmission, Loaders Modernized, Cargo Bays and Unloaders, Change Inserter Drop Lane, Mined Inserters Don't Leave Items, Project Cybersyn, Logistics Insights, Battery-Electric Train, Automatic Train Painter, Fluid Wagon Color Mask |
+| Planning and interface | Helmod, FNEI, Recipe Book, Rate Calculator, Milestones, YARM, Stats GUI, Todo List, Informatron, Belt Visualizer, Blueprint Sandboxes, Show Max Underground Distance |
+| Comfort | Auto Deconstruct, Inventory Repair, Simple Bot Start, VehicleSnap, Original Music HD - Reloaded, Enable All Feature Flags |
 
-The mod portal shows 20 mods from this table, each with a release for both editions, as **optional** on the Director's dependencies page. None of them is needed. The game then loads the Director after them, so that it sees their buildings and turrets as they end up.
+On Factorio 2.0 we tested Auto Ghost Builder, Chest Auto Sort, Energy Combinator, Inserter Throughput, Logistic Network Channels, Not Enough Parameters and Schall Pickup Tower.
 
-We know nothing of other mods from their code or from play, but the rules look at what a thing does. We looked above all at hidden helper parts, very long turret ranges, fences, turrets that only heal, trees that units walk through and shallow water. If something goes wrong with a mod, please report it with your mod list. Back up your save before you change that list.
+The dependencies page on the mod portal shows the tested mods as **optional**, each for the edition it was tested on. Proto-biters and Water Spitters are not on it. None of them is needed. The game then loads the Director after them, so that it sees their buildings, turrets and animals as they end up. **Krastorio 2** and **Angel's mods** (Refining, Petrochem, Smelting, Bio Processing, Addons Storage) are optional in both editions, as are Bob's mods and Rampant Arsenal. Of Angel's mods we only read the code, and so for Krastorio 2, Bob's mods without Bob's Enemies, and Rampant Arsenal on Factorio 2.0.
 
-**Incompatible mods.** Both editions declare 53 mods incompatible. 51 of them control the enemy, among them **Rampant, fixed**, **Enemy Race Manager**, **Enemy AI Enhancement**, **Intelligent Enemy**, **More Enemies** and **Zombie Horde**: a second enemy AI would give the same group different orders. The other two, **Bob's Enemies** and **Factorio+**, replace the nests of the base game. The Director knows those two nests by name and would find none. If one of the 53 is active, Factorio turns the Director off and the other mod keeps running. The mod portal lists all of them as conflicts on the Director's dependencies page.
+### How we tested, and what we did not try
 
-**Mods with enemies of their own** that are not on the list, such as **Armoured Biters**, are not blocked and not supported. The same holds for any other mod that replaces the nests: the Director then leads only the attack groups that your pollution raises, without scouts, bases or nest defence, and its window looks healthy all the same.
+Each mod ran on the headless server with the Director and the mods it needs itself. A base of nests attacked a small walled factory with six gun turrets on Nightmare, for three to seven minutes of the game. No error came, and a wave got inside the walls each time. Bob's Enemies and Toxic Biters also joined a running save, and Bob's Enemies, Explosive Biters, Toxic Biters and Armoured Biters were removed from one.
+
+We did not try long games, many mods at once, multiplayer, or how hard a game becomes. How other mods get on with each other we did not look at either. If something goes wrong with a mod, please report it with your mod list. Back up your save before you change that list.
+
+### Blocked mods
+
+Both editions declare 52 mods incompatible.
+
+- **51 of them control the enemy,** among them **Rampant, fixed**, **Enemy Race Manager**, **Enemy AI Enhancement**, **Intelligent Enemy**, **More Enemies**, **Zombie Horde** and **Big-Monsters**. A second enemy AI would give the same group different orders. With Rampant, fixed the Director got no wave out at all.
+- **Factorio+** rebuilds the enemies and the nests, and adds ruins with a force of their own that the Director would attack.
+
+If one of the 52 is active, Factorio turns the Director off and the other mod keeps running. The mod portal lists all of them as conflicts on the Director's dependencies page.
 
 ## What does it cost in UPS?
 
@@ -294,14 +330,14 @@ We measured it on our largest test base: more than 30,000 buildings and twelve e
 
 | ms | Factorio 2.0.77 | Factorio 2.1.28 |
 | --- | ---: | ---: |
-| Script of the mod, per tick | 0.57 | 0.59 |
-| Longest step of its regular work | 41 | 44 |
-| Whole update without the mod | 1.9 | 1.8 |
-| Whole update with the mod | 3.4 | 3.3 |
+| Script of the mod, per tick | @@C20_SCRIPT@@ | @@C21_SCRIPT@@ |
+| Longest step of its regular work | @@C20_SLOT_MAX@@ | @@C21_SLOT_MAX@@ |
+| Whole update without the mod | @@C20_BASE@@ | @@C21_BASE@@ |
+| Whole update with the mod | @@C20_MOD@@ | @@C21_MOD@@ |
 
 At 60 UPS a tick has 16.7 ms. The script does its regular work in steps, one every 15 ticks. With a large factory it spreads a step over more ticks.
 
-**A very large factory costs more,** because the enemy sends more waves at it. On a large player-built factory of about 1,700 chunks, on Nightmare and Factorio 2.1.28, the enemy was 19 times as strong, and the script took 1.9 ms a tick on average and 125 ms in its longest tick. That was a server without a player. A long tick can show as a short stutter. If your game falls below 60 UPS, switch **Enemy grows with your factory** off or choose a lower difficulty.
+**A very large factory costs more,** because the enemy sends more waves at it. On a large player-built factory of about @@GROWN_CHUNKS@@ chunks, on Nightmare and Factorio 2.1.28, the enemy was @@GROWN_FACTOR@@ times as strong, and the script took @@GROWN_SCRIPT@@ ms a tick on average and @@GROWN_LONGEST@@ ms in its longest tick. That was a server without a player. A long tick can show as a short stutter. If your game falls below 60 UPS, switch **Enemy grows with your factory** off or choose a lower difficulty.
 
 The mod's own work, the groups and their pathfinding use part of the time of each tick. To measure it on your factory, compare two copies of the same save with and without the Director.
 
