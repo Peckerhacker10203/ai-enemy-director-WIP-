@@ -213,6 +213,35 @@ do
   leave()
 end
 
+-- The migration names every kind that 0.41 can have made for the types of the game: each alone, each pair, and all, at each
+-- step, for every animal. A mod's turret may deal any of them. It makes each the animal it came from.
+do
+  local file=assert(io.open("mod/migrations/0.42.0.json"))
+  local heirs,rows={},0
+  for old,new in file:read("*a"):gmatch('%["([^"]+)", "([^"]+)"%]') do
+    assert(not heirs[old],old.." twice")
+    heirs[old],rows=new,rows+1
+  end
+  file:close()
+  local GAME={"acid","electric","explosion","fire","impact","laser","physical","poison"}
+  local sets={"all"}
+  for i,one in ipairs(GAME) do
+    sets[#sets+1]=one
+    for j=i+1,#GAME do sets[#sets+1]=one.."-and-"..GAME[j] end
+  end
+  local wanted=0
+  for _,name in ipairs(PARENTS) do
+    for _,set in ipairs(sets) do
+      for _,step in ipairs(name:find("^small") and {25,50} or {25,50,70,75,80,90}) do
+        wanted=wanted+1
+        same(heirs["fed-adapted-"..name.."-"..set.."-"..step],name,"the heir of "..name.." "..set.." "..step)
+      end
+    end
+  end
+  same(rows,wanted,"the rows of the migration")
+end
+print("PASS every adapted animal of 0.41 has an heir")
+
 -- The types of another mod come in by themselves, those of the most turrets first. The set of all holds every type. A
 -- type nobody defines and a minor part of a shot are none. The mod gone, its type is resisted no more.
 do
