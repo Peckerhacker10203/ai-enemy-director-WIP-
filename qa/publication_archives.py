@@ -40,10 +40,9 @@ TESTED = {
         "pycoalprocessing", "pyfusionenergy", "pyhightech", "pyindustry", "pymodpack", "pypetroleumhandling", "pyrawores",
         "RateCalculator", "RecipeBook", "show-max-underground-distance", "SimpleBotStart", "StatsGui", "Todo-List",
         "Toxic_biters", "Toxic_biters_K2_compatibility", "VehicleSnap", "Waterfill_v17", "YARM", "ArmouredBiters",
-        "old_biters_remastered", "water_spitters")}
-# The mods both editions declare incompatible, in manifest order: other enemy AIs, and last one that rebuilds the enemies and
-# the nests of the game and adds ruins with a force of their own. Mods that only add enemies are not on the list.
-INCOMPATIBLE = (
+        "old_biters_remastered", "water_spitters", "factorioplus")}
+# The other enemy AIs, which both editions declare incompatible, in manifest order. Mods that only add enemies are not on the list.
+ENEMY_AI = (
     "RampantFixed", "RampantFixedNoDeathLandfillUpdated", "RampantFixedNoDeathLandfill", "Rampant", "enemyracemanager",
     "Pollution_is_the_Solution", "Pollution_is_the_Solution_21Compat", "intelligent-enemy", "ZombieHorde", "more-enemies",
     "hardcorio", "smart-enemy-ai", "advanced-evolution", "compressed-biter-squads", "biter-factions-ng", "BREAM", "Zomtorio",
@@ -52,8 +51,9 @@ INCOMPATIBLE = (
     "real-bug-evolution", "night-raids", "Migration-Paths", "landing-party", "Nightfall", "biter_factions", "Swarmageddon",
     "Hive_Mind", "biter_hunt_group", "sl-biters-rebuild-their-bases", "Hive_Mind_MitchPlay", "Skymageddon", "they-are-biters",
     "heavy-waves", "extra_biter_control", "sl-biters-attack-radar", "territorial-biters", "Enhanced_Biters", "WildNight",
-    "Nightmare_Creatures", "Big-Monsters", "hive-commander-evolved", "advanced-biters",
-    "factorioplus")
+    "Nightmare_Creatures", "Big-Monsters", "hive-commander-evolved", "advanced-biters")
+# The edition for 2.0 blocks Factorio+ as well: it was played together with the Director on 2.1 alone.
+INCOMPATIBLE = {"2.0": ENEMY_AI + ("factorioplus",), "2.1": ENEMY_AI}
 
 
 def digest(path):
@@ -82,7 +82,7 @@ def game_archive(game, baseline=None, series="2.0"):
     dependencies = manifest["dependencies"]
     assert dependencies[0].startswith(f"base >= {series}."), dependencies[0]
     assert dependencies[1:] == ([f"? {name}" for name in OFFICIAL[series] + ADAPTED + TESTED[series]] +
-                                [f"! {name}" for name in INCOMPATIBLE]), "Incorrect mod lists"
+                                [f"! {name}" for name in INCOMPATIBLE[series]]), "Incorrect mod lists"
     if series == "2.0":
         unsupported = [dep for dep in manifest["dependencies"] if dep.lstrip().startswith("+")]
         assert not unsupported, f"Mod Portal rejects recommended dependencies before Factorio 2.1: {unsupported}"

@@ -96,6 +96,7 @@
     "? ArmouredBiters",
     "? old_biters_remastered",
     "? water_spitters",
+    "? factorioplus",
     "! RampantFixed",
     "! RampantFixedNoDeathLandfillUpdated",
     "! RampantFixedNoDeathLandfill",
@@ -146,7 +147,6 @@
     "! Nightmare_Creatures",
     "! Big-Monsters",
     "! hive-commander-evolved",
-    "! advanced-biters",
-    "! factorioplus"
+    "! advanced-biters"
   ]
 }
