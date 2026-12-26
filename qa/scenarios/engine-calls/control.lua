@@ -250,7 +250,7 @@ local function slot_sizes(q)
   end
 end
 
--- Gate 2, 1, 4, 6 and 7: water, the spot of a card, friends and cease fires.
+-- Gate 2, 1, 4 and 6: water and the spot of a card.
 local function ground_reads(q)
   local s,o,m=q.s,q.o,q.m
   local scout=build(s,'small-biter',at(o,20,-20),'enemy')
@@ -276,15 +276,8 @@ local function ground_reads(q)
   local near=s.find_entities_filtered{position=at(o,2,0),radius=3,type=weapons.turrets}
   expect(q,#near==3,'a search by the turret types finds '..#near..' of 3 turrets')
 
-  local gun,enemy=near[1],game.forces.enemy
-  expect(q,contacts.player_defense(gun),'a player turret is no player defense')
-  enemy.set_cease_fire('player',true)
-  expect(q,not contacts.player_defense(gun),'a turret under a cease fire is a player defense')
-  enemy.set_cease_fire('player',false)
-  enemy.set_friend('player',true)
-  expect(q,not contacts.player_defense(gun),"a friend's turret is a player defense")
-  enemy.set_friend('player',false)
-  expect(q,contacts.player_defense(gun),'a player turret is no player defense any more')
+  q.gun=near[1]
+  expect(q,contacts.player_defense(q.gun),'a player turret is no player defense')
   -- Script cannot kill a turret that has a target in range.
   scout.destroy()
 end
@@ -314,7 +307,27 @@ function reads.died(q,event)
   end
 end
 
+-- Gate 2, 7: friends and cease fires. The mod asks for the sides of a force once in a tick, so a change counts from the
+-- next tick on.
+local function sides_change(q,step)
+  local enemy=game.forces.enemy
+  if step==1 then
+    expect(q,contacts.player_defense(q.gun),'a player turret is no player defense in its second tick')
+    enemy.set_cease_fire('player',true)
+  elseif step==2 then
+    expect(q,not contacts.player_defense(q.gun),'a turret under a cease fire is a player defense')
+    enemy.set_cease_fire('player',false)
+    enemy.set_friend('player',true)
+  elseif step==3 then
+    expect(q,not contacts.player_defense(q.gun),"a friend's turret is a player defense")
+    enemy.set_friend('player',false)
+  elseif step==4 then
+    expect(q,contacts.player_defense(q.gun),'a player turret is no player defense any more')
+  end
+end
+
 function reads.update(q,tick)
+  sides_change(q,tick-q.start)
   if tick==q.start+5 then
     q.dying.die('enemy')
     expect(q,not q.dying.valid,'the turret did not die')
