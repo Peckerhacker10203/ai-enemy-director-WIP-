@@ -294,9 +294,26 @@ do
   c.strayed={{from=point(150),to=point(0)}}
   local clear=trip_caution.clear
   trip_caution.clear=function() return false end
+  game.tick=1000
   local result=way_home.go_home(w.s,w.op,w.u)
-  trip_caution.clear=clear
   assert(dist(result.position,point(150))<1e-6 and not c.strayed,'a scout without a way keeps the walks it does not take')
+  -- For 600 ticks: then it dashes home. One that found a walk meanwhile has its 600 ticks anew.
+  game.tick=1599
+  assert(dist(way_home.go_home(w.s,w.op,w.u).position,point(150))<1e-6,'a scout dashes before its 600 ticks')
+  trip_caution.clear=clear
+  way_home.go_home(w.s,w.op,w.u)
+  trip_caution.clear=function() return false end
+  game.tick=1600
+  c.strayed={{from=point(150),to=point(0)}}
+  assert(dist(way_home.go_home(w.s,w.op,w.u).position,point(150))<1e-6,'a walk between does not count')
+  game.tick=2200
+  result=way_home.go_home(w.s,w.op,w.u)
+  assert(dist(result.position,point(150))>8 and not way_home.guard(w.s,w.op,w.u,false),'a scout without a way stands for good')
+  -- A clear walk leads it back between them: it keeps to its dash.
+  trip_caution.clear=function() return true end
+  c.dash={point(120,40)}
+  assert(dist(way_home.go_home(w.s,w.op,w.u).position,point(120,40))<1e-6,'it leaves its dash')
+  trip_caution.clear=clear
 end
 -- A search the engine leads astray on its way there looks from nearer or elsewhere.
 do

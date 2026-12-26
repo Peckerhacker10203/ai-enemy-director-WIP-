@@ -80,8 +80,9 @@ end
 -- The engine leads a group round trees, cliffs and water by a way that nobody judged: its
 -- centre goes ahead, and the scout runs after it. True when one of the places lies within 4
 -- tiles (t.room) of the reach of a turret the party knows, and more than a tile nearer to it than the
--- start and the end of the walk.
+-- start and the end of the walk. One on its dash (way_home) goes through reaches knowingly.
 function trip_caution.astray(t,places,from,to)
+  if t.dash then return false end
   for _,turret in ipairs(t.turrets) do
     local p=turret.position
     local limit=math.min((turret.actual or turret.reach)+(t.room or led_room),math.sqrt(math.min(dist2(from,p),dist2(to,p)))-1)
