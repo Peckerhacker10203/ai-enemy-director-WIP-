@@ -19,7 +19,7 @@ local function animal(name,vision,x) return {type='unit',name=name,unit_number=6
 equal(units.sight(animal('fed-scout-biter-1',40)),40,'a scout scans its full vision')
 equal(units.sight(animal('fed-scout-biter-5',40)),40,'a tier-5 scout scans its full vision')
 equal(units.sight(animal('small-biter',40)),36,'every other unit keeps the 36-tile scan cap')
-equal(units.sight(animal('small-biter',30)),30,'a short-sighted unit scans its own vision')
+equal(units.sight(animal('medium-biter',30)),30,'a short-sighted unit scans its own vision')
 print('PASS scout tiers and personal sight')
 
 -- A sighting 38 tiles away lies inside a scout's view and beyond any other unit's scan.

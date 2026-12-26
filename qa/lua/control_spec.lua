@@ -94,7 +94,7 @@ local function setup()
 end
 setup()
 -- The first initialization of a map lends the engine the budget for its search for ways.
-assert(game.map_settings.path_finder.max_steps_worked_per_tick==10000,'a new map did not get the search budget')
+assert(game.map_settings.path_finder.max_steps_worked_per_tick==5000,'a new map did not get the search budget')
 local notice=assert(player.gui.screen.enemy_director_notice,'first initialization did not show the player notice')
 assert(player.opened~=notice, 'automatic notice took keyboard focus')
 handlers.on_player_joined_game{player_index=1}

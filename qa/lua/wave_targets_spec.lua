@@ -51,14 +51,14 @@ s.index[home.unit_number]=1
 bases.migrate(s)
 local base=bases.of(s,home)
 
--- A vanilla group of biters with the given vision; its commands are logged.
+-- A vanilla group of small biters, who see 36 tiles, or of another kind with the given vision; its commands are logged.
 local next_group=700
 local function vanilla(x,y,count,vision)
   next_group=next_group+1
   local members={}
   for i=1,count or 3 do
-    local u=f.entity('unit','small-biter',x,y,f.enemy)
-    u.prototype={vision_distance=vision or 30,speed=.2,attack_parameters={range=1,cooldown=0},collision_box={left_top={x=-0.2,y=-0.2},right_bottom={x=0.2,y=0.2}}}
+    local u=f.entity('unit',vision and vision~=36 and 'big-biter' or 'small-biter',x,y,f.enemy)
+    u.prototype={vision_distance=vision or 36,speed=.2,attack_parameters={range=1,cooldown=0},collision_box={left_top={x=-0.2,y=-0.2},right_bottom={x=0.2,y=0.2}}}
     u.commandable={set_command=function(c) u.commandable.command=c end}
     members[i]=u
   end

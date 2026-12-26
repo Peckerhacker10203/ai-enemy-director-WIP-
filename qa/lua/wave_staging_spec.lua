@@ -284,7 +284,7 @@ do
   book({card(32,900,0)})
   local g=vanilla(5,0,3)
   local u=g.members[2]
-  u.name,u.prototype='rooted',setmetatable({speed=0},{__index=u.prototype})
+  u.name,u.prototype='medium-biter',setmetatable({speed=0},{__index=u.prototype})
   debug.sethook(function() error('the walk of a group that cannot move is cut without end') end,'',1e7)
   local wave=gathered(g,0)
   debug.sethook()

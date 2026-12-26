@@ -147,7 +147,7 @@ do
   u.position=f.point(22)
   f.reach(op,97)
   equal(#notes.defenses,2,'turrets at the end of a walk')
-  u.name='small-biter'
+  u.name='big-biter'
   equal(units.gun_sight(u),36,'how far an ordinary unit sees a turret')
   assert(far.valid)
 end

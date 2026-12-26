@@ -12,6 +12,8 @@ local checkpoint=require('enemy-director-qa-phase')
 local SETTING='fed-native-pathing'
 local OWN={max_steps_worked_per_tick=1000,max_work_done_per_tick=8000,max_clients_to_accept_any_new_request=10,
   max_clients_to_accept_short_new_request=100}
+-- How many times its own the map holds while the setting is on.
+local LENT=5
 local PRICE,OWN_PRICE='general_entity_collision_penalty',10
 -- The price that 0.35 set on Nightmare, by engine series.
 local RAISED={['2.0']=1000,['2.1']=300}
@@ -90,7 +92,7 @@ end
 local function budget(tick)
   local q,s=storage.qa_pathing,game.surfaces.nauvis
   if not q then
-    holds(10,OWN_PRICE)
+    holds(LENT,OWN_PRICE)
     for _,o in ipairs(BAYS) do prepare(s,o) end
     storage.qa_pathing={lent={start=tick,groups=send(s,BAYS[1])}}
   elseif not q.lent.all then
@@ -108,7 +110,8 @@ local function budget(tick)
   elseif watch(q.own) then
     local lent,own=q.lent,q.own
     local evidence={lent={half=lent.half,all=lent.all},own={half=own.half,all=own.all}}
-    assert(lent.half<own.half and lent.all*1.5<own.all,NAME..': the budget does not help '..helpers.table_to_json(evidence))
+    -- With five times the budget all have set out in 169 and 192 ticks, else in 234 and 275 (2.0.77, 2.1.28).
+    assert(lent.half<own.half and lent.all*1.25<own.all,NAME..': the budget does not help '..helpers.table_to_json(evidence))
     q.done=true
     pass(evidence)
   end
@@ -126,7 +129,7 @@ local function returned(tick)
   storage.qa_loaded=storage.qa_loaded or tick
   if storage.qa_done or tick<storage.qa_loaded+120 then return end
   storage.qa_done=true
-  holds(10,OWN_PRICE)
+  holds(LENT,OWN_PRICE)
   assert(not storage.fed_native_pathing and not storage.fed_native_walks,NAME..': something of 0.35 is left')
   pass{price=OWN_PRICE}
 end
