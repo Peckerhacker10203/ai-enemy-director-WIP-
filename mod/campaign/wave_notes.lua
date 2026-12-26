@@ -8,7 +8,8 @@
 --     cards={card},               -- the scout's card shape (intelligence); a
 --                                 -- wave card names no origin nest
 --     defenses={sighting},        -- {id, name, type, position, reach, quality=name, seen, destroyed=tick|nil,
---                                 -- silent=tick|nil: it showed that it cannot fire (defences)}
+--                                 -- silent=tick|nil: it showed that it cannot fire (defences),
+--                                 -- stranger=true|nil: it belongs to no players and is no target}
 --     sightings_changed=true|nil, -- defenses changed since the last delivery
 --     gone={[turret id]=tick}|nil, -- turrets of the book alone whose spot a member
 --                                 -- saw empty: mined or replaced
@@ -313,7 +314,7 @@ function notes.observe(s,wave,tick)
     local bout=own.firing and own.firing[d.id]
     if bout and bout.till>=tick then d.silent=nil end
     if not known[d.id] or last[d.id].silent and not d.silent then fresh[#fresh+1]=d end
-    if d.silent and last[d.id] and not last[d.id].silent then dark[#dark+1]=d end
+    if d.silent and not d.stranger and last[d.id] and not last[d.id].silent then dark[#dark+1]=d end
   end
   if dark[1] and wave.cut and tick-wave.cut<=DARKENS then
     local p=unit.position

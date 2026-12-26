@@ -459,9 +459,9 @@ local function give(s,wave,step)
 end
 
 -- A dispatched wave's ranged members, and the melee that has to keep away from exploding ones, become its support group,
--- which starts with its first order. Returns wave.support, or nil when the wave does not
--- split.
-function chain.split(s,wave,tick)
+-- which starts with its first order. from: where the way began of which the wave has walked a part, else it begins here.
+-- Returns wave.support, or nil when the wave does not split.
+function chain.split(s,wave,tick,from)
   if wave.support then return end
   local behind,melee,exploding={},{},0
   for _,unit in ipairs(roster.units(wave)) do
@@ -480,7 +480,7 @@ function chain.split(s,wave,tick)
   end
   if chains>=chain.limit then return end
   local group=game.surfaces.nauvis.create_unit_group{position=wave.group.position,force=wave.group.force}
-  wave.support={id=group.unique_id,group=group,apart=apart,from=place(wave.group),
+  wave.support={id=group.unique_id,group=group,apart=apart,from=from or place(wave.group),
     track=not wave.inside and wave.track and crossing.copy(wave.track) or nil}
   s.groups[wave.support.id]=wave.id
   transfer(wave,behind,group)

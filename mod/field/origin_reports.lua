@@ -9,7 +9,9 @@ function reports.inspect(s,entry,tick)
       tick<(entry.next_industry_look or 0) then return end
   entry.next_industry_look=tick+300
   local nest=entry.nest
-  local nearby=nest.surface.find_entities_filtered{position=nest.position,radius=36,type=weapons.facilities,limit=4}
+  local forces=contacts.player_forces(nest)
+  if not forces[1] then return end
+  local nearby=nest.surface.find_entities_filtered{position=nest.position,radius=36,type=weapons.facilities,force=forces,limit=4}
   for _,target in ipairs(nearby) do
     if target.unit_number and contacts.at_nest(nest,target) then
       local queue=s.origin_reports or {}

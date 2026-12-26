@@ -117,16 +117,20 @@ function wave_groups.settle(wave,tick)
   if formed or over then orders.refit(wave) end
   if formed then return resume(wave,tick) end
   if over then
+    local from
     wave_groups.pull_out(wave,function()
       local order=SENT[wave.phase] and breach.regroup(storage.fed_combat,wave,over.track,tick)
       if order then
         wave.phase='breach'
         wave.steps,wave.step=wave_steps.breach_steps(wave,order),1
-      else orders.take_over(wave) end
+      else
+        orders.take_over(wave)
+        from=over.from
+      end
       wave_steps.advance(wave,tick)
     end)
     -- Those who stayed behind exploding animals are melee and ranged: they go on as a chain of their own.
-    if SENT[wave.phase] and chain.split(wave_registry.state(),wave,tick) then wave_registry.recount(wave) end
+    if SENT[wave.phase] and chain.split(wave_registry.state(),wave,tick,from) then wave_registry.recount(wave) end
   elseif skipped then wave_steps.advance(wave,tick) end
   return true
 end

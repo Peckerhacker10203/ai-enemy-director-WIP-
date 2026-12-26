@@ -151,14 +151,15 @@ local function is_wall(kind) return kind=='wall' or kind=='gate' end
 
 local function away(outside_home,e) return not outside_home or dist(outside_home,e.position)>trip_caution.near_home^2 end
 
--- The dated sighting of a turret with the profile, silent when it shows that it cannot fire (defences.silent).
+-- The dated sighting of a turret with the profile, silent when it shows that it cannot fire (defences.silent), a stranger
+-- when it belongs to no players (contacts.of_players): a danger on the way, but no target.
 local function sighted(e,p,tick)
   local quality=e.quality
   local reach=defences.reach(p,e.name,quality and quality.range_multiplier)
   return {id=e.unit_number,name=e.name,type=e.type,position=point(e.position),
     reach=reach,quality=quality and quality.name,
     arc=weapons.edges(p,e.direction),dead=reach>0 and defences.dead(p) or nil,
-    silent=defences.silent(e) and tick or nil,seen=tick}
+    silent=defences.silent(e) and tick or nil,stranger=not contacts.of_players(e.force) or nil,seen=tick}
 end
 
 -- That of a turret that just hit somebody: whatever sign it shows, it fires.

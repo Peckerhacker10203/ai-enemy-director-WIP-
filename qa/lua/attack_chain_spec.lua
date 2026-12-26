@@ -986,6 +986,24 @@ do
     'the rest is no chain once the exploding ones are gone')
   assert(wave.group.command and wave.support.group.command and wave_registry.state().groups[wave.support.id]==wave.id
     and wave_registry.state().groups[wave.group.unique_id]==wave.id,'a group of it has no order, or its wave is unknown')
+  -- The rest goes on along the way it has walked, and its spitters are not sent back to its first corner.
+  _,wave,g,support=groups(10,3,2)
+  arrive(g,310)
+  live[10].position={x=190,y=80}
+  book({},{turret(10,190,80,true)})
+  wave.notes.defenses={}
+  local function corner(x,y) return {type='go_to',to={x=x,y=y},destination={x=x,y=y},radius=8,distraction='none'} end
+  wave.steps={corner(60,0),corner(60,80),corner(160,80),
+    {type='attack',target_id=10,name='gun-turret',position={x=190,y=80},surface='nauvis',distraction='by_enemy'}}
+  wave.step,wave.support.from=4,{x=5,y=0}
+  for x,group in pairs{[185]=g,[167]=support} do
+    group.position={x=x,y=80}
+    for _,u in ipairs(group.members) do u.position={x=x,y=80} end
+  end
+  for _,u in ipairs{table.unpack(g.members)} do die(u,400) end
+  waves.poll(405,{})
+  assert(wave.support.group.command.type==C.attack,'the spitters walk back as the exploding ones are gone')
+  live[10].position={x=190,y=0}
   -- One that goes home as they die does not split.
   _,wave,g=groups(8,3,2)
   arrive(g,310)

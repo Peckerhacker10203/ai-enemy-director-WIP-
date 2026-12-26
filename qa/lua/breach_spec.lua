@@ -231,6 +231,46 @@ do
 end
 print('PASS only what a living wave member saw counts, for turrets, walls and gates of a player')
 
+-- The ruins of a mod stand on a force without players. Once their gun has fired it is a danger, but no march ends at it, and
+-- its fall or that of a wall opens a way and calls nobody. A gun of players beside it stays a target.
+do
+  reset()
+  local ruins={index=9,players={}}
+  game.forces.ruins=ruins
+  s.fought={[9]=true}
+  local intel,trail=require('field.intelligence'),require('campaign.wave_trail')
+  local w=wave_at(-30,0,5,base.id)
+  local gun=f.entity('ammo-turret','gun-turret',-10,0,ruins)
+  gun.prototype.attack_parameters={range=18}
+  local function look(tick)
+    notes.of(w).defenses=intel.wave_scan({cards={},defenses={}},w.group.members[1],tick,{x=-60,y=0})
+    return w.notes.defenses
+  end
+  assert(#look(90)==1,'the gun of a ruin is no danger')
+  local function ends(tick)
+    w.march={deadline=50,trail={}}
+    local step=trail.step(s,w,tick)
+    w.march=nil
+    return step.home and 'home' or step.target.goal.y
+  end
+  assert(ends(100)=='home','a march ends at the gun of a ruin')
+  w.notes.defenses[1].silent=90
+  assert(ends(110)=='home','a march ends at a silent gun of a ruin')
+  w.notes.defenses[1].silent=nil
+  local mine=f.entity('ammo-turret','gun-turret',-10,9,f.player)
+  mine.prototype.attack_parameters={range=18}
+  assert(#look(120)==2 and ends(120)==9,'the gun of players beside a ruin is no target')
+  mine.valid=false
+  look(130)
+  for _,e in ipairs{gun,f.entity('wall','stone-wall',-10,40,ruins)} do
+    assert(kill(e,140,w.group.members[1])==nil,'the fall of a ruin calls the others')
+  end
+  assert(#w.notes.breaches==2 and #(storage.fed_breaches.queue)==0,'the way through a ruin is forgotten, or waves are called to it')
+  assert(targets.choose(s,wave_at(-90,0,8,base.id,{phase='waiting'}),150,rules()).kind=='trail','a ruin is the target of the next wave')
+  game.forces.ruins=nil
+end
+print('PASS ruins of a mod are neither the end of a march nor a breach that calls')
+
 -- The call reaches commanded waves within 96 / 128 / 160 / 192 tiles by
 -- difficulty. A called wave learns only the breach point and the witness's
 -- seen turrets around it: not the witness's farther sightings, nor its cards.

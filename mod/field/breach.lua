@@ -279,7 +279,8 @@ end
 
 -- A player defense died (on_entity_died): the breach entry when a wave
 -- witnessed it, else nil. The entry is queued unless the witness's base
--- called within 600 ticks or 16 entries wait for their call. Of a building that gives or carries power the wave
+-- called within 600 ticks or 16 entries wait for their call. A hole in the ruins of a mod is a way through and calls
+-- nobody. Of a building that gives or carries power the wave
 -- whose member felled it remembers the tick (wave.cut).
 function breach.record(event)
   local e=event.entity
@@ -307,6 +308,7 @@ function breach.record(event)
   local st=breach.state()
   prune(st,tick)
   strike_out(st,e.unit_number)
+  if not contacts.of_players(e.force) then return end
   local entry={position=p,tick=tick,type=kind,dead=e.unit_number,wave=wave.id,base=wave.base,turrets=seen_near(wave,p),near=near,
     assigned={}}
   entry.reaches=defences.reaches_of(entry.turrets,own.reaches)
