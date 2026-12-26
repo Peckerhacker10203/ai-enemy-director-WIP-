@@ -1852,7 +1852,7 @@ do
   -- Whatever is hit loses health with the tick.
   local function hit(unit,id,kind,tick)
     for _,e in ipairs(placed) do if e.valid and e.unit_number==id then e.health=100-tick/1000 end end
-    wave_watch.hit{cause=unit,entity={valid=true,unit_number=id,type=kind,position={x=200,y=0},prototype={}},final_damage_amount=5,final_health=100-tick/1000,tick=tick}
+    wave_watch.hit{cause=unit,entity={valid=true,unit_number=id,type=kind,name=kind,position={x=200,y=0},prototype={}},final_damage_amount=5,final_health=100-tick/1000,tick=tick}
   end
   -- The wave fights in every slot of the time; each(tick) comes before the slot.
   local function fights(wave,from,to,each)
@@ -2545,7 +2545,7 @@ do
   for tick=15,75,15 do wave_dig.watch(wave,tick) end
   assert(wave.phase=='dispatched' and not wave.clutch,'a clutch waits before the wall')
   -- The window tells a wave under fire by the last hit on a member.
-  notes.hit{entity=wave.group.members[1],cause={valid=true,type='ammo-turret',name='gun-turret',force=f.player,position={x=500,y=0}},tick=77}
+  notes.hit({entity=wave.group.members[1],cause={valid=true,type='ammo-turret',name='gun-turret',force=f.player,force_index=1,position={x=500,y=0}},tick=77},wave.group)
   assert(wave.hurt==77,'the wave does not know that it is shot at')
   -- A wave whose march found a line, or that starts in the reach of a turret, stages nowhere.
   raise_walls()

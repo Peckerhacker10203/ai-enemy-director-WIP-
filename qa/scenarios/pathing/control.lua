@@ -1,4 +1,4 @@
--- The setting fed-native-pathing lends the engine ten times the budget of its search for ways, and gives it back.
+-- The setting fed-native-pathing lends the engine five times the budget of its search for ways, and gives it back.
 --
 -- Variant budget: 240 groups stand in a bay of a lake and get an order to a place behind it in the same tick, first with the
 -- setting on, then as many in a bay of their own with it off, for the engine remembers ways. The map holds the lent values,

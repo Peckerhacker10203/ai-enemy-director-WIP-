@@ -103,9 +103,9 @@ end
 -- it home (spec 5.7.1).
 function engagements.report_contact(event)
   local scout,target=event.cause,event.entity
-  if not observations.is_objective(target) or not scout or not scout.valid or scout.type~="unit"
-    or scout.force~=game.forces.enemy or not scout.commandable or not observations.hostile(scout,target)
-    or roster.of(scout) then return end
+  -- Most of those who hit something belong to a wave: they are told first, that takes the fewest objects of the game.
+  if not observations.is_objective(target) or not scout or not scout.valid or scout.type~="unit" or roster.of(scout)
+    or scout.force~=game.forces.enemy or not scout.commandable or not observations.hostile(scout,target) then return end
   local ai=scout.commandable
   local op=ai.parent_group and storage.fed_combat and storage.fed_combat.operations[ai.parent_group.unique_id]
   local nest=ai.spawner or (op and op.nest)
@@ -207,9 +207,9 @@ function engagements.defend(s,rules,tick,nest,attacker,model)
 end
 
 function engagements.owns_attacker(cause, target)
-  if not (cause and cause.valid and cause.type == "unit" and target and target.valid) then return false end
-  local group = cause.commandable and cause.commandable.parent_group
   local s = storage.fed_combat
+  if not (s and next(s.operations) and cause and cause.valid and cause.type == "unit" and target and target.valid) then return false end
+  local group = cause.commandable and cause.commandable.parent_group
   local op = group and s and s.operations[group.unique_id]
   if op and (not op.recruits or op.recruits[cause.unit_number]) and
     op.target_id == target.unit_number and groups.owned(op) then return op end
@@ -243,7 +243,8 @@ local function note_helper(s,group,tick)
   if helper then helper.fought=tick end
 end
 
-function engagements.battle_damage(event)
+-- A hit in a battle. The group is that of the unit it hit.
+function engagements.battle_damage(event,group)
   local s=storage.fed_combat
   if not s then return end
   local victim=event.entity
@@ -251,12 +252,10 @@ function engagements.battle_damage(event)
   if s.helpers and next(s.helpers) and cause and cause.valid and cause.type=="unit" and cause.force==game.forces.enemy then
     note_helper(s,cause.commandable and cause.commandable.parent_group,event.tick)
   end
-  if victim.type=="unit" and victim.force==game.forces.enemy then
-    local group=victim.commandable and victim.commandable.parent_group
-    local op=group and s.operations[group.unique_id]
-    if op and groups.owned(op) and (not op.recruits or op.recruits[victim.unit_number]) then battle.damage(op,event) end
-    note_helper(s,group,event.tick)
-  elseif event.cause and event.cause.valid and event.cause.force==game.forces.enemy and event.cause.type=="turret" then
+  local op=group and s.operations[group.unique_id]
+  if op and groups.owned(op) and (not op.recruits or op.recruits[victim.unit_number]) then battle.damage(op,event) end
+  note_helper(s,group,event.tick)
+  if next(s.operations) and cause and cause.valid and cause.type=="turret" and cause.force==game.forces.enemy then
     for _,op in pairs(s.operations) do battle.worm_hit(op,event) end
   end
 end

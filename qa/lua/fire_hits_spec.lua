@@ -116,7 +116,7 @@ do
   turret.prototype=prototypes.entity['gun-turret']
   local function hits(from,count,amount)
     for i=0,count-1 do
-      notes.hit{entity=unit,cause=turret,tick=from+6*i,original_damage_amount=amount,final_damage_amount=1}
+      notes.hit({entity=unit,cause=turret,tick=from+6*i,original_damage_amount=amount,final_damage_amount=1},wave.group)
     end
   end
   hits(600,51,24)

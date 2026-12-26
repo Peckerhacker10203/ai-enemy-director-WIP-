@@ -260,6 +260,13 @@ function wave_dispatch.go(wave,tick,rules,checked,here)
   launch(wave,tick,rules,here)
 end
 
+-- The wave has a fair chance on the best way to the target, by what its base knows.
+local function fair(wave,target,tick)
+  wave.target=target
+  local corridor=target.last~='unreachable' and order.corridors(storage.fed_combat,wave,tick)[1]
+  return corridor and corridor.estimate.band~='low'
+end
+
 -- A few animals do not go at a line that kills them. The first of the base's candidates, at most three, on
 -- whose way they have a fair chance by what the base knows, as on one without guns. Where it knows no target it is
 -- the pollution trail, while they know no turret: the trail keeps clear of those, but ends with an attack on the
@@ -268,11 +275,31 @@ local function takes(wave,tick)
   local s=storage.fed_combat
   local list=targets.weighed(s,wave,tick)
   if not list[1] then return not order.seen(s,wave)[1] and {kind='trail'} or nil end
+  if wave.weighed.tried then return list[wave.weighed.fair] end
   for i=1,math.min(STAGING_TARGETS,#list) do
-    wave.target=list[i]
-    local corridor=list[i].last~='unreachable' and order.corridors(s,wave,tick)[1]
-    if corridor and corridor.estimate.band~='low' then return list[i] end
+    if fair(wave,list[i],tick) then return list[i] end
   end
+end
+
+-- The wave is that small, and nothing keeps it from waiting for company.
+local function picks(wave,tick,rules)
+  return not (wave.company or wave.blow) and tick<(wave.gathers or tick)+COMPANY[rules.difficulty]
+    and bases.get(storage.fed_combat,wave.base)~=nil
+    and budget.few(wave.slots,rules,game.forces.enemy.get_evolution_factor(game.surfaces.nauvis))
+end
+
+-- With a large factory the ways to those three targets are worked out one in a turn, before the wave starts: weighed.tried
+-- counts them, weighed.fair is the one that they take. Whether none is left to do.
+function wave_dispatch.tried(wave,tick,rules)
+  local weighed=wave.weighed
+  local n=(weighed.tried or 0)+1
+  if weighed.fair or n>math.min(STAGING_TARGETS,#weighed.list) or not picks(wave,tick,rules) then return true end
+  weighed.tried=n
+  -- It still has no target.
+  local before=wave.target
+  if fair(wave,weighed.list[n],tick) then weighed.fair=n end
+  wave.target=before
+  return false
 end
 
 -- The wave waits on at its base, on the prowl, for the next group or clutch that joins it (wave_home.gathers). Its
@@ -299,9 +326,7 @@ function wave_dispatch.start(wave,tick,rules)
     wave.target=target
     return wave_dispatch.to_breach(wave,breach.join(wave,breach.entry(target.entry),tick),tick,rules)
   end
-  if not (wave.company or wave.blow) and tick<(wave.gathers or tick)+COMPANY[rules.difficulty]
-      and bases.get(storage.fed_combat,wave.base)
-      and budget.few(wave.slots,rules,game.forces.enemy.get_evolution_factor(game.surfaces.nauvis)) then
+  if picks(wave,tick,rules) then
     target=takes(wave,tick)
     if not target then return await_company(wave,tick,rules) end
   end
@@ -432,9 +457,25 @@ end
 -- sector, or a called clutch and a wave it serves whatever their sectors, merges
 -- with it. The wave that stays takes the staging decision, which replaces any hold it
 -- had. With a large factory many arrive in one tick, and each works out its plan: one of them has its turn, and the
--- others stop for a tick more.
+-- others stop for a tick more. So does that one between the parts of its plan: the corridors to its target, the other
+-- targets of its base where those promise little, and the decision.
+local function worked_out(wave,tick)
+  local plan=strike_plan.of(wave)
+  if not work.crowded() or wave.clutch or plan and plan.option or not (wave.target and wave.target.goal) or not bases.get(storage.fed_combat,wave.base)
+      or wave_meeting.fellow(wave,HOLDING,MERGE_NEAR) then return true end
+  if not order.planned(wave,tick) then
+    order.corridors(storage.fed_combat,wave,tick)
+    return false
+  end
+  if order.hopeless(wave) and not (wave.blow and wave.blow.shared) and not targets.kept(wave,tick) then
+    targets.weigh(storage.fed_combat,wave,tick)
+    return false
+  end
+  return true
+end
+
 function wave_dispatch.arrive(wave,tick)
-  if not work.claim(tick) then
+  if not (work.claim(tick) and worked_out(wave,tick)) then
     wave.steps,wave.step={{type='stop',ticks=1,distraction='by_damage'}},1
     return wave_steps.advance(wave,tick)
   end

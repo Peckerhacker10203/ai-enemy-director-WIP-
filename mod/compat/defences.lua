@@ -102,10 +102,8 @@ function defences.loud(turrets)
 end
 
 -- The name a rate observed of the turret, or of another building, is filed by.
-function defences.key(name,proto)
-  local profile=weapons.profile(proto,name,proto.type)
-  return (profile.known or not profile.stationary) and profile.class or name
-end
+function defences.key(name,proto) return defences.filed(weapons.profile(proto,name,proto.type),name) end
+function defences.filed(profile,name) return (profile.known or not profile.stationary) and profile.class or name end
 
 -- Whether anything in this game still reads a rate filed by that name.
 function defences.rated(key) return CLASSES[key] or prototypes.entity[key]~=nil end

@@ -220,8 +220,8 @@ print('PASS nests behind guns do not hide one with a free way')
 -- fight: an empty nest is no reason to read them.
 do
   local cover=require('field.turret_cover')
-  local reach2,reads=cover.reach2,0
-  cover.reach2=function(t) reads=reads+1 return reach2(t) end
+  local fires_at,reads=cover.fires_at,0
+  cover.fires_at=function(...) reads=reads+1 return fires_at(...) end
   local function read(units)
     local w=scene({{0,1},{60,units},{0,units,60}},'nightmare')
     w.book(1).defenses={{id=9000,name='gun-turret',type='ammo-turret',position={x=300,y=300},reach=18,seen=500}}
@@ -231,6 +231,6 @@ do
   end
   equal(read(1),0,'books read for nests without units to spare')
   equal(read(9),1,'books read for one fight with two donors')
-  cover.reach2=reach2
+  cover.fires_at=fires_at
 end
 print('PASS the books are read once for a fight, and only for a nest with units')

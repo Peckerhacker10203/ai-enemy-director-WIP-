@@ -230,9 +230,7 @@ function director.recon_parties(state)
   return parties
 end
 
-local function usable(n)
-  return contacts.is_nest(n) and n.active and not n.surface.peaceful_mode and not n.surface.no_enemies_mode
-end
+local usable=contacts.acts
 
 -- A census reading counts while it is no older than the census lifetime.
 local function current(stamp,tick)

@@ -723,14 +723,14 @@ do
   equal(op.deadline,200+7768,"trail deadline")
   assert(op.field_notes.trail and near(op.destination,point(35)),"the first leg does not lead up the gradient")
   assert(#brood.scouts(w.nest)==0,"a scout in a party was still offered")
-  missions.wounded(w.s,{entity=u})
+  missions.wounded(w.s,{entity=u},op.group)
   assert(op.field_notes.hit,"the first damage was not noted")
   -- A turret that hits it twice from beyond its reach: the trip carries that home.
   local shots=require('compat.defences').shots()
   shots.lengths,shots.stray={['long-cannon']={1.5}},{['long-cannon']={}}
   for i,off in ipairs{50,51} do
     missions.wounded(w.s,{entity=u,tick=200+120*i,damage_type={name='physical'},cause={valid=true,unit_number=77,name='long-cannon',type='ammo-turret',force=game.forces.player,
-      prototype={attack_parameters={range=36}},position={x=u.position.x+off,y=0}}})
+      force_index=1,prototype={attack_parameters={range=36}},position={x=u.position.x+off,y=0}}},op.group)
   end
   assert(op.field_notes.reaches['long-cannon'].factor==1.5,"the scout did not feel how far the turret fires")
   missions.suspend(w.s,260)

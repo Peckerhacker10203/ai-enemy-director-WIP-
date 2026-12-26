@@ -43,7 +43,7 @@ assert(missions.deadline(5000,.1,100)==18100,'a very long trip is capped at 18,0
 -- a party's pace is half that speed: a lone 0.30 scout walks 0.15 tiles/tick.
 local deadlines=require('field.deadlines')
 assert(deadlines.group_pace(.3)==.15,'the group pace of a 0.30 scout is not 0.15')
-assert(deadlines.pace{{prototype={speed=.3}},{prototype={speed=.2}}}==.1,'a party walks at the group pace of its slowest member')
+assert(deadlines.pace{{name='quick',prototype={speed=.3}},{name='slow',prototype={speed=.2}}}==.1,'a party walks at the group pace of its slowest member')
 
 -- A mission's deadline covers its planned straight legs, out and home, at
 -- the group pace of its slowest member; it replaces the fixed 3,600-tick

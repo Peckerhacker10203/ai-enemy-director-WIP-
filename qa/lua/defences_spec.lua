@@ -407,7 +407,7 @@ do
     return list
   end}
   local function put(name,kind,x,owner)
-    local e={unit_number=100+#standing,name=name,type=kind,prototype=of(name) or {name=name,type=kind},position={x=x,y=0},force=owner,
+    local e={unit_number=100+#standing,name=name,type=kind,prototype=of(name) or {name=name,type=kind},position={x=x,y=0},force=owner,force_index=owner.index,
       surface=surface,valid=true,destructible=true,health=100}
     standing[#standing+1]=e
     return e
@@ -432,6 +432,16 @@ do
   assert(scanned()==5,'the scan shows '..scanned()..' of the player and of another force with players')
   contacts.fired(storage.fed_combat,hidden)
   assert(scanned()==6 and storage.fed_combat.fought[3] and not storage.fed_combat.fought[2],'a turret that hit a unit is still hidden')
+  -- A battle asks this for every shot: a force is judged once in a tick, and anew in the next one.
+  storage.fed_combat.fought=nil
+  game.tick=game.tick+1
+  contacts.fired(storage.fed_combat,hidden)
+  assert(storage.fed_combat.fought[3] and contacts.player_defense(hidden),'a force that fired before is not asked again')
+  local cease=enemy.get_cease_fire
+  enemy.get_cease_fire=function(force) return force==inner end
+  game.tick=game.tick+1
+  assert(not contacts.player_defense(hidden),'a turret under a cease fire is one of a foe')
+  enemy.get_cease_fire=cease
 end
 print('PASS a healer guards nothing, and the turrets of a machine count once they hit a unit')
 

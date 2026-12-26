@@ -96,10 +96,14 @@ function units.scout_name(evolution,nightmare)
   end
 end
 
+-- How far an animal of the name sees: asked for every hit, and prototypes never change while a map runs.
+local visions={}
 -- A scout scans its full vision. Every other observer scans at most 36 tiles.
 function units.sight(observer)
-  local vision=(observer.prototype and observer.prototype.vision_distance) or 30
-  return units.is_scout(observer.name) and vision or math.min(36,vision)
+  local name=observer.name
+  local vision=visions[name] or observer.prototype and observer.prototype.vision_distance or 30
+  visions[name]=vision
+  return units.is_scout(name) and vision or math.min(36,vision)
 end
 
 -- How far a scout, and nobody else, makes out the turrets of a factory and its important buildings: the

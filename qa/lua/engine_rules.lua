@@ -28,7 +28,8 @@ function rules.registration(event,handler,...)
   if filters==nil then return end
   assert(FILTERED[event],tostring(event)..' takes no filters')
   for _,row in ipairs(filters) do
-    assert(row.filter=='type' and type(row.type)=='string' or row.filter=='name' and type(row.name)=='string' or row.filter=='turret' or row.filter=='vehicle','no such filter: '..tostring(row.filter))
+    assert(row.filter=='final-damage-amount' and event==defines.events.on_entity_damaged and row.comparison and type(row.value)=='number' or
+      row.filter=='type' and type(row.type)=='string' or row.filter=='name' and type(row.name)=='string' or row.filter=='turret' or row.filter=='vehicle','no such filter: '..tostring(row.filter))
   end
 end
 

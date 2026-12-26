@@ -822,6 +822,27 @@ function order.corridors(s,wave,tick)
   return list,view
 end
 
+-- Whether the wave holds corridors to its target that a decision of now goes by, if nothing it knows has changed.
+function order.planned(wave,tick)
+  local planned=wave.planned
+  return planned~=nil and planned.target==wave.target and tick-planned.tick<REPLAN
+end
+
+-- The best approach and the best corridor through a weak point.
+local function firsts(corridors)
+  local approach,weak
+  for _,c in ipairs(corridors) do
+    if c.kind=='weak' then weak=weak or c else approach=approach or c end
+  end
+  return approach,weak
+end
+
+-- The corridors the wave holds promise it little: its decision will look at the other targets of its base (order.peripheral).
+function order.hopeless(wave)
+  local approach,weak=firsts(wave.planned.corridors)
+  return approach~=nil and approach.estimate.band=='low' and (not weak or weak.estimate.band=='low')
+end
+
 -- Drops the wave's corridors when it counts other turrets now than they
 -- do: the plan of a wave the operation model sends (wave_decisions) shows what
 -- it knows at this tick and does not wait for the 120 ticks.
@@ -1031,10 +1052,7 @@ end
 -- time under fire. No corridor leads to the target: no options and no default.
 function order.options(s,wave,tick,leaving,sent)
   local list,view=order.corridors(s,wave,tick)
-  local approach,weak
-  for _,c in ipairs(list) do
-    if c.kind=='weak' then weak=weak or c else approach=approach or c end
-  end
+  local approach,weak=firsts(list)
   if not approach then return {} end
   local options={}
   if #approach.set>0 then

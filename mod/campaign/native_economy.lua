@@ -17,9 +17,9 @@ local low, high = 'min_expansion_cooldown', 'max_expansion_cooldown'
 -- others wait. The game's own numbers are made for a few groups at a time. With a large factory a hundred are out:
 -- groups stood for 400 ticks before the engine began to look for their way, in sight of the defence as well. The work
 -- is only done while somebody looks for a way.
--- So each is ten times the game's own, unless the map or another mod has it higher already.
-local budget = {max_steps_worked_per_tick=10000, max_work_done_per_tick=80000, max_clients_to_accept_any_new_request=100,
-  max_clients_to_accept_short_new_request=1000}
+-- So each is five times the game's own, unless the map or another mod has it higher already.
+local budget = {max_steps_worked_per_tick=5000, max_work_done_per_tick=40000, max_clients_to_accept_any_new_request=50,
+  max_clients_to_accept_short_new_request=500}
 local search = {'max_steps_worked_per_tick', 'max_work_done_per_tick', 'max_clients_to_accept_any_new_request',
   'max_clients_to_accept_short_new_request'}
 local fields = {pollution={cost}, enemy_expansion={low, high}, path_finder=search}

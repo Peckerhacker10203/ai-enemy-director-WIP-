@@ -138,19 +138,20 @@ end
 -- cell. None for a free one.
 local function covers(g,circles)
   local cover,cell,columns={},g.cell,g.columns
+  -- The centre of the cell looked at, one table for all of them: with arcs there are thousands.
+  local p={}
   for _,c in ipairs(circles) do
-    local px,py,near,far=c.x,c.y,c.reach^2,c.far^2
+    local px,py,near,far,arc=c.x,c.y,c.reach^2,c.far^2,c.arc
     local left,right=math.max(1,math.floor((px-c.far)/cell)-g.x),math.min(columns-2,math.floor((px+c.far)/cell)-g.x)
     for y=math.max(1,math.floor((py-c.far)/cell)-g.y),math.min(g.rows-2,math.floor((py+c.far)/cell)-g.y) do
-      local high=((g.y+y+0.5)*cell-py)^2
+      p.y=(g.y+y+0.5)*cell
+      local high=(p.y-py)^2
       for x=left,right do
-        local d=((g.x+x+0.5)*cell-px)^2+high
-        if d<far then
+        p.x=(g.x+x+0.5)*cell
+        local d=(p.x-px)^2+high
+        if d<far and (not arc or turret_cover.aims(c,p,c.far-c.reach)) then
           local k=y*columns+x+1
-          local p=c.arc and centre(g,k)
-          if not p or turret_cover.aims(c,p,c.far-c.reach) then
-            cover[k]=(cover[k] or COVERED)+(d<near and (not p or turret_cover.aims(c,p)) and FIRED or 0)
-          end
+          cover[k]=(cover[k] or COVERED)+(d<near and (not arc or turret_cover.aims(c,p)) and FIRED or 0)
         end
       end
     end
@@ -171,11 +172,14 @@ local function search(g,cover,from,to,most,open)
   local steps={1,-1,columns,-columns,columns+1,columns-1,1-columns,-1-columns}
   local tx,ty
   if to then tx=(to-1)%columns ty=(to-1-tx)/columns end
-  -- What is left to the goal at least.
+  -- What is left to the goal at least, worked out once for each cell: up to eight others lead to it.
+  local rests={}
   local function left(k)
     local x=(k-1)%columns
     local dx,dy=math.abs(x-tx),math.abs((k-1-x)/columns-ty)
-    return SIDE*math.max(dx,dy)+(ACROSS-SIDE)*math.min(dx,dy)
+    local rest=dx>dy and SIDE*dx+(ACROSS-SIDE)*dy or SIDE*dy+(ACROSS-SIDE)*dx
+    rests[k]=rest
+    return rest
   end
   local cost,length,reached={[from]=0},{[from]=0},{}
   local at,waiting,looked=to and left(from) or 0,1,0
@@ -197,7 +201,7 @@ local function search(g,cover,from,to,most,open)
             if not closed[n] then
               local c,l,old=spent+step*(1+(cover[n] or 0)),walked+step,cost[n]
               if not old or c<old then
-                local rest=to and left(n) or 0
+                local rest=to and (rests[n] or left(n)) or 0
                 if not most or l+rest<=most then
                   cost[n],length[n],reached[n]=c,l,k
                   local f=c+rest

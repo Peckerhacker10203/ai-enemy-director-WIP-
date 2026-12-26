@@ -4,7 +4,7 @@ local rules=dofile((qa_dir or 'qa/lua')..'/engine_rules.lua')
 -- The engine's count of a table.
 function table_size(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
 return function()
-  local enemy={get_friend=function() return false end,get_cease_fire=function() return false end,
+  local enemy={index=2,get_friend=function() return false end,get_cease_fire=function() return false end,
     get_evolution_factor=function() return 0 end}
   local function unseen() return false end
   -- A force without research and without radars.
@@ -15,7 +15,7 @@ return function()
     get_tile=function() return {name='grass-1',collides_with=function() return false end} end,
     find_non_colliding_position=function(_,p) return {x=p.x,y=p.y} end}
   -- The vanilla unit group settings (data/base/prototypes/map-settings.lua).
-  game={forces={enemy=enemy,neutral={is_chunk_visible=unseen},player=player},tick=0,surfaces={nauvis=map},connected_players={player},is_multiplayer=function() return false end,
+  game={forces={enemy=enemy,neutral={index=3,is_chunk_visible=unseen},player=player},tick=0,surfaces={nauvis=map},connected_players={player},is_multiplayer=function() return false end,
     map_settings={unit_group={min_group_radius=5,max_group_radius=30,min_group_gathering_time=3600,max_group_gathering_time=36000,
       max_unit_group_size=200},path_finder={max_steps_worked_per_tick=1000,max_work_done_per_tick=8000,
         max_clients_to_accept_any_new_request=10,max_clients_to_accept_short_new_request=100}}}

@@ -427,9 +427,9 @@ end
 -- others. Who waits is read anew in each look, so it stays right while waves take clutches
 -- along; it does not outlive the update, as animals hatch and nests fall.
 local function waiting(base_id,clutch,sorted)
-  local list={}
+  local list,enemy={},game.forces.enemy
   for _,record in ipairs(animals_of(base_id,sorted or {})) do
-    if (record.inherited or (clutch and record.clutch)) and record.unit.valid and record.unit.force==game.forces.enemy then
+    if (record.inherited or (clutch and record.clutch)) and record.unit.valid and record.unit.force==enemy then
       list[#list+1]=record
     end
   end
@@ -896,11 +896,11 @@ local function rehome(s,id,record,tick,looks)
 end
 
 local function prune(s,ids,tick,looks)
-  local away=strays.waiting()
+  local enemy,away=game.forces.enemy,strays.waiting()
   for _,id in ipairs(ids) do
     local record=s.stock[id]
     if not record.unit.valid then forget(s,id,record)
-    elseif record.unit.force==game.forces.enemy and not away[id] then
+    elseif record.unit.force==enemy and not away[id] then
       rehome(s,id,record,tick,looks)
       -- A scout without a home left is gone.
       if record.unit.valid then rejoin(id,record,tick,looks) end

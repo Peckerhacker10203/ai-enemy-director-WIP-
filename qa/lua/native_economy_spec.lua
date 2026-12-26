@@ -120,7 +120,7 @@ fields.enemy_expansion.min_expansion_cooldown=195
 options.native_map_pacing=false
 apply('medium')
 check(7,195,200)
--- The search of the engine for ways. The Director lends it ten times the game's own steps, work and groups it takes
+-- The search of the engine for ways. The Director lends it five times the game's own steps, work and groups it takes
 -- requests from, apart from the pacing above, and nothing else of that section.
 local function budget(a,b,c,d,price)
   local now=fields.path_finder
@@ -129,7 +129,7 @@ local function budget(a,b,c,d,price)
   assert(now[penalty]==(price or 10) and now.short_cache_size==5,'a field the Director does not own was written')
 end
 local function own() budget(1000,8000,10,100) end
-local function tenfold() budget(10000,80000,100,1000) end
+local function fivefold() budget(5000,40000,50,500) end
 options.native_pathing=false
 options.native_map_pacing=false
 storage={}
@@ -144,7 +144,7 @@ assert(pacing.engaged(options))
 for _,difficulty in ipairs{'easy','medium','hard','nightmare'} do
   before=writes
   apply(difficulty)
-  tenfold()
+  fivefold()
   assert(writes-before==(difficulty=='easy' and 4 or 0),'reapplying rewrote the search budget')
 end
 options.native_pathing=false
@@ -157,7 +157,7 @@ options.native_pathing=true
 for _,row in ipairs{{options,'enabled',false,true},{options,'recruitment','none','free-units'},{nauvis,'peaceful_mode',true,false},
     {nauvis,'no_enemies_mode',true,false},{game,'simulation',{},nil}} do
   apply('hard')
-  tenfold()
+  fivefold()
   row[1][row[2]]=row[3]
   apply('hard')
   own()
@@ -166,7 +166,7 @@ end
 -- A map with values of its own gets the same, but keeps what it has higher, and gets its own back.
 fields.path_finder[steps],fields.path_finder[work],fields.path_finder[any]=300,500000,0
 apply('hard')
-budget(10000,500000,100,1000)
+budget(5000,500000,50,500)
 options.native_pathing=false
 apply('hard')
 budget(300,500000,0,100)
@@ -188,7 +188,7 @@ budget(1000,20000,10,100)
 assert(storage.fed_native_search==nil and not pacing.engaged(options))
 options.native_pathing=true
 apply('hard')
-budget(10000,80000,100,1000)
+budget(5000,40000,50,500)
 options.native_pathing=false
 apply('hard')
 budget(1000,20000,10,100)
@@ -197,11 +197,11 @@ fields.path_finder[work]=8000
 options.native_pathing=true
 options.native_map_pacing=true
 apply('hard')
-tenfold()
+fivefold()
 check(1.6,80,240)
 options.native_map_pacing=false
 apply('hard')
-tenfold()
+fivefold()
 check(2,100,300)
 options.native_map_pacing=true
 apply('hard')
@@ -214,7 +214,7 @@ apply('hard')
 -- Pacing yields to a foreign write, the search goes on; and the other way round.
 fields.pollution[cost]=9
 apply('nightmare')
-tenfold()
+fivefold()
 check(9,60,180)
 options.native_map_pacing=false
 apply('nightmare')
@@ -245,7 +245,7 @@ for _,on in ipairs{true,false} do
     fields.path_finder[penalty]=now
     assert(pacing.engaged(options),'the price of 0.41 is no longer watched')
     apply('nightmare')
-    if on then budget(10000,80000,100,1000,after) else budget(1000,8000,10,100,after) end
+    if on then budget(5000,40000,50,500,after) else budget(1000,8000,10,100,after) end
     assert(not storage.fed_native_pathing and not storage.fed_native_walks,'something of 0.41 is left')
     -- From now on the price is no matter of the Director.
     fields.path_finder[penalty]=300

@@ -157,10 +157,10 @@ end
 -- the observed fire rate of its kind (spec 5.2.14, point 4) is the damage over
 -- the ticks between its hits. The first volley only starts the clock. One that hits it from beyond
 -- the reach known shows that also where the member does not see it (defences.hit). wave.hurt is the tick a
--- member was hit last, wave.fire says by what (wave_march).
-function notes.hit(event)
+-- member was hit last, wave.fire says by what (wave_march). The group is that of the member.
+function notes.hit(event,group)
   local unit,turret=event.entity,event.cause
-  local wave=turret and turret.valid and roster.of(unit)
+  local wave=turret and turret.valid and roster.within(unit,group)
   if not wave then return end
   wave.hurt=event.tick
   -- Nobody turns on artillery that covers all the country.
@@ -172,7 +172,7 @@ function notes.hit(event)
   end
   if not far then
     wave.fire.gun=event.tick
-    if wave.support and unit.commandable.parent_group.unique_id==wave.support.id then wave.fire.support=event.tick end
+    if wave.support and group.unique_id==wave.support.id then wave.fire.support=event.tick end
   end
   local own,base=notes.of(wave),bases.get(storage.fed_combat,wave.base)
   defences.hit(own,base and base.book.reaches,event)
@@ -188,7 +188,7 @@ function notes.hit(event)
   end
   if tick==bout.from then return end
   own.fire=own.fire or {}
-  local key=defences.key(turret.name,turret.prototype)
+  local key=defences.filed(profile,turret.name)
   local row=own.fire[key] or {damage=0,ticks=0,hits=0}
   own.fire[key]=row
   row.damage,row.ticks,row.tick=row.damage+event.original_damage_amount,row.ticks+tick-bout.last,tick

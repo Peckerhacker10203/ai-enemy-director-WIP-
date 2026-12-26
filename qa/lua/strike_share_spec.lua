@@ -129,3 +129,77 @@ do
   work.crowd(nil)
 end
 print('PASS plans that events ask for take turns')
+
+-- With a large factory the parts of one plan take a turn each: the corridors, the other targets of the base where those
+-- promise little, and the decision. A few animals look at one target in a turn, and go for the one they would have taken.
+do
+  local work=require('campaign.work_phases')
+  local saved={order.corridors,targets.weigh,dispatch.decide_here}
+  local band,log,tick,hole='low',{},1000
+  local function part(name) log[#log+1]=name end
+  order.corridors=function(_,w,now)
+    part('ways to '..w.target.sector)
+    w.planned={tick=now,target=w.target,corridors={{kind='direct',set={},estimate={band=w.target.band or band}},hole}}
+    return w.planned.corridors
+  end
+  targets.weigh=function(_,w,now) part('targets') w.weighed={tick=now,slots=w.slots,list={own}} return {own} end
+  dispatch.decide_here=function() part('decision') end
+  local function arrives(large,promises,blow)
+    storage.fed_waves,log,band=nil,{},promises
+    work.crowd(large)
+    local w=wave(20,blow)
+    w.target,w.phase,w.arrival,w.steps,w.step=own,'staging','staging',{{type='go_to'}},1
+    repeat
+      tick=tick+1
+      dispatch.arrive(w,tick)
+    until not w.arrival or #log>5
+    return table.concat(log,', ')
+  end
+  assert(arrives(false,'low')=='decision')
+  assert(arrives(true,'low')=='ways to own, targets, decision',arrives(true,'low'))
+  assert(arrives(true,'medium')=='ways to own, decision',arrives(true,'medium'))
+  assert(arrives(true,'low',{id=8,shared=true})=='ways to own, decision','a wave of a strike looks for other targets')
+  hole={kind='weak',set={},estimate={band='medium'}}
+  assert(arrives(true,'low')=='ways to own, decision','a wave with a fair way through a hole looks for other targets')
+  hole=nil
+  -- The few.
+  local budget=require('campaign.wave_budget')
+  local few=budget.few
+  budget.few=function() return true end
+  local function row(sector,chance,last) return {kind='sector',card={id=30},sector=sector,goal={x=500,y=0},band=chance,last=last} end
+  local far,near,last=row('far','low'),row('near','medium'),row('last','high')
+  local function go(list)
+    local w=wave(21)
+    w.gathers,w.weighed,log=tick,{tick=tick,slots=w.slots,list=list},{}
+    while not dispatch.tried(w,tick,{difficulty='nightmare'}) do
+      assert(not w.target,'a wave that has not started has a target')
+      log[#log+1]='turn'
+    end
+    dispatch.start(w,tick,{difficulty='nightmare'})
+    return table.concat(log,', '),w.target
+  end
+  local turns,target=go{far,near,last}
+  assert(turns=='ways to far, turn, ways to near, turn' and target==near,turns)
+  turns,target=go{far,row('gone','high','unreachable'),far,last}
+  assert(turns=='ways to far, turn, turn, ways to far, turn' and not target,turns)
+  -- A wave at its base finds its targets in one turn and starts in the next.
+  local home=require('campaign.wave_home')
+  local gathers,inquire,begin=home.gathers,targets.inquire,dispatch.start
+  home.bind{pull_out=function(_,give) give() end}
+  home.gathers=function() return false end
+  budget.few=function() return false end
+  targets.inquire=function(_,w,now) part('targets') w.weighed={tick=now,slots=w.slots,list={own}} return true end
+  dispatch.start=function() part('start') end
+  local w=wave(22)
+  w.phase,w.steps,w.step,log='gathering',{},1,{}
+  for turn=1,2 do
+    home.gather(w,tick+60*turn,{difficulty='nightmare'})
+    assert(#log==turn,'turn '..turn..': '..table.concat(log,', '))
+  end
+  assert(log[2]=='start')
+  home.gathers,targets.inquire,dispatch.start=gathers,inquire,begin
+  budget.few=few
+  order.corridors,targets.weigh,dispatch.decide_here=table.unpack(saved)
+  work.crowd(nil)
+end
+print('PASS the parts of a plan take turns')
