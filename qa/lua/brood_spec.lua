@@ -141,6 +141,20 @@ do
   assert(not storage.fed_brood_trials and not storage.fed_brood.retired,"what only the special units needed is kept")
 end
 
+-- The eggs of animals that went with their mod leave the clutch, and what they cost comes back; a clutch without any other goes.
+do
+  reset()
+  storage.fed_brood={scout_jobs={},stock={},stock_size=0,local_count={},spots={},failed=0,spent=20,born=0,lost=0,
+    assault_jobs={[85]={nest=nest,remaining=3,prices={3,7,2,1},units={"big-biter","gone-biter","medium-biter","gone-biter"},due=0,expires=9},
+      [86]={nest=nest,remaining=1,prices={7},units={"gone-biter"},due=0,expires=9}}}
+  storage.fed_director.brood_spent=20
+  brood.migrate()
+  local job=storage.fed_brood.assault_jobs[85]
+  assert(table.concat(job.units," ")=="big-biter medium-biter" and table.concat(job.prices," ")=="3 2" and job.remaining==2,"the eggs that are left")
+  assert(not storage.fed_brood.assault_jobs[86],"an empty clutch stays")
+  assert(storage.fed_director.credits==94 and storage.fed_director.brood_spent==6 and storage.fed_brood.spent==6,"the price did not come back")
+end
+
 -- The order of pairs is no contract: animals get their orders by unit number, scouts
 -- whose walk home failed as well as fighters whose group ended.
 do

@@ -68,6 +68,19 @@ local function successor(name)
   return SIZES[tier] and SIZES[tier].."-"..chassis or "fed-"..chassis.."-5"
 end
 
+-- The eggs of animals that went with their mod leave the clutch, and their price goes back to the bank.
+local function drop_unknown(s,job)
+  local names,prices={},{}
+  for i=1,job.remaining do
+    if prototypes.entity[job.units[i]] then names[#names+1],prices[#prices+1]=job.units[i],job.prices[i]
+    else
+      s.spent=s.spent-job.prices[i]
+      budget.refund_brood(storage.fed_director,job.prices[i])
+    end
+  end
+  job.units,job.prices,job.remaining=names,prices,#names
+end
+
 -- Saves from before the scout stock start without scout clutches, saves
 -- from before assaults without assault clutches. A 0.20 brood drops its
 -- research, its unlocked and active branches, its manoeuvre, its project, its
@@ -81,12 +94,14 @@ function brood.migrate()
   if not s then return end
   s.scout_jobs,s.assault_jobs,s.lost=s.scout_jobs or {},s.assault_jobs or {},s.lost or 0
   tidy_cursors(s)
-  for _,job in pairs(s.assault_jobs) do
+  for id,job in pairs(s.assault_jobs) do
     for i,name in ipairs(job.units or {}) do job.units[i]=successor(name) end
     if not job.prices then
       job.prices={}
       for i=1,job.remaining do job.prices[i]=1 end
     end
+    if job.units then drop_unknown(s,job) end
+    if job.remaining==0 then s.assault_jobs[id]=nil end
   end
   for _,job in pairs(s.jobs or {}) do s.failed=s.failed+job.remaining end
   s.jobs,s.active,s.warning=nil,nil,nil
